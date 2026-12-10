@@ -982,10 +982,75 @@
   </style>
 </head>
 <body>
-  <div id="owner-announce-banner" class="owner-announce-banner hidden" role="status" aria-live="polite">
-    <span class="owner-announce-badge">👑 管理者お知らせ</span>
-    <span id="owner-announce-text" class="owner-announce-text"></span>
-    <button type="button" class="btn-mini" onclick="hideOwnerAnnounceBanner()">閉じる</button>
+
+  <!-- 初回アクセス時の利用規約同意モーダル -->
+  <div id="terms-consent-overlay" style="position:fixed; inset:0; background:rgba(15, 23, 42, 0.82); backdrop-filter:blur(4px); z-index:99999; display:none; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#ffffff; color:#1e293b; width:100%; max-width:520px; border-radius:16px; padding:22px 20px; box-shadow:0 20px 45px rgba(0,0,0,0.35); border:1px solid #cbd5e1;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+        <span style="font-size:1.3rem;">📜</span>
+        <h2 style="margin:0; font-size:1.15rem; font-weight:800; color:#0f172a;">利用規約への同意</h2>
+      </div>
+      <p style="margin:0 0 10px; font-size:0.84rem; color:#475569; line-height:1.5;">
+        当サイト（ランダムトーク）を安全に楽しくご利用いただくため、以下の利用規約をご確認のうえ同意してください。
+      </p>
+      <div id="terms-scroll-box" style="max-height:220px; overflow-y:auto; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px 14px; font-size:0.82rem; line-height:1.65; color:#334155; margin-bottom:12px;">
+        <strong>第1条（目的と適用）</strong><br>
+        本規約は、本サービスの利用に関する一切の行為に適用されます。利用者は本規約に同意したうえで本サービスを利用するものとします。<br><br>
+        <strong>第2条（禁止事項）</strong><br>
+        利用者は以下の行為を行ってはなりません。<br>
+        1. 誹謗中傷、暴言、差別的表現、嫌がらせ、荒らし・スパム行為<br>
+        2. わいせつ・暴力的・違法な内容の送信または勧誘行為<br>
+        3. 個人情報の無断公開やプライバシーを侵害する行為<br>
+        4. 不正アクセス、BOT利用、システムへの過度な負荷をかける行為<br>
+        5. その他、運営者が不適切と判断する行為<br><br>
+        <strong>第3条（通報および利用制限）</strong><br>
+        本規約に違反する行為が確認された場合、運営者は事前の通知なくチャット・通話の制限、アカウント停止、アクセス制限等の措置を講じることができます。<br><br>
+        <strong>第4条（免責事項）</strong><br>
+        利用者間のトラブルや通信環境による不具合等について、運営者は故意または重過失がある場合を除き責任を負いません。<br><br>
+        <strong>第5条（規約の変更）</strong><br>
+        運営者は必要に応じて本規約を変更できるものとし、変更後に利用者が本サービスを利用した場合は変更後の規約に同意したものとみなします。
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; font-weight:700; color:#0f172a; margin-bottom:14px; cursor:pointer; user-select:none;">
+        <input id="terms-agree-checkbox" type="checkbox" style="width:17px; height:17px; cursor:pointer;" onchange="document.getElementById('terms-agree-btn').disabled = !this.checked;" />
+        <span>上記の利用規約を読み、内容に同意します</span>
+      </label>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button id="terms-agree-btn" type="button" class="btn-primary" disabled style="width:100%; padding:11px 16px; font-size:0.95rem; font-weight:800;" onclick="acceptSiteTerms()">同意してサイトを始める</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="owner-announce-banner" class="owner-announce-banner hidden" role="status" aria-live="polite" style="flex-direction:column; align-items:stretch; gap:8px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:200px;">
+        <span class="owner-announce-badge">👑 管理者お知らせ</span>
+        <span id="owner-announce-text" class="owner-announce-text"></span>
+      </div>
+      <button type="button" class="btn-mini" onclick="hideOwnerAnnounceBanner()">閉じる</button>
+    </div>
+
+    <!-- アンケート付きお知らせの回答UI -->
+    <div id="global-poll-box" class="hidden" style="background:rgba(255,255,255,0.96); color:#0f172a; border-radius:10px; padding:10px 12px; border:1px solid #cbd5e1; box-shadow:0 4px 12px rgba(0,0,0,0.12);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span style="font-size:0.82rem; font-weight:800; color:#4f46e5;">📊 管理者からのアンケート</span>
+          <span id="global-poll-timer" style="font-size:0.75rem; font-weight:800; background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px;"></span>
+        </div>
+        <span id="global-poll-live-stats" style="font-size:0.78rem; font-weight:700; color:#475569;"></span>
+      </div>
+
+      <div id="global-poll-yesno-row" style="display:flex; gap:8px; margin-bottom:8px;">
+        <button id="poll-choice-yes-btn" type="button" style="flex:1; padding:8px 10px; border-radius:8px; border:2px solid #2563eb; background:#eff6ff; color:#1d4ed8; font-weight:800; cursor:pointer;" onclick="selectGlobalPollChoice('yes')">⭕ はい</button>
+        <button id="poll-choice-no-btn" type="button" style="flex:1; padding:8px 10px; border-radius:8px; border:2px solid #dc2626; background:#fef2f2; color:#b91c1c; font-weight:800; cursor:pointer;" onclick="selectGlobalPollChoice('no')">❌ いいえ</button>
+      </div>
+
+      <div id="global-poll-free-row" style="display:flex; gap:6px; align-items:center;">
+        <input id="global-poll-free-input" class="text-input" type="text" maxlength="200" placeholder="自由形式で回答・意見を入力..." style="padding:7px 10px; font-size:0.84rem; flex:1;" onkeydown="if(!event.isComposing && event.key==='Enter'){event.preventDefault();submitGlobalPollAnswer();}" />
+        <button id="global-poll-submit-btn" type="button" class="btn-primary" style="width:auto; padding:7px 14px; font-size:0.84rem; white-space:nowrap;" onclick="submitGlobalPollAnswer()">回答送信</button>
+      </div>
+
+      <div id="global-poll-status-msg" style="font-size:0.8rem; font-weight:700; margin-top:5px; color:#16a34a;"></div>
+    </div>
   </div>
   <div class="container">
     <div class="header">
@@ -1023,9 +1088,15 @@
         <button id="open-shop-btn" type="button" class="btn-mini hidden" onclick="togglePanel('shop-panel')">🪙 ショップ</button>
         <button id="open-friends-btn" type="button" class="btn-mini hidden" onclick="openFriendsPanel()">👥 フレンド<span id="req-dot"></span></button>
         <button id="open-reports-btn" type="button" class="btn-mini hidden" onclick="openReportsPanel()">🛡️ 通報ログ</button>
+        <button id="open-ngwords-btn" type="button" class="btn-mini hidden" onclick="openNgWordsPanel()">🚫 NGワード管理</button>
+        <button id="open-owner-inquiries-btn" type="button" class="btn-mini hidden" onclick="openOwnerInquiriesPanel()">📩 受信BOX<span id="inquiry-dot"></span></button>
         <button id="open-announce-btn" type="button" class="btn-mini hidden" onclick="openAnnouncePanel()">📢 全員お知らせ</button>
         <button id="open-boost-btn" type="button" class="btn-mini hidden" onclick="openBoostPanel()">👥 人数調整</button>
         <button id="open-ox-game-btn" type="button" class="btn-mini hidden" onclick="openOxGamePanel()">⭕ チーム戦クイズ</button>
+        <button id="open-all-chat-btn" type="button" class="btn-mini" onclick="openAllChatPanel()">💬 全員チャット</button>
+        <button id="open-blocks-btn" type="button" class="btn-mini" onclick="openBlocksPanel()">⛔ ブロック管理</button>
+        <button id="open-contact-admin-btn" type="button" class="btn-mini" onclick="openContactAdminPanel()">✉️ 管理者へ問い合わせ</button>
+        <button type="button" class="btn-mini" onclick="document.getElementById('terms-consent-overlay').style.display='flex'">📜 利用規約</button>
         <button id="logout-btn" type="button" class="btn-mini hidden" onclick="logout()">ログアウト</button>
       </div>
     </div>
@@ -1107,21 +1178,159 @@
       </div>
       <div id="reports-list-area" style="font-size:0.83rem; color:#444;">読み込み中...</div>
     </div>
+    <!-- オーナー用 NGワード強化管理パネル -->
+    <div id="ngwords-panel" class="sub-panel hidden">
+      <div class="sub-panel-header">
+        <span>🚫 管理者限定・NGワード強化管理（スペース抜き・全角半角・カタカナ揺れも自動検知）</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div style="font-size:0.79rem; color:#475569; margin-bottom:8px;">
+        通常のチャット・全員チャット・ニックネーム・タグに自動適用されます。カンマ区切りで複数同時追加も可能です。
+      </div>
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <input id="owner-ngword-input" class="text-input" type="text" maxlength="120" placeholder="追加するNGワードを入力（例: 荒らし, 宣伝）..." style="padding:8px 10px; font-size:0.86rem;" onkeydown="if(!event.isComposing && event.key==='Enter'){event.preventDefault();addOwnerNgWord();}" />
+        <button type="button" class="btn-primary" style="width:auto; padding:8px 14px; font-size:0.85rem;" onclick="addOwnerNgWord()">追加</button>
+      </div>
+      <div id="owner-ngwords-list" style="display:flex; flex-wrap:wrap; gap:6px; max-height:170px; overflow-y:auto; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:8px;">
+        読み込み中...
+      </div>
+    </div>
 
-    <!-- オーナー用 全員お知らせ配信パネル -->
+    <!-- オーナー用 問い合わせ受信BOXパネル -->
+    <div id="owner-inquiries-panel" class="sub-panel hidden">
+      <div class="sub-panel-header">
+        <span>📩 管理者限定・ユーザーからの問い合わせ受信BOX</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div id="owner-inquiries-list" style="max-height:240px; overflow-y:auto; font-size:0.83rem; color:#1e293b;">
+        読み込み中...
+      </div>
+    </div>
+
+    <!-- ブロック管理パネル -->
+    <div id="blocks-panel" class="sub-panel hidden">
+      <div class="sub-panel-header">
+        <span>⛔ ブロック中のユーザー管理</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div style="font-size:0.79rem; color:#475569; margin-bottom:8px;">
+        ブロックした相手とは再マッチングせず、全員チャットでの発言も非表示になります。
+      </div>
+      <div id="blocked-users-list" style="font-size:0.84rem; color:#334155;">
+        現在ブロックしているユーザーはいません。
+      </div>
+    </div>
+
+    <!-- 管理者へ問い合わせ送信パネル -->
+    <div id="contact-admin-panel" class="sub-panel hidden" style="border:2px solid #6366f1; background:#f8f9ff;">
+      <div class="sub-panel-header">
+        <span>✉️ 管理者へメッセージ・問い合わせを送る</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div style="font-size:0.79rem; color:#475569; margin-bottom:8px;">
+        不具合報告・迷惑行為の相談・機能のリクエストなどを管理者に直接送信できます。
+      </div>
+      <div class="form-group" style="margin-bottom:8px;">
+        <select id="inquiry-category-select" class="select-input" style="font-size:0.86rem;">
+          <option value="不具合・バグ報告">不具合・バグ報告</option>
+          <option value="違反・迷惑ユーザーの相談">違反・迷惑ユーザーの相談</option>
+          <option value="ご意見・要望" selected>ご意見・要望</option>
+          <option value="その他">その他</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:8px;">
+        <textarea id="inquiry-message-input" class="text-input" rows="3" maxlength="500" placeholder="管理者へのメッセージを入力してください（3〜500文字）..." style="resize:vertical; font-family:inherit; font-size:0.86rem;"></textarea>
+      </div>
+      <div id="inquiry-feedback-msg" style="font-size:0.82rem; font-weight:bold; margin-bottom:8px; min-height:18px;"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="button" class="btn-primary" style="width:auto; padding:8px 16px; font-size:0.88rem;" onclick="submitAdminInquiry()">管理者に送信する</button>
+      </div>
+    </div>
+
+    <!-- オーナー用 全員お知らせ配信＆アンケート作成パネル -->
     <div id="announce-panel" class="sub-panel hidden">
       <div class="sub-panel-header">
-        <span>📢 管理者お知らせ配信（全画面＆チャット中の人全員へ送信）</span>
+        <span>📢 管理者お知らせ配信＆アンケート作成</span>
         <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
       </div>
       <div style="font-size:0.8rem; color:#555; margin-bottom:8px;">
-        送信すると全接続ユーザーの画面上部にバナーが表示され、チャット中の人のチャット欄にも指定メッセージが表示されます。
+        送信すると全接続ユーザーの画面上部にバナーが表示され、チャット中の人のチャット欄にも届きます。アンケートを付けると全員からリアルタイム集計できます。
       </div>
       <div class="form-group" style="margin-bottom:8px;">
-        <input id="owner-announce-input" class="text-input" type="text" maxlength="240" placeholder="全員へ送るお知らせメッセージを入力..." />
+        <input id="owner-announce-input" class="text-input" type="text" maxlength="240" placeholder="全員へ送るお知らせ・質問内容を入力..." />
       </div>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
+
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:10px;">
+        <label style="display:flex; align-items:center; gap:7px; font-size:0.85rem; font-weight:800; color:#0f172a; cursor:pointer; user-select:none;">
+          <input id="owner-poll-enable-cb" type="checkbox" style="width:16px; height:16px; cursor:pointer;" onchange="toggleOwnerPollOptions()" />
+          <span>📊 このお知らせでアンケートを取る</span>
+        </label>
+
+        <div id="owner-poll-options-box" class="hidden" style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1;">
+          <div style="font-size:0.79rem; font-weight:700; color:#334155; margin-bottom:5px;">回答形式を選択：</div>
+          <div style="display:flex; flex-direction:column; gap:5px; font-size:0.82rem; color:#1e293b; margin-bottom:10px;">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="radio" name="owner-poll-mode" value="yesno_free" checked />
+              <span>⭕ はい / ❌ いいえ ＋ 自由コメント欄も付ける（おすすめ）</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="radio" name="owner-poll-mode" value="yesno_only" />
+              <span>⭕ はい / ❌ いいえ の2択ボタンのみ</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="radio" name="owner-poll-mode" value="free_only" />
+              <span>✍️ 自由記述（フリーテキスト）のみで回答してもらう</span>
+            </label>
+          </div>
+
+          <div style="font-size:0.79rem; font-weight:700; color:#334155; margin-bottom:5px;">⏱️ 受付時間（何分間受け付けるか）：</div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <input id="owner-poll-duration-input" class="text-input" type="number" min="0" max="120" value="3" style="width:78px; text-align:center; padding:6px 8px; font-size:0.86rem;" />
+            <span style="font-size:0.82rem; font-weight:700; color:#1e293b;">分間</span>
+            <button type="button" class="btn-mini" onclick="setOwnerPollDuration(1)">1分</button>
+            <button type="button" class="btn-mini" onclick="setOwnerPollDuration(3)">3分</button>
+            <button type="button" class="btn-mini" onclick="setOwnerPollDuration(5)">5分</button>
+            <button type="button" class="btn-mini" onclick="setOwnerPollDuration(10)">10分</button>
+            <button type="button" class="btn-mini" onclick="setOwnerPollDuration(30)">30分</button>
+            <button type="button" class="btn-mini" onclick="setOwnerPollDuration(0)">手動終了まで</button>
+          </div>
+          <div style="font-size:0.74rem; color:#64748b; margin-top:4px;">
+            ※ 1〜120分で指定（0にすると「受付終了」を押すまで無期限で受け付けます）
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-bottom:10px;">
         <button type="button" class="btn-primary" style="width:auto; padding:8px 16px; font-size:0.88rem;" onclick="sendOwnerAnnouncement()">全員に送信する</button>
+      </div>
+
+      <!-- 実施中のアンケートリアルタイム集計表示 -->
+      <div id="owner-poll-results-box" class="hidden" style="background:#eef2ff; border:1px solid #c7d2fe; border-radius:8px; padding:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span style="font-size:0.83rem; font-weight:800; color:#3730a3;">📈 現在のアンケート集計結果</span>
+            <span id="owner-poll-timer-display" style="font-size:0.75rem; font-weight:800; background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px;"></span>
+          </div>
+          <button type="button" class="btn-mini" style="background:#fee2e2; color:#991b1b;" onclick="closeOwnerPoll()">受付終了</button>
+        </div>
+        <div id="owner-poll-question-display" style="font-size:0.82rem; font-weight:700; color:#1e293b; margin-bottom:6px;"></div>
+        <div id="owner-poll-counts-display" style="font-size:0.83rem; font-weight:800; color:#0f172a; margin-bottom:6px;"></div>
+        <div id="owner-poll-responses-list" style="max-height:150px; overflow-y:auto; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:6px 8px; font-size:0.8rem;"></div>
+      </div>
+    </div>
+    <!-- 全員共通チャットパネル（常時利用可能ボタンから開閉） -->
+    <div id="all-chat-panel" class="sub-panel hidden" style="border:2px solid #0ea5e9; background:#f8fcff; margin-bottom:12px;">
+      <div class="sub-panel-header">
+        <span>💬 全員共通チャット（オンライン全員）</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div style="font-size:0.78rem; color:#475569; margin-bottom:8px;">
+        今接続している全員とリアルタイムでチャットできます。
+      </div>
+      <div id="all-chat-log" style="height:170px; overflow-y:auto; background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:0.82rem; display:flex; flex-direction:column; gap:5px;"></div>
+      <div style="display:flex; gap:6px;">
+        <input id="all-chat-input" class="text-input" type="text" maxlength="160" placeholder="全員にメッセージを送る..." style="padding:8px 10px; font-size:0.86rem;" onkeydown="if(!event.isComposing && event.key==='Enter'){event.preventDefault();sendAllChatMessage();}" />
+        <button type="button" class="btn-primary" style="width:auto; padding:8px 14px; font-size:0.85rem;" onclick="sendAllChatMessage()">送信</button>
       </div>
     </div>
     <!-- オーナー用 全員参加2チーム対抗 難問◯✕クイズ（5問・15秒・1問ずつ正解発表・全体チャット＆リアクション）パネル -->
@@ -1336,6 +1545,7 @@
         <div style="display:flex; gap:5px; flex-wrap:wrap;">
           <button id="open-gift-btn" class="btn-gift hidden" onclick="toggleGiftPanel()">🎁 コイン贈る</button>
           <button id="friend-req-btn" class="btn-friend hidden" onclick="sendFriendRequest()">🤝 フレンド申請</button>
+          <button id="block-btn" class="btn-secondary" style="padding:9px 12px; font-size:0.9rem;" onclick="blockPartner()" disabled>ブロック</button>
           <button id="report-btn" class="btn-danger" onclick="reportPartner()" disabled>通報</button>
         </div>
       </div>
@@ -1772,6 +1982,8 @@
       if (isOwnerVerified) {
         document.getElementById('owner-badge').classList.remove('hidden');
         document.getElementById('open-reports-btn').classList.remove('hidden');
+        document.getElementById('open-ngwords-btn').classList.remove('hidden');
+        document.getElementById('open-owner-inquiries-btn').classList.remove('hidden');
         document.getElementById('open-announce-btn').classList.remove('hidden');
         document.getElementById('open-boost-btn').classList.remove('hidden');
         document.getElementById('open-ox-game-btn').classList.remove('hidden');
@@ -1802,7 +2014,7 @@
     }
 
     function closeAllPanels() {
-      ['auth-panel', 'daily-panel', 'ranking-panel', 'shop-panel', 'friends-panel', 'reports-panel', 'announce-panel', 'boost-panel', 'ox-game-panel'].forEach(id => {
+      ['auth-panel', 'daily-panel', 'ranking-panel', 'shop-panel', 'friends-panel', 'reports-panel', 'ngwords-panel', 'owner-inquiries-panel', 'announce-panel', 'boost-panel', 'ox-game-panel', 'all-chat-panel', 'blocks-panel', 'contact-admin-panel'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
     }
@@ -2578,7 +2790,7 @@
       currentPartnerCanReceiveGift = false;
       messagesEl.innerHTML = '';
       messageReactions.clear();
-      reportBtn.disabled = true;
+      reportBtn.disabled = true; const blkBtn = document.getElementById('block-btn'); if (blkBtn) blkBtn.disabled = true;
       friendReqBtn.classList.add('hidden');
       friendReqBtn.disabled = false;
       friendReqBtn.textContent = '🤝 フレンド申請';
@@ -2656,7 +2868,7 @@
       currentMode = mode;
       currentPartnerAccount = partnerAccount;
       currentPartnerCanReceiveGift = Boolean(partnerCanReceiveGift);
-      reportBtn.disabled = false;
+      reportBtn.disabled = false; const blkBtn = document.getElementById('block-btn'); if (blkBtn) blkBtn.disabled = false;
 
       SoundFX.match(Boolean(partnerIsOwner));
       if (partnerIsOwner) {
@@ -2756,8 +2968,63 @@
       }
     }
 
+    let activePollState = null;
+    let selectedPollChoice = null;
+    let pollAnsweredId = null;
+    let pollCountdownInterval = null;
+    let ownerPollExpiresAt = null;
+
+    function formatRemainingPollTime(expiresAt) {
+      if (!expiresAt) return '手動終了まで受付中';
+      const diffSec = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+      if (diffSec <= 0) return '受付終了';
+      const m = Math.floor(diffSec / 60);
+      const s = diffSec % 60;
+      return `残り ${m}分${String(s).padStart(2, '0')}秒`;
+    }
+
+    function refreshPollCountdowns() {
+      const userTimerEl = document.getElementById('global-poll-timer');
+      if (userTimerEl && activePollState) {
+        userTimerEl.textContent = formatRemainingPollTime(activePollState.expiresAt);
+      }
+      const ownerTimerEl = document.getElementById('owner-poll-timer-display');
+      if (ownerTimerEl && !document.getElementById('owner-poll-results-box').classList.contains('hidden')) {
+        ownerTimerEl.textContent = formatRemainingPollTime(ownerPollExpiresAt);
+      }
+    }
+
+    function ensurePollCountdownRunning() {
+      if (pollCountdownInterval) return;
+      pollCountdownInterval = setInterval(() => {
+        const hasUserPoll = Boolean(activePollState);
+        const resultsBox = document.getElementById('owner-poll-results-box');
+        const hasOwnerPoll = Boolean(resultsBox && !resultsBox.classList.contains('hidden'));
+        if (!hasUserPoll && !hasOwnerPoll) {
+          clearInterval(pollCountdownInterval);
+          pollCountdownInterval = null;
+          return;
+        }
+        refreshPollCountdowns();
+      }, 1000);
+    }
+
+    function setOwnerPollDuration(mins) {
+      const durInp = document.getElementById('owner-poll-duration-input');
+      if (durInp) durInp.value = mins;
+    }
+
+    function toggleOwnerPollOptions() {
+      const cb = document.getElementById('owner-poll-enable-cb');
+      const box = document.getElementById('owner-poll-options-box');
+      if (cb && box) {
+        box.classList.toggle('hidden', !cb.checked);
+      }
+    }
+
     function openAnnouncePanel() {
       if (!isOwnerVerified) return;
+      socket.emit('owner-get-poll-results', savedOwnerKey);
       togglePanel('announce-panel');
       const inp = document.getElementById('owner-announce-input');
       if (inp && !document.getElementById('announce-panel').classList.contains('hidden')) {
@@ -2771,13 +3038,229 @@
       if (!inp) return;
       const msg = inp.value.trim();
       if (!msg) return;
+
+      const pollCb = document.getElementById('owner-poll-enable-cb');
+      const isPollEnabled = Boolean(pollCb && pollCb.checked);
+      let pollPayload = null;
+      if (isPollEnabled) {
+        const selectedRadio = document.querySelector('input[name="owner-poll-mode"]:checked');
+        const modeVal = selectedRadio ? selectedRadio.value : 'yesno_free';
+        const durInp = document.getElementById('owner-poll-duration-input');
+        let durationMinutes = durInp ? parseInt(durInp.value, 10) : 3;
+        if (isNaN(durationMinutes) || durationMinutes < 0) durationMinutes = 3;
+        if (durationMinutes > 120) durationMinutes = 120;
+
+        if (modeVal === 'free_only') {
+          pollPayload = { enabled: true, mode: 'free', allowFreeComment: true, durationMinutes };
+        } else if (modeVal === 'yesno_only') {
+          pollPayload = { enabled: true, mode: 'yesno', allowFreeComment: false, durationMinutes };
+        } else {
+          pollPayload = { enabled: true, mode: 'yesno', allowFreeComment: true, durationMinutes };
+        }
+      }
+
       socket.emit('owner-broadcast-notice', {
         message: msg,
-        ownerKey: savedOwnerKey
+        ownerKey: savedOwnerKey,
+        poll: pollPayload
       });
       inp.value = '';
-      closeAllPanels();
+      if (!isPollEnabled) {
+        closeAllPanels();
+      }
     }
+
+    function closeOwnerPoll() {
+      if (!isOwnerVerified) return;
+      socket.emit('owner-close-poll', savedOwnerKey);
+    }
+
+    function renderGlobalPollBanner(poll) {
+      const box = document.getElementById('global-poll-box');
+      const yesnoRow = document.getElementById('global-poll-yesno-row');
+      const freeRow = document.getElementById('global-poll-free-row');
+      const freeInput = document.getElementById('global-poll-free-input');
+      const submitBtn = document.getElementById('global-poll-submit-btn');
+      const statusMsg = document.getElementById('global-poll-status-msg');
+      const statsEl = document.getElementById('global-poll-live-stats');
+      if (!box) return;
+
+      if (!poll) {
+        activePollState = null;
+        box.classList.add('hidden');
+        return;
+      }
+
+      activePollState = poll;
+      selectedPollChoice = null;
+      box.classList.remove('hidden');
+      if (statusMsg) statusMsg.textContent = '';
+
+      const yesBtn = document.getElementById('poll-choice-yes-btn');
+      const noBtn = document.getElementById('poll-choice-no-btn');
+      if (yesBtn) {
+        yesBtn.disabled = false;
+        yesBtn.style.background = '#eff6ff';
+        yesBtn.style.color = '#1d4ed8';
+      }
+      if (noBtn) {
+        noBtn.disabled = false;
+        noBtn.style.background = '#fef2f2';
+        noBtn.style.color = '#b91c1c';
+      }
+      if (freeInput) {
+        freeInput.disabled = false;
+        freeInput.value = '';
+        freeInput.placeholder = poll.mode === 'free'
+          ? '自由形式で回答を入力（必須）...'
+          : '自由コメントもあれば入力（任意）...';
+      }
+      if (submitBtn) submitBtn.disabled = false;
+
+      if (yesnoRow) yesnoRow.style.display = poll.mode === 'yesno' ? 'flex' : 'none';
+      if (freeRow) {
+        freeRow.style.display = (poll.mode === 'free' || poll.allowFreeComment) ? 'flex' : 'none';
+      }
+      if (submitBtn) {
+        submitBtn.style.display = (poll.mode === 'free' || poll.allowFreeComment) ? 'inline-block' : 'none';
+      }
+
+      updateGlobalPollStatsText(poll);
+      refreshPollCountdowns();
+      ensurePollCountdownRunning();
+    }
+
+    function updateGlobalPollStatsText(summary) {
+      const statsEl = document.getElementById('global-poll-live-stats');
+      if (!statsEl || !summary) return;
+      if (summary.mode === 'yesno') {
+        statsEl.textContent = `⭕ はい: ${summary.yesCount}票 / ❌ いいえ: ${summary.noCount}票（計${summary.totalCount}件）`;
+      } else {
+        statsEl.textContent = `✍️ 回答数: ${summary.totalCount}件`;
+      }
+    }
+
+    function selectGlobalPollChoice(choice) {
+      if (!activePollState) return;
+      if (pollAnsweredId === activePollState.pollId && !isOwnerVerified) return;
+      selectedPollChoice = choice;
+
+      const yesBtn = document.getElementById('poll-choice-yes-btn');
+      const noBtn = document.getElementById('poll-choice-no-btn');
+      if (yesBtn) {
+        yesBtn.style.background = choice === 'yes' ? '#2563eb' : '#eff6ff';
+        yesBtn.style.color = choice === 'yes' ? '#ffffff' : '#1d4ed8';
+      }
+      if (noBtn) {
+        noBtn.style.background = choice === 'no' ? '#dc2626' : '#fef2f2';
+        noBtn.style.color = choice === 'no' ? '#ffffff' : '#b91c1c';
+      }
+
+      // If yes/no only mode (no free text box), submit immediately on click
+      if (!activePollState.allowFreeComment) {
+        submitGlobalPollAnswer();
+      }
+    }
+
+    function submitGlobalPollAnswer() {
+      if (!activePollState) return;
+      const freeInput = document.getElementById('global-poll-free-input');
+      const freeText = freeInput ? freeInput.value.trim() : '';
+      const statusMsg = document.getElementById('global-poll-status-msg');
+
+      if (activePollState.mode === 'yesno' && !selectedPollChoice) {
+        if (statusMsg) {
+          statusMsg.style.color = '#dc2626';
+          statusMsg.textContent = '先に「はい」または「いいえ」を押してください。';
+        }
+        return;
+      }
+      if (activePollState.mode === 'free' && !freeText) {
+        if (statusMsg) {
+          statusMsg.style.color = '#dc2626';
+          statusMsg.textContent = '自由回答を入力してください。';
+        }
+        return;
+      }
+
+      socket.emit('submit-global-poll', {
+        pollId: activePollState.pollId,
+        choice: selectedPollChoice,
+        freeText
+      });
+    }
+
+    socket.on('poll-submit-result', ({ ok, message, summary }) => {
+      const statusMsg = document.getElementById('global-poll-status-msg');
+      if (statusMsg) {
+        statusMsg.style.color = ok ? '#16a34a' : '#dc2626';
+        statusMsg.textContent = message;
+      }
+      if (ok && activePollState) {
+        pollAnsweredId = activePollState.pollId;
+        if (!isOwnerVerified) {
+          const yesBtn = document.getElementById('poll-choice-yes-btn');
+          const noBtn = document.getElementById('poll-choice-no-btn');
+          const freeInput = document.getElementById('global-poll-free-input');
+          const submitBtn = document.getElementById('global-poll-submit-btn');
+          if (yesBtn) yesBtn.disabled = true;
+          if (noBtn) noBtn.disabled = true;
+          if (freeInput) freeInput.disabled = true;
+          if (submitBtn) submitBtn.disabled = true;
+        }
+        if (summary) updateGlobalPollStatsText(summary);
+      }
+    });
+
+    socket.on('global-poll-counts', (summary) => {
+      if (!activePollState || !summary || summary.pollId !== activePollState.pollId) return;
+      updateGlobalPollStatsText(summary);
+    });
+
+    socket.on('global-poll-closed', () => {
+      renderGlobalPollBanner(null);
+      hideOwnerAnnounceBanner();
+    });
+
+    socket.on('owner-poll-results', (data) => {
+      const box = document.getElementById('owner-poll-results-box');
+      if (!box) return;
+      if (!data) {
+        ownerPollExpiresAt = null;
+        box.classList.add('hidden');
+        return;
+      }
+      ownerPollExpiresAt = data.expiresAt || null;
+      box.classList.remove('hidden');
+      refreshPollCountdowns();
+      ensurePollCountdownRunning();
+      const qEl = document.getElementById('owner-poll-question-display');
+      const cEl = document.getElementById('owner-poll-counts-display');
+      const listEl = document.getElementById('owner-poll-responses-list');
+      if (qEl) qEl.textContent = `質問: 「${data.question}」`;
+      if (cEl) {
+        if (data.mode === 'yesno') {
+          cEl.textContent = `⭕ はい: ${data.yesCount}票 ／ ❌ いいえ: ${data.noCount}票（合計 ${data.totalCount}件）`;
+        } else {
+          cEl.textContent = `✍️ 自由回答 合計: ${data.totalCount}件`;
+        }
+      }
+      if (listEl) {
+        if (!data.responses || data.responses.length === 0) {
+          listEl.textContent = 'まだ回答は届いていません。';
+        } else {
+          listEl.innerHTML = data.responses.map(r => {
+            const badge = r.choice === 'yes'
+              ? '<span style="background:#dbeafe; color:#1d4ed8; padding:1px 6px; border-radius:4px; font-weight:bold;">⭕ はい</span>'
+              : (r.choice === 'no'
+                ? '<span style="background:#fee2e2; color:#b91c1c; padding:1px 6px; border-radius:4px; font-weight:bold;">❌ いいえ</span>'
+                : '<span style="background:#f3e8ff; color:#6b21a8; padding:1px 6px; border-radius:4px; font-weight:bold;">✍️ 自由回答</span>');
+            const comment = r.freeText ? ` ： ${escapeHtml(r.freeText)}` : '';
+            return `<div style="padding:4px 0; border-bottom:1px solid #f1f5f9;">${badge} <strong>${escapeHtml(r.senderName)}</strong>${comment}</div>`;
+          }).join('');
+        }
+      }
+    });
 
     let currentOwnerBoost = 0;
 
@@ -2838,6 +3321,40 @@
     socket.on('owner-online-boost-updated', ({ boost }) => {
       updateBoostStatusDisplay(boost);
     });
+
+    function openAllChatPanel() {
+      togglePanel('all-chat-panel');
+      const inp = document.getElementById('all-chat-input');
+      const panel = document.getElementById('all-chat-panel');
+      if (panel && !panel.classList.contains('hidden') && inp) {
+        inp.focus();
+      }
+    }
+
+    function sendAllChatMessage() {
+      const inp = document.getElementById('all-chat-input');
+      if (!inp) return;
+      const text = inp.value.trim();
+      if (!text) return;
+      socket.emit('all-chat-message', { text });
+      inp.value = '';
+    }
+
+    function appendAllChatLine(senderName, isOwnerMsg, text) {
+      if (!isOwnerMsg && isUserBlockedByName(senderName)) return;
+      const logEl = document.getElementById('all-chat-log');
+      if (!logEl) return;
+      const row = document.createElement('div');
+      const badge = isOwnerMsg ? '👑 ' : '';
+      row.innerHTML = `<strong style="color:${isOwnerMsg ? '#b45309' : '#0f172a'};">${badge}${escapeHtml(senderName)}:</strong> ${escapeHtml(text)}`;
+      logEl.appendChild(row);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    socket.on('all-chat-message', ({ senderName, isOwnerMsg, text }) => {
+      appendAllChatLine(senderName, Boolean(isOwnerMsg), text);
+    });
+
     let oxActiveGame = null;
     let oxTimerInterval = null;
     let oxAnsweredRound = 0;
@@ -2906,6 +3423,7 @@
     }
 
     function appendOxEventChatLine(senderName, team, text) {
+      if (team !== 'spectator' && isUserBlockedByName(senderName)) return;
       const logEl = document.getElementById('ox-event-chat-log');
       if (!logEl) return;
       const row = document.createElement('div');
@@ -3086,17 +3604,29 @@
 
     socket.on('owner-global-notice', (payload) => {
       const msg = typeof payload === 'string' ? payload : (payload && payload.message);
+      const poll = typeof payload === 'object' && payload ? payload.poll : null;
       if (!msg) return;
 
       const banner = document.getElementById('owner-announce-banner');
       const textEl = document.getElementById('owner-announce-text');
       if (banner && textEl) {
         textEl.textContent = msg;
+        renderGlobalPollBanner(poll);
         banner.classList.remove('hidden');
-        if (ownerAnnounceTimer) clearTimeout(ownerAnnounceTimer);
-        ownerAnnounceTimer = setTimeout(() => {
-          banner.classList.add('hidden');
-        }, 10000);
+        if (ownerAnnounceTimer) {
+          clearTimeout(ownerAnnounceTimer);
+          ownerAnnounceTimer = null;
+        }
+        if (!poll) {
+          ownerAnnounceTimer = setTimeout(() => {
+            banner.classList.add('hidden');
+          }, 10000);
+        } else if (poll.expiresAt) {
+          const remainMs = Math.max(1000, poll.expiresAt - Date.now());
+          ownerAnnounceTimer = setTimeout(() => {
+            banner.classList.add('hidden');
+          }, remainMs);
+        }
       }
 
       if (
@@ -3119,7 +3649,7 @@
       cleanupPeer();
       resetSpecialEffects();
       resetTopicUI();
-      reportBtn.disabled = true;
+      reportBtn.disabled = true; const blkBtn = document.getElementById('block-btn'); if (blkBtn) blkBtn.disabled = true;
       openGiftBtn.classList.add('hidden');
       statusBar.textContent = '通報を受け付け、接続を切断しました。';
       appendSystemMessage('相手を通報し、ルームを退出しました。');
@@ -3130,6 +3660,200 @@
         socket.emit('report-partner');
       }
     }
+    // --- ブロック管理（ローカル保存＋サーバー連動） ---
+    const BLOCKED_LIST_STORAGE_KEY = 'rt_blocked_users_v1';
+
+    function getBlockedUsersList() {
+      try {
+        const raw = localStorage.getItem(BLOCKED_LIST_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveBlockedUsersList(list) {
+      try {
+        localStorage.setItem(BLOCKED_LIST_STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function isUserBlockedByName(name) {
+      if (!name) return false;
+      const lower = String(name).trim().toLowerCase();
+      return getBlockedUsersList().some(item => (item.nickname || '').toLowerCase() === lower);
+    }
+
+    function addBlockedUserEntry(nickname, accountUsername) {
+      const list = getBlockedUsersList();
+      const cleanNick = String(nickname || '相手').trim();
+      if (!list.some(item => item.nickname === cleanNick && (item.accountUsername || null) === (accountUsername || null))) {
+        list.unshift({
+          nickname: cleanNick,
+          accountUsername: accountUsername || null,
+          blockedAt: Date.now()
+        });
+        saveBlockedUsersList(list.slice(0, 100));
+      }
+      renderBlockedUsersList();
+    }
+
+    function removeBlockedUserEntry(idx) {
+      const list = getBlockedUsersList();
+      if (idx >= 0 && idx < list.length) {
+        list.splice(idx, 1);
+        saveBlockedUsersList(list);
+        renderBlockedUsersList();
+      }
+    }
+
+    function renderBlockedUsersList() {
+      const area = document.getElementById('blocked-users-list');
+      if (!area) return;
+      const list = getBlockedUsersList();
+      if (list.length === 0) {
+        area.textContent = '現在ブロックしているユーザーはいません。';
+        return;
+      }
+      area.innerHTML = list.map((item, idx) => {
+        const d = new Date(item.blockedAt).toLocaleString('ja-JP');
+        const idTag = item.accountUsername ? ` (@${escapeHtml(item.accountUsername)})` : '';
+        return `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #e2e8f0;">
+          <div><strong>${escapeHtml(item.nickname)}${idTag}</strong><br><span style="font-size:0.74rem; color:#64748b;">${d}</span></div>
+          <button type="button" class="btn-mini" onclick="removeBlockedUserEntry(${idx})">解除</button>
+        </div>`;
+      }).join('');
+    }
+
+    function openBlocksPanel() {
+      renderBlockedUsersList();
+      togglePanel('blocks-panel');
+    }
+
+    function blockPartner() {
+      if (confirm('現在の相手をブロックして切断しますか？（今後マッチングせず、全員チャットも非表示になります）')) {
+        socket.emit('block-partner');
+      }
+    }
+
+    socket.on('blocked-done', ({ nickname, accountUsername }) => {
+      addBlockedUserEntry(nickname, accountUsername);
+      isMatched = false;
+      cleanupPeer();
+      resetSpecialEffects();
+      resetTopicUI();
+      reportBtn.disabled = true;
+      const blkBtn = document.getElementById('block-btn');
+      if (blkBtn) blkBtn.disabled = true;
+      openGiftBtn.classList.add('hidden');
+      statusBar.textContent = `${nickname} をブロックし、ルームを退出しました。`;
+      appendSystemMessage(`⛔ ${nickname} をブロックし、ルームを退出しました。`);
+    });
+
+    // --- 管理者へ問い合わせ送信 ---
+    function openContactAdminPanel() {
+      const fb = document.getElementById('inquiry-feedback-msg');
+      if (fb) fb.textContent = '';
+      togglePanel('contact-admin-panel');
+    }
+
+    function submitAdminInquiry() {
+      const catEl = document.getElementById('inquiry-category-select');
+      const msgEl = document.getElementById('inquiry-message-input');
+      const fbEl = document.getElementById('inquiry-feedback-msg');
+      const category = catEl ? catEl.value : 'ご意見・要望';
+      const message = msgEl ? msgEl.value.trim() : '';
+      if (message.length < 3) {
+        if (fbEl) {
+          fbEl.style.color = '#dc2626';
+          fbEl.textContent = '3文字以上のメッセージを入力してください。';
+        }
+        return;
+      }
+      socket.emit('send-admin-inquiry', { category, message });
+    }
+
+    socket.on('inquiry-submit-result', ({ ok, message }) => {
+      const fbEl = document.getElementById('inquiry-feedback-msg');
+      const msgEl = document.getElementById('inquiry-message-input');
+      if (fbEl) {
+        fbEl.style.color = ok ? '#16a34a' : '#dc2626';
+        fbEl.textContent = message;
+      }
+      if (ok && msgEl) {
+        msgEl.value = '';
+      }
+    });
+
+    // --- オーナー用：NGワード管理＆問い合わせ受信BOX ---
+    function openNgWordsPanel() {
+      if (!isOwnerVerified) return;
+      socket.emit('owner-get-ng-words', savedOwnerKey);
+      togglePanel('ngwords-panel');
+    }
+
+    function addOwnerNgWord() {
+      if (!isOwnerVerified) return;
+      const inp = document.getElementById('owner-ngword-input');
+      if (!inp) return;
+      const word = inp.value.trim();
+      if (!word) return;
+      socket.emit('owner-add-ng-word', { ownerKey: savedOwnerKey, word });
+      inp.value = '';
+    }
+
+    function removeOwnerNgWord(word) {
+      if (!isOwnerVerified) return;
+      socket.emit('owner-remove-ng-word', { ownerKey: savedOwnerKey, word });
+    }
+
+    socket.on('owner-ng-words-updated', ({ words }) => {
+      const listEl = document.getElementById('owner-ngwords-list');
+      if (!listEl) return;
+      if (!words || words.length === 0) {
+        listEl.textContent = '登録されているNGワードはありません。';
+        return;
+      }
+      listEl.innerHTML = words.map(w => `
+        <span style="display:inline-flex; align-items:center; gap:5px; background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; border-radius:999px; padding:3px 10px; font-size:0.8rem; font-weight:bold;">
+          ${escapeHtml(w)}
+          <button type="button" style="border:none; background:none; color:#991b1b; font-weight:900; cursor:pointer; padding:0 2px;" onclick="removeOwnerNgWord(${JSON.stringify(w)})">✕</button>
+        </span>
+      `).join('');
+    });
+
+    function openOwnerInquiriesPanel() {
+      if (!isOwnerVerified) return;
+      const dot = document.getElementById('inquiry-dot');
+      if (dot) dot.textContent = '';
+      socket.emit('owner-get-inquiries', savedOwnerKey);
+      togglePanel('owner-inquiries-panel');
+    }
+
+    socket.on('owner-inquiries-list', (list) => {
+      const area = document.getElementById('owner-inquiries-list');
+      if (!area) return;
+      if (!list || list.length === 0) {
+        area.textContent = '現在、ユーザーからの問い合わせはありません。';
+        return;
+      }
+      area.innerHTML = list.map(item => {
+        const d = new Date(item.createdAt).toLocaleString('ja-JP');
+        const acc = item.senderAccount ? ` / ID: ${escapeHtml(item.senderAccount)}` : '';
+        return `<div style="padding:8px 0; border-bottom:1px solid #e2e8f0;">
+          <div style="font-size:0.76rem; color:#64748b;">[${d}] <span style="background:#e0e7ff; color:#3730a3; padding:1px 6px; border-radius:4px; font-weight:bold;">${escapeHtml(item.category)}</span> 送信者: <strong>${escapeHtml(item.senderName)}</strong>${acc} (IP: ${escapeHtml(item.senderIp)})</div>
+          <div style="margin-top:4px; white-space:pre-wrap; color:#0f172a;">${escapeHtml(item.message)}</div>
+        </div>`;
+      }).join('');
+    });
+
+    socket.on('owner-new-inquiry-alert', ({ senderName, category }) => {
+      const dot = document.getElementById('inquiry-dot');
+      if (dot) dot.textContent = ' ●';
+      showToast(`📩 新しい問い合わせ（${category}）: ${senderName} さんから届きました`);
+    });
+
 
     // --- チャット＆スタンプ＆リアクション ---
     function sendMessage() {
@@ -3393,6 +4117,37 @@
       localStream.getAudioTracks().forEach(track => (track.enabled = !isMuted));
       document.getElementById('mute-btn').textContent = isMuted ? 'ミュート解除' : 'マイクをミュート';
     }
+
+    const TERMS_ACCEPTED_STORAGE_KEY = 'random_talk_terms_accepted_v1';
+
+    function initTermsConsentModal() {
+      try {
+        const accepted = localStorage.getItem(TERMS_ACCEPTED_STORAGE_KEY);
+        const overlay = document.getElementById('terms-consent-overlay');
+        if (!overlay) return;
+        if (accepted === 'true') {
+          overlay.style.display = 'none';
+        } else {
+          overlay.style.display = 'flex';
+        }
+      } catch (e) {
+        const overlay = document.getElementById('terms-consent-overlay');
+        if (overlay) overlay.style.display = 'flex';
+      }
+    }
+
+    function acceptSiteTerms() {
+      const cb = document.getElementById('terms-agree-checkbox');
+      if (cb && !cb.checked) return;
+      try {
+        localStorage.setItem(TERMS_ACCEPTED_STORAGE_KEY, 'true');
+      } catch (e) {}
+      const overlay = document.getElementById('terms-consent-overlay');
+      if (overlay) overlay.style.display = 'none';
+    }
+
+    initTermsConsentModal();
+
   </script>
 </body>
 </html>

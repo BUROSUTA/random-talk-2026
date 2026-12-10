@@ -256,7 +256,16 @@ function buildDailyStatus(user) {
 }
 
 // --- 安全対策設定 ---
-const NG_WORDS = ['死ね', '殺す', 'バカ', 'アホ', 'http://', 'https://'];
+const DEFAULT_NG_WORDS = ['死ね', '殺す', 'バカ', 'アホ', 'http://', 'https://'];
+let dynamicNgWords = [...DEFAULT_NG_WORDS];
+
+function normalizeForNgCheck(str) {
+  return String(str || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s\u3000・、。.,!！?？\-_―ー~〜]/g, '')
+    .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+}
 const ALLOWED_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '👏'];
 const REPORT_THRESHOLD = 3;
 const BAN_DURATION_MS = 30 * 60 * 1000;
@@ -277,7 +286,7 @@ function readLocalDb() {
   } catch (e) {
     console.error('local-db read error:', e);
   }
-  return { users: {}, reports: [], bans: {} };
+  return { users: {}, reports: [], bans: {}, ngWords: [...DEFAULT_NG_WORDS], inquiries: [] };
 }
 
 function writeLocalDb(data) {
@@ -332,11 +341,30 @@ async function initStorage() {
         unblock_at BIGINT NOT NULL
       );
     `);
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY,
+        value JSONB NOT NULL
+      );
+    `);
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS app_inquiries (
+        id SERIAL PRIMARY KEY,
+        sender_name TEXT NOT NULL,
+        sender_account TEXT,
+        sender_ip TEXT NOT NULL,
+        category TEXT NOT NULL,
+        message TEXT NOT NULL,
+        created_at BIGINT NOT NULL
+      );
+    `);
+    await loadDynamicNgWords();
     console.log('[Storage] PostgreSQL (DATABASE_URL) に接続し、マイグレーションを完了しました');
   } else {
     if (!fs.existsSync(LOCAL_DB_PATH)) {
-      writeLocalDb({ users: {}, reports: [], bans: {} });
+      writeLocalDb({ users: {}, reports: [], bans: {}, ngWords: [...DEFAULT_NG_WORDS], inquiries: [] });
     }
+    await loadDynamicNgWords();
     console.log('[Storage] ローカル保存モード (local-db.json) で起動しました');
   }
 }
@@ -676,9 +704,112 @@ function getClientIp(socket) {
   return socket.handshake.address;
 }
 
+
+async function loadDynamicNgWords() {
+  try {
+    if (pgPool) {
+      const res = await pgPool.query('SELECT value FROM app_settings WHERE key = $1', ['ng_words']);
+      if (res.rows.length > 0 && Array.isArray(res.rows[0].value)) {
+        dynamicNgWords = res.rows[0].value.filter(w => typeof w === 'string' && w.trim());
+      } else {
+        dynamicNgWords = [...DEFAULT_NG_WORDS];
+        await pgPool.query(
+          'INSERT INTO app_settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value',
+          ['ng_words', JSON.stringify(dynamicNgWords)]
+        );
+      }
+    } else {
+      const db = readLocalDb();
+      if (Array.isArray(db.ngWords)) {
+        dynamicNgWords = db.ngWords.filter(w => typeof w === 'string' && w.trim());
+      } else {
+        db.ngWords = [...DEFAULT_NG_WORDS];
+        dynamicNgWords = [...DEFAULT_NG_WORDS];
+        writeLocalDb(db);
+      }
+    }
+  } catch (e) {
+    console.error('loadDynamicNgWords error:', e);
+    dynamicNgWords = [...DEFAULT_NG_WORDS];
+  }
+}
+
+async function saveDynamicNgWords(words) {
+  const unique = [];
+  for (const w of words) {
+    const clean = String(w || '').trim().slice(0, 40);
+    if (clean && !unique.some(u => u.toLowerCase() === clean.toLowerCase())) {
+      unique.push(clean);
+    }
+  }
+  dynamicNgWords = unique;
+  if (pgPool) {
+    await pgPool.query(
+      'INSERT INTO app_settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value',
+      ['ng_words', JSON.stringify(dynamicNgWords)]
+    );
+  } else {
+    const db = readLocalDb();
+    db.ngWords = dynamicNgWords;
+    writeLocalDb(db);
+  }
+  return dynamicNgWords;
+}
+
+async function addAdminInquiry({ senderName, senderAccount, senderIp, category, message }) {
+  const createdAt = Date.now();
+  if (pgPool) {
+    await pgPool.query(
+      'INSERT INTO app_inquiries (sender_name, sender_account, sender_ip, category, message, created_at) VALUES ($1, $2, $3, $4, $5, $6)',
+      [senderName, senderAccount || null, senderIp, category, message, createdAt]
+    );
+  } else {
+    const db = readLocalDb();
+    if (!Array.isArray(db.inquiries)) db.inquiries = [];
+    db.inquiries.push({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      senderName,
+      senderAccount: senderAccount || null,
+      senderIp,
+      category,
+      message,
+      createdAt
+    });
+    if (db.inquiries.length > 200) {
+      db.inquiries = db.inquiries.slice(-200);
+    }
+    writeLocalDb(db);
+  }
+}
+
+async function getRecentInquiries() {
+  if (pgPool) {
+    const res = await pgPool.query(
+      'SELECT id, sender_name, sender_account, sender_ip, category, message, created_at FROM app_inquiries ORDER BY id DESC LIMIT 40'
+    );
+    return res.rows.map(r => ({
+      id: r.id,
+      senderName: r.sender_name,
+      senderAccount: r.sender_account,
+      senderIp: r.sender_ip,
+      category: r.category,
+      message: r.message,
+      createdAt: Number(r.created_at)
+    }));
+  }
+  const db = readLocalDb();
+  return Array.isArray(db.inquiries) ? db.inquiries.slice(-40).reverse() : [];
+}
+
 function containsNgWord(text) {
-  const lower = text.toLowerCase();
-  return NG_WORDS.some(word => lower.includes(word.toLowerCase()));
+  const rawLower = String(text || '').toLowerCase();
+  const normalized = normalizeForNgCheck(text);
+  return dynamicNgWords.some(word => {
+    const wLower = word.toLowerCase();
+    if (rawLower.includes(wLower)) return true;
+    const wNorm = normalizeForNgCheck(word);
+    return wNorm.length > 0 && normalized.includes(wNorm);
+  });
 }
 
 function verifyOwnerKey(candidateKey) {
@@ -925,6 +1056,7 @@ async function findAndMatchPartner(socket, mode, myInfo, allowAny) {
     for (let i = 0; i < queue.length; i++) {
       const candidate = queue[i];
       if (candidate.socketId === socket.id) continue;
+      if (isPairBlocked(socket.id, candidate.socketId)) continue;
       const sharedTags = myInfo.tags.filter(t => candidate.tags.includes(t));
       if (sharedTags.length > 0) {
         const partnerSocket = io.sockets.sockets.get(candidate.socketId);
@@ -940,6 +1072,7 @@ async function findAndMatchPartner(socket, mode, myInfo, allowAny) {
     for (let i = 0; i < queue.length; i++) {
       const candidate = queue[i];
       if (candidate.socketId === socket.id) continue;
+      if (isPairBlocked(socket.id, candidate.socketId)) continue;
       const partnerSocket = io.sockets.sockets.get(candidate.socketId);
       if (partnerSocket) {
         const sharedTags = myInfo.tags.filter(t => candidate.tags.includes(t));
@@ -1203,6 +1336,56 @@ function emitOxRound(isFirstRound = false) {
   activeOxGame.roundTimer = setTimeout(() => {
     finalizeOxRound(currentRoundIdx);
   }, durationMs);
+}
+
+
+
+// --- 管理者アンケート管理 ---
+let activeGlobalPoll = null;
+let globalPollCloseTimer = null;
+
+function closeActiveGlobalPoll(reason = 'closed') {
+  if (globalPollCloseTimer) {
+    clearTimeout(globalPollCloseTimer);
+    globalPollCloseTimer = null;
+  }
+  if (!activeGlobalPoll) return;
+  activeGlobalPoll = null;
+  io.emit('global-poll-closed', { reason });
+  for (const [sid, s] of io.sockets.sockets) {
+    const sState = userState.get(sid);
+    if (sState && sState.isOwner) {
+      s.emit('owner-poll-results', null);
+    }
+  }
+}
+
+// --- ブロック管理（IP / ユーザーID / セッション単位） ---
+const blockedIpsBySocket = new Map();
+const blockedAccountsBySocket = new Map();
+const lastInquiryTimeByIp = new Map();
+
+function getSocketAccountLower(socketId) {
+  const st = userState.get(socketId);
+  if (st && st.accountUsername) return st.accountUsername.toLowerCase();
+  return null;
+}
+
+function isSocketBlockedBy(blockerSocketId, targetSocketId) {
+  const targetSock = io.sockets.sockets.get(targetSocketId);
+  if (!targetSock) return false;
+  const targetIp = getClientIp(targetSock);
+  const ipSet = blockedIpsBySocket.get(blockerSocketId);
+  if (ipSet && targetIp && ipSet.has(targetIp)) return true;
+
+  const targetAcc = getSocketAccountLower(targetSocketId);
+  const accSet = blockedAccountsBySocket.get(blockerSocketId);
+  if (accSet && targetAcc && accSet.has(targetAcc)) return true;
+  return false;
+}
+
+function isPairBlocked(socketIdA, socketIdB) {
+  return isSocketBlockedBy(socketIdA, socketIdB) || isSocketBlockedBy(socketIdB, socketIdA);
 }
 
 io.on('connection', async (socket) => {
@@ -2020,16 +2203,200 @@ io.on('connection', async (socket) => {
   socket.on('owner-broadcast-notice', (payload) => {
     const msgText = typeof payload === 'string' ? payload : (payload && payload.message);
     const key = typeof payload === 'object' && payload ? payload.ownerKey : undefined;
+    const pollConfig = typeof payload === 'object' && payload && payload.poll ? payload.poll : null;
     const valid = socketIsOwner || verifyOwnerKey(key);
     if (!valid) return;
     if (typeof msgText !== 'string') return;
     const cleanMsg = msgText.trim().slice(0, 240);
     if (!cleanMsg) return;
     if (verifyOwnerKey(key)) socketIsOwner = true;
+
+    let pollPublic = null;
+    if (pollConfig && pollConfig.enabled) {
+      if (globalPollCloseTimer) {
+        clearTimeout(globalPollCloseTimer);
+        globalPollCloseTimer = null;
+      }
+      const mode = pollConfig.mode === 'free' ? 'free' : 'yesno';
+      const allowFreeComment = mode === 'free' || Boolean(pollConfig.allowFreeComment);
+      const rawMins = Number(pollConfig.durationMinutes);
+      const durationMinutes = Number.isFinite(rawMins) && rawMins >= 0
+        ? Math.min(120, Math.floor(rawMins))
+        : 3;
+      const now = Date.now();
+      const expiresAt = durationMinutes > 0 ? now + durationMinutes * 60 * 1000 : null;
+      const pollId = 'poll_' + now.toString(36) + Math.random().toString(36).slice(2, 5);
+
+      activeGlobalPoll = {
+        pollId,
+        question: cleanMsg,
+        mode, // 'yesno' (はい/いいえ + 任意自由コメント) | 'free' (自由記述のみ)
+        allowFreeComment,
+        durationMinutes,
+        expiresAt,
+        createdAt: now,
+        yesCount: 0,
+        noCount: 0,
+        respondedIds: new Set(),
+        responses: []
+      };
+      pollPublic = {
+        pollId,
+        question: cleanMsg,
+        mode,
+        allowFreeComment,
+        durationMinutes,
+        expiresAt,
+        yesCount: 0,
+        noCount: 0,
+        totalCount: 0
+      };
+
+      if (expiresAt) {
+        globalPollCloseTimer = setTimeout(() => {
+          closeActiveGlobalPoll('timeout');
+        }, durationMinutes * 60 * 1000);
+      }
+    }
+
     io.emit('owner-global-notice', {
       message: cleanMsg,
-      sentAt: Date.now()
+      sentAt: Date.now(),
+      poll: pollPublic
     });
+
+    if (activeGlobalPoll) {
+      socket.emit('owner-poll-results', {
+        pollId: activeGlobalPoll.pollId,
+        question: activeGlobalPoll.question,
+        mode: activeGlobalPoll.mode,
+        allowFreeComment: activeGlobalPoll.allowFreeComment,
+        durationMinutes: activeGlobalPoll.durationMinutes,
+        expiresAt: activeGlobalPoll.expiresAt,
+        yesCount: 0,
+        noCount: 0,
+        totalCount: 0,
+        responses: []
+      });
+    }
+  });
+
+  socket.on('submit-global-poll', (payload) => {
+    if (!activeGlobalPoll || !payload || payload.pollId !== activeGlobalPoll.pollId) {
+      socket.emit('poll-submit-result', { ok: false, message: 'このアンケートはすでに終了しています。' });
+      return;
+    }
+    if (activeGlobalPoll.expiresAt && Date.now() >= activeGlobalPoll.expiresAt) {
+      closeActiveGlobalPoll('timeout');
+      socket.emit('poll-submit-result', { ok: false, message: '受付時間が終了したため回答できません。' });
+      return;
+    }
+
+    const voterKey = loggedInUsername ? `acc:${loggedInUsername.toLowerCase()}` : `ip:${clientIp}`;
+    if (activeGlobalPoll.respondedIds.has(voterKey) && !socketIsOwner) {
+      socket.emit('poll-submit-result', { ok: false, message: 'このアンケートにはすでに回答済みです。' });
+      return;
+    }
+
+    const choice = payload.choice === 'yes' || payload.choice === 'no' ? payload.choice : null;
+    const rawFree = typeof payload.freeText === 'string' ? payload.freeText.trim().slice(0, 200) : '';
+
+    if (activeGlobalPoll.mode === 'yesno') {
+      if (!choice) {
+        socket.emit('poll-submit-result', { ok: false, message: '「はい」または「いいえ」を選択してください。' });
+        return;
+      }
+    } else {
+      if (!rawFree) {
+        socket.emit('poll-submit-result', { ok: false, message: '自由回答のメッセージを入力してください。' });
+        return;
+      }
+    }
+
+    if (rawFree && !socketIsOwner && containsNgWord(rawFree)) {
+      socket.emit('poll-submit-result', { ok: false, message: 'NGワードまたはURLが含まれているため送信できませんでした。' });
+      return;
+    }
+
+    activeGlobalPoll.respondedIds.add(voterKey);
+    if (choice === 'yes') activeGlobalPoll.yesCount += 1;
+    if (choice === 'no') activeGlobalPoll.noCount += 1;
+
+    const st = userState.get(socket.id);
+    const senderName =
+      (st && st.nickname) ||
+      (socket.data && socket.data.nickname) ||
+      loggedInUsername ||
+      `ゲスト(${socket.id.slice(0, 4)})`;
+
+    activeGlobalPoll.responses.unshift({
+      senderName,
+      choice,
+      freeText: rawFree,
+      createdAt: Date.now()
+    });
+    if (activeGlobalPoll.responses.length > 150) {
+      activeGlobalPoll.responses = activeGlobalPoll.responses.slice(0, 150);
+    }
+
+    const summary = {
+      pollId: activeGlobalPoll.pollId,
+      question: activeGlobalPoll.question,
+      mode: activeGlobalPoll.mode,
+      allowFreeComment: activeGlobalPoll.allowFreeComment,
+      durationMinutes: activeGlobalPoll.durationMinutes,
+      expiresAt: activeGlobalPoll.expiresAt,
+      yesCount: activeGlobalPoll.yesCount,
+      noCount: activeGlobalPoll.noCount,
+      totalCount: activeGlobalPoll.responses.length
+    };
+
+    socket.emit('poll-submit-result', {
+      ok: true,
+      message: 'アンケートへのご回答ありがとうございました！',
+      summary
+    });
+
+    io.emit('global-poll-counts', summary);
+
+    const fullAdminPayload = {
+      ...summary,
+      responses: activeGlobalPoll.responses
+    };
+    for (const [sid, s] of io.sockets.sockets) {
+      const sState = userState.get(sid);
+      if (sState && sState.isOwner) {
+        s.emit('owner-poll-results', fullAdminPayload);
+      }
+    }
+  });
+
+  socket.on('owner-get-poll-results', (ownerKey) => {
+    if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
+    if (activeGlobalPoll && activeGlobalPoll.expiresAt && Date.now() >= activeGlobalPoll.expiresAt) {
+      closeActiveGlobalPoll('timeout');
+    }
+    if (!activeGlobalPoll) {
+      socket.emit('owner-poll-results', null);
+      return;
+    }
+    socket.emit('owner-poll-results', {
+      pollId: activeGlobalPoll.pollId,
+      question: activeGlobalPoll.question,
+      mode: activeGlobalPoll.mode,
+      allowFreeComment: activeGlobalPoll.allowFreeComment,
+      durationMinutes: activeGlobalPoll.durationMinutes,
+      expiresAt: activeGlobalPoll.expiresAt,
+      yesCount: activeGlobalPoll.yesCount,
+      noCount: activeGlobalPoll.noCount,
+      totalCount: activeGlobalPoll.responses.length,
+      responses: activeGlobalPoll.responses
+    });
+  });
+
+  socket.on('owner-close-poll', (ownerKey) => {
+    if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
+    closeActiveGlobalPoll('manual');
   });
 
   socket.on('owner-get-online-boost', (ownerKey) => {
@@ -2099,13 +2466,40 @@ io.on('connection', async (socket) => {
     });
   });
 
+
+  socket.on('all-chat-message', (payload) => {
+    const rawText = payload && typeof payload === 'object' ? payload.text : '';
+    if (typeof rawText !== 'string') return;
+    const cleanText = rawText.trim().slice(0, 160);
+    if (!cleanText) return;
+    if (!socketIsOwner && typeof containsNgWord === 'function' && containsNgWord(cleanText)) {
+      socket.emit('system-notice', 'NGワードまたはURLが含まれているため全員チャットに送信できませんでした。');
+      return;
+    }
+
+    const st = typeof userState !== 'undefined' ? userState.get(socket.id) : null;
+    const senderName =
+      (st && st.nickname) ||
+      (socket.data && socket.data.nickname) ||
+      `ユーザー${socket.id.slice(0, 4)}`;
+
+    io.emit('all-chat-message', {
+      senderName,
+      isOwnerMsg: Boolean(socketIsOwner || (st && st.isOwner)),
+      text: cleanText
+    });
+  });
+
   socket.on('ox-event-chat', (payload) => {
     if (!activeOxGame) return;
     const rawText = payload && typeof payload === 'object' ? payload.text : '';
     if (typeof rawText !== 'string') return;
     const cleanText = rawText.trim().slice(0, 140);
     if (!cleanText) return;
-    if (!socketIsOwner && containsNgWord(cleanText)) return;
+    if (!socketIsOwner && containsNgWord(cleanText)) {
+      socket.emit('system-notice', 'NGワードまたはURLが含まれているため送信できませんでした。');
+      return;
+    }
     const senderName = getOxPlayerLabel(socket.id);
     const team = activeOxGame.teams.get(socket.id) || 'spectator';
     io.emit('ox-event-chat', {
@@ -2144,12 +2538,131 @@ io.on('connection', async (socket) => {
     const reports = await getRecentReports();
     socket.emit('owner-reports-list', reports);
   });
+  // --- ブロック処理（相手をブロックして即切断＆今後マッチング除外） ---
+  socket.on('block-partner', () => {
+    const target = lastPartnerMap.get(socket.id);
+    if (!target) {
+      socket.emit('system-notice', 'ブロック対象の相手がいません。');
+      return;
+    }
+    if (target.isOwner) {
+      socket.emit('system-notice', '管理者はブロックできません。');
+      return;
+    }
+
+    if (target.ip) {
+      if (!blockedIpsBySocket.has(socket.id)) blockedIpsBySocket.set(socket.id, new Set());
+      blockedIpsBySocket.get(socket.id).add(target.ip);
+    }
+    if (target.accountUsername) {
+      if (!blockedAccountsBySocket.has(socket.id)) blockedAccountsBySocket.set(socket.id, new Set());
+      blockedAccountsBySocket.get(socket.id).add(target.accountUsername.toLowerCase());
+    }
+
+    leaveCurrentRoom(socket);
+    socket.emit('blocked-done', {
+      nickname: target.nickname,
+      accountUsername: target.accountUsername || null
+    });
+  });
+
+  // --- 管理者への問い合わせ送信 ---
+  socket.on('send-admin-inquiry', async (payload) => {
+    const now = Date.now();
+    const prev = lastInquiryTimeByIp.get(clientIp) || 0;
+    if (now - prev < 15000 && !socketIsOwner) {
+      socket.emit('inquiry-submit-result', {
+        ok: false,
+        message: '連続送信はできません。15秒ほど待ってから再度送信してください。'
+      });
+      return;
+    }
+
+    const rawCat = payload && typeof payload.category === 'string' ? payload.category.trim() : 'ご意見・要望';
+    const allowedCats = ['不具合・バグ報告', '違反・迷惑ユーザーの相談', 'ご意見・要望', 'その他'];
+    const category = allowedCats.includes(rawCat) ? rawCat : 'その他';
+
+    const rawMsg = payload && typeof payload.message === 'string' ? payload.message.trim() : '';
+    const message = rawMsg.slice(0, 500);
+    if (message.length < 3) {
+      socket.emit('inquiry-submit-result', {
+        ok: false,
+        message: '問い合わせ内容は3文字以上で入力してください。'
+      });
+      return;
+    }
+
+    const st = userState.get(socket.id);
+    const senderName =
+      (st && st.nickname) ||
+      (socket.data && socket.data.nickname) ||
+      loggedInUsername ||
+      `ゲスト(${socket.id.slice(0, 4)})`;
+
+    lastInquiryTimeByIp.set(clientIp, now);
+    await addAdminInquiry({
+      senderName,
+      senderAccount: loggedInUsername || null,
+      senderIp: clientIp,
+      category,
+      message
+    });
+
+    socket.emit('inquiry-submit-result', {
+      ok: true,
+      message: '管理者へメッセージを送信しました。ご協力ありがとうございます！'
+    });
+
+    for (const [sid, s] of io.sockets.sockets) {
+      const sState = userState.get(sid);
+      if (sState && sState.isOwner) {
+        s.emit('owner-new-inquiry-alert', { senderName, category });
+      }
+    }
+  });
+
+  // --- オーナー用：問い合わせ一覧取得 ---
+  socket.on('owner-get-inquiries', async (ownerKey) => {
+    if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
+    const list = await getRecentInquiries();
+    socket.emit('owner-inquiries-list', list);
+  });
+
+  // --- オーナー用：NGワード管理（取得・追加・削除） ---
+  socket.on('owner-get-ng-words', (ownerKey) => {
+    if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
+    socket.emit('owner-ng-words-updated', { words: dynamicNgWords });
+  });
+
+  socket.on('owner-add-ng-word', async (payload) => {
+    const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
+    if (!socketIsOwner && !verifyOwnerKey(key)) return;
+    const rawWord = payload && typeof payload.word === 'string' ? payload.word.trim() : '';
+    if (!rawWord) return;
+    const parts = rawWord.split(/[,、\n]+/).map(w => w.trim()).filter(Boolean);
+    const updated = await saveDynamicNgWords([...dynamicNgWords, ...parts]);
+    socket.emit('owner-ng-words-updated', { words: updated });
+    socket.emit('system-notice', `🚫 NGワードを更新しました（現在 ${updated.length}語 登録中）`);
+  });
+
+  socket.on('owner-remove-ng-word', async (payload) => {
+    const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
+    if (!socketIsOwner && !verifyOwnerKey(key)) return;
+    const targetWord = payload && typeof payload.word === 'string' ? payload.word.trim() : '';
+    if (!targetWord) return;
+    const updated = await saveDynamicNgWords(dynamicNgWords.filter(w => w !== targetWord));
+    socket.emit('owner-ng-words-updated', { words: updated });
+    socket.emit('system-notice', `🗑️ NGワード「${targetWord}」を削除しました`);
+  });
+
 
   socket.on('leave', () => leaveCurrentRoom(socket));
   socket.on('disconnect', () => {
     leaveCurrentRoom(socket);
     unbindSocketFromAccount();
     lastMsgTime.delete(socket.id);
+    blockedIpsBySocket.delete(socket.id);
+    blockedAccountsBySocket.delete(socket.id);
     setTimeout(broadcastOnlineCount, 100);
   });
 });
