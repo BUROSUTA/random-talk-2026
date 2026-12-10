@@ -1196,6 +1196,21 @@ io.on('connection', async (socket) => {
     socket.emit('reported-done');
   });
 
+  socket.on('owner-broadcast-notice', (payload) => {
+    const msgText = typeof payload === 'string' ? payload : (payload && payload.message);
+    const key = typeof payload === 'object' && payload ? payload.ownerKey : undefined;
+    const valid = socketIsOwner || verifyOwnerKey(key);
+    if (!valid) return;
+    if (typeof msgText !== 'string') return;
+    const cleanMsg = msgText.trim().slice(0, 240);
+    if (!cleanMsg) return;
+    if (verifyOwnerKey(key)) socketIsOwner = true;
+    io.emit('owner-global-notice', {
+      message: cleanMsg,
+      sentAt: Date.now()
+    });
+  });
+
   socket.on('owner-get-reports', async (ownerKey) => {
     if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
     const reports = await getRecentReports();

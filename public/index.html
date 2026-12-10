@@ -418,6 +418,43 @@
     .btn-gift { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; font-size: 0.8rem; padding: 7px 10px; }
     .hidden { display: none !important; }
 
+    .owner-announce-banner {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92vw, 680px);
+      background: linear-gradient(90deg, #4c1d95, #7e22ce, #be185d);
+      color: #fff;
+      border: 2px solid #f5d0fe;
+      border-radius: 12px;
+      padding: 12px 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      z-index: 9990;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.92rem;
+      font-weight: bold;
+    }
+    .owner-announce-banner.hidden {
+      display: none;
+    }
+    .owner-announce-badge {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .owner-announce-text {
+      flex: 1;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
     .toast-banner {
       background: #1e293b;
       color: #fff;
@@ -776,6 +813,11 @@
   </style>
 </head>
 <body>
+  <div id="owner-announce-banner" class="owner-announce-banner hidden" role="status" aria-live="polite">
+    <span class="owner-announce-badge">👑 管理者お知らせ</span>
+    <span id="owner-announce-text" class="owner-announce-text"></span>
+    <button type="button" class="btn-mini" onclick="hideOwnerAnnounceBanner()">閉じる</button>
+  </div>
   <div class="container">
     <div class="header">
       <h1>ランダムトーク</h1>
@@ -810,6 +852,7 @@
         <button id="open-shop-btn" type="button" class="btn-mini hidden" onclick="togglePanel('shop-panel')">🪙 ショップ</button>
         <button id="open-friends-btn" type="button" class="btn-mini hidden" onclick="openFriendsPanel()">👥 フレンド<span id="req-dot"></span></button>
         <button id="open-reports-btn" type="button" class="btn-mini hidden" onclick="openReportsPanel()">🛡️ 通報ログ</button>
+        <button id="open-announce-btn" type="button" class="btn-mini hidden" onclick="openAnnouncePanel()">📢 全員お知らせ</button>
         <button id="logout-btn" type="button" class="btn-mini hidden" onclick="logout()">ログアウト</button>
       </div>
     </div>
@@ -863,6 +906,23 @@
         <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
       </div>
       <div id="reports-list-area" style="font-size:0.83rem; color:#444;">読み込み中...</div>
+    </div>
+
+    <!-- オーナー用 全員お知らせ配信パネル -->
+    <div id="announce-panel" class="sub-panel hidden">
+      <div class="sub-panel-header">
+        <span>📢 管理者お知らせ配信（全画面＆チャット中の人全員へ送信）</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div style="font-size:0.8rem; color:#555; margin-bottom:8px;">
+        送信すると全接続ユーザーの画面上部にバナーが表示され、チャット中の人のチャット欄にも指定メッセージが表示されます。
+      </div>
+      <div class="form-group" style="margin-bottom:8px;">
+        <input id="owner-announce-input" class="text-input" type="text" maxlength="240" placeholder="全員へ送るお知らせメッセージを入力..." />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-primary" style="width:auto; padding:8px 16px; font-size:0.88rem;" onclick="sendOwnerAnnouncement()">全員に送信する</button>
+      </div>
     </div>
 
     <!-- 1. 事前選択画面 -->
@@ -1314,6 +1374,7 @@
       if (isOwnerVerified) {
         document.getElementById('owner-badge').classList.remove('hidden');
         document.getElementById('open-reports-btn').classList.remove('hidden');
+        document.getElementById('open-announce-btn').classList.remove('hidden');
         updateAccountUI();
         renderShop();
         renderStampTray();
@@ -1341,7 +1402,7 @@
     }
 
     function closeAllPanels() {
-      ['auth-panel', 'shop-panel', 'friends-panel', 'reports-panel'].forEach(id => {
+      ['auth-panel', 'shop-panel', 'friends-panel', 'reports-panel', 'announce-panel'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
     }
@@ -1945,6 +2006,73 @@
         appendSystemMessage(msg);
       } else {
         showToast(msg, '<button class="btn-mini" onclick="hideToast()">OK</button>');
+      }
+    });
+
+    let ownerAnnounceTimer = null;
+    function hideOwnerAnnounceBanner() {
+      const el = document.getElementById('owner-announce-banner');
+      if (el) el.classList.add('hidden');
+      if (ownerAnnounceTimer) {
+        clearTimeout(ownerAnnounceTimer);
+        ownerAnnounceTimer = null;
+      }
+    }
+
+    function openAnnouncePanel() {
+      if (!isOwnerVerified) return;
+      togglePanel('announce-panel');
+      const inp = document.getElementById('owner-announce-input');
+      if (inp && !document.getElementById('announce-panel').classList.contains('hidden')) {
+        inp.focus();
+      }
+    }
+
+    function sendOwnerAnnouncement() {
+      if (!isOwnerVerified) return;
+      const inp = document.getElementById('owner-announce-input');
+      if (!inp) return;
+      const msg = inp.value.trim();
+      if (!msg) return;
+      socket.emit('owner-broadcast-notice', {
+        message: msg,
+        ownerKey: savedOwnerKey
+      });
+      inp.value = '';
+      closeAllPanels();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const inp = document.getElementById('owner-announce-input');
+      if (inp && document.activeElement === inp && e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        sendOwnerAnnouncement();
+      }
+    });
+
+    socket.on('owner-global-notice', (payload) => {
+      const msg = typeof payload === 'string' ? payload : (payload && payload.message);
+      if (!msg) return;
+
+      const banner = document.getElementById('owner-announce-banner');
+      const textEl = document.getElementById('owner-announce-text');
+      if (banner && textEl) {
+        textEl.textContent = msg;
+        banner.classList.remove('hidden');
+        if (ownerAnnounceTimer) clearTimeout(ownerAnnounceTimer);
+        ownerAnnounceTimer = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 10000);
+      }
+
+      // チャット中（セッション画面表示かつテキストチャットモード）ならチャット欄にも指定メッセージを表示
+      if (
+        sessionScreen &&
+        !sessionScreen.classList.contains('hidden') &&
+        textUi &&
+        !textUi.classList.contains('hidden')
+      ) {
+        appendSystemMessage(`📢 【管理者お知らせ】${msg}`);
       }
     });
 
