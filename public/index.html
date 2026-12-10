@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ランダムチャット＆音声通話</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f4f6f9;
+      color: #222;
+      margin: 0;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 540px;
+      background: #fff;
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #eee;
+    }
+    h1 { font-size: 1.3rem; margin: 0; }
+    .online-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #e8f5e9;
+      color: #1b5e20;
+      font-size: 0.85rem;
+      font-weight: bold;
+      padding: 5px 10px;
+      border-radius: 20px;
+    }
+    .online-dot {
+      width: 8px;
+      height: 8px;
+      background: #2e7d32;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .rules {
+      background: #f8f9fa;
+      border-left: 4px solid #0066cc;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: #555;
+      margin-bottom: 18px;
+      border-radius: 0 6px 6px 0;
+    }
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-weight: bold;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+      color: #333;
+    }
+    .text-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .tag-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .tag-chip {
+      background: #eef2f7;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: normal;
+    }
+    .tag-chip:hover { background: #dce4f0; }
+
+    .mode-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+    button {
+      padding: 12px 16px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    button:hover { opacity: 0.88; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: #0066cc; color: #fff; }
+    .btn-voice { background: #198754; color: #fff; }
+    .btn-secondary { background: #e9ecef; color: #333; }
+    .btn-danger { background: #dc3545; color: #fff; font-size: 0.85rem; padding: 8px 12px; }
+    .hidden { display: none !important; }
+
+    #status-bar {
+      background: #eef4ff;
+      color: #004085;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+    }
+    .shared-tags-banner {
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      color: #795548;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      text-align: center;
+      margin-bottom: 12px;
+      font-weight: bold;
+    }
+
+    #messages {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      height: 330px;
+      overflow-y: auto;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #fafafa;
+    }
+    .msg-wrapper {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+      position: relative;
+    }
+    .msg-wrapper.me { align-self: flex-end; align-items: flex-end; }
+    .msg-wrapper.partner { align-self: flex-start; align-items: flex-start; }
+
+    .sender-name {
+      font-size: 0.75rem;
+      color: #666;
+      margin-bottom: 3px;
+      padding: 0 4px;
+    }
+    .bubble-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .msg-wrapper.me .bubble-row { flex-direction: row-reverse; }
+
+    .msg {
+      padding: 9px 13px;
+      border-radius: 14px;
+      word-break: break-word;
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+    .msg-me { background: #0066cc; color: #fff; border-bottom-right-radius: 4px; }
+    .msg-partner { background: #e9ecef; color: #222; border-bottom-left-radius: 4px; }
+    .msg-sys {
+      align-self: center;
+      background: #fff3cd;
+      color: #856404;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      padding: 6px 12px;
+      max-width: 95%;
+      text-align: center;
+    }
+
+    /* リアクションUI */
+    .react-trigger {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 50%;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      font-size: 0.85rem;
+      color: #666;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .react-trigger:hover { background: #f0f0f0; }
+
+    .emoji-picker {
+      display: flex;
+      gap: 4px;
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 20px;
+      padding: 4px 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      margin-top: 4px;
+      z-index: 10;
+    }
+    .emoji-btn {
+      background: transparent;
+      padding: 2px 5px;
+      font-size: 1.1rem;
+      border-radius: 6px;
+    }
+    .emoji-btn:hover { background: #f1f3f5; transform: scale(1.15); }
+
+    .reactions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .reaction-badge {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 2px 7px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: #333;
+      font-weight: normal;
+    }
+    .reaction-badge.active {
+      background: #e0f2fe;
+      border-color: #0284c7;
+      color: #0369a1;
+      font-weight: bold;
+    }
+
+    .input-row { display: flex; gap: 8px; }
+    #msg-input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    .voice-box {
+      text-align: center;
+      padding: 24px 12px;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    .voice-partner-name {
+      font-size: 1.15rem;
+      font-weight: bold;
+      margin-bottom: 8px;
+      color: #198754;
+    }
+    .meter-bg {
+      width: 100%;
+      height: 10px;
+      background: #e9ecef;
+      border-radius: 5px;
+      overflow: hidden;
+      margin: 14px 0;
+    }
+    #volume-bar {
+      width: 0%;
+      height: 100%;
+      background: #198754;
+      transition: width 0.1s;
+    }
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #eee;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>ランダムトーク</h1>
+      <div class="online-badge">
+        <span class="online-dot"></span>
+        <span>オンライン: <span id="online-count">1</span>人</span>
+      </div>
+    </div>
+
+    <!-- 1. 事前選択画面 -->
+    <div id="select-screen">
+      <div class="rules">
+        <strong>ご利用ルール：</strong>
+        誹謗中傷、スパムURLの送信、迷惑行為は禁止です。違反行為は通報によりアクセス制限の対象となります。
+      </div>
+
+      <div class="form-group">
+        <label for="nickname-input">ニックネーム（未入力なら「名無しさん」）</label>
+        <input id="nickname-input" class="text-input" type="text" maxlength="15" placeholder="例：たろう" />
+      </div>
+
+      <div class="form-group">
+        <label for="tags-input">趣味タグ（スペースまたはカンマ区切り・最大5個）</label>
+        <input id="tags-input" class="text-input" type="text" placeholder="例：ゲーム, アニメ, 音楽" />
+        <div class="tag-presets">
+          <button type="button" class="tag-chip" onclick="addPresetTag('雑談')">+ 雑談</button>
+          <button type="button" class="tag-chip" onclick="addPresetTag('ゲーム')">+ ゲーム</button>
+          <button type="button" class="tag-chip" onclick="addPresetTag('アニメ')">+ アニメ</button>
+          <button type="button" class="tag-chip" onclick="addPresetTag('音楽')">+ 音楽</button>
+          <button type="button" class="tag-chip" onclick="addPresetTag('映画')">+ 映画</button>
+          <button type="button" class="tag-chip" onclick="addPresetTag('勉強')">+ 勉強</button>
+        </div>
+      </div>
+
+      <div class="mode-buttons">
+        <button class="btn-primary" onclick="start('text')">テキストチャットで話す</button>
+        <button class="btn-voice" onclick="start('voice')">音声通話で話す（マイク使用）</button>
+      </div>
+    </div>
+
+    <!-- 2. 会話・通話画面 -->
+    <div id="session-screen" class="hidden">
+      <div id="status-bar">相手を探しています...</div>
+      <div id="shared-tags-banner" class="shared-tags-banner hidden"></div>
+
+      <!-- テキストチャットUI -->
+      <div id="text-ui" class="hidden">
+        <div id="messages"></div>
+        <div class="input-row">
+          <input id="msg-input" type="text" maxlength="500" placeholder="メッセージを入力..." />
+          <button id="send-btn" class="btn-primary" onclick="sendMessage()">送信</button>
+        </div>
+      </div>
+
+      <!-- 音声通話UI -->
+      <div id="voice-ui" class="hidden">
+        <div class="voice-box">
+          <div id="voice-partner-name" class="voice-partner-name"></div>
+          <div id="voice-state-text">通話接続待機中...</div>
+          <div class="meter-bg"><div id="volume-bar"></div></div>
+          <button id="mute-btn" class="btn-secondary" onclick="toggleMute()">マイクをミュート</button>
+          <audio id="remote-audio" autoplay playsinline></audio>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div>
+          <button class="btn-primary" onclick="start(currentMode)">次の相手へ</button>
+          <button class="btn-secondary" onclick="stopAll()">終了して戻る</button>
+        </div>
+        <button id="report-btn" class="btn-danger" onclick="reportPartner()" disabled>通報して切断</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const EMOJI_LIST = ['👍', '❤️', '😂', '😮', '😢', '👏'];
+
+    let currentMode = null;
+    let isMatched = false;
+    let localStream = null;
+    let pc = null;
+    let pendingCandidates = [];
+    let isMuted = false;
+    let audioCtx = null;
+    let meterTimer = null;
+
+    // msgId -> { [emoji]: { me: boolean, partner: boolean } }
+    const messageReactions = new Map();
+
+    const selectScreen = document.getElementById('select-screen');
+    const sessionScreen = document.getElementById('session-screen');
+    const statusBar = document.getElementById('status-bar');
+    const sharedTagsBanner = document.getElementById('shared-tags-banner');
+    const textUi = document.getElementById('text-ui');
+    const voiceUi = document.getElementById('voice-ui');
+    const messagesEl = document.getElementById('messages');
+    const msgInput = document.getElementById('msg-input');
+    const reportBtn = document.getElementById('report-btn');
+
+    // オンライン人数更新
+    socket.on('online-count', (count) => {
+      document.getElementById('online-count').textContent = count;
+    });
+
+    // おすすめタグ追加
+    function addPresetTag(tag) {
+      const input = document.getElementById('tags-input');
+      const current = parseTags(input.value);
+      if (!current.includes(tag) && current.length < 5) {
+        current.push(tag);
+        input.value = current.join(', ');
+      }
+    }
+
+    function parseTags(raw) {
+      return raw
+        .split(/[,、\s　]+/)
+        .map(t => t.trim().replace(/^#/, ''))
+        .filter(Boolean)
+        .slice(0, 5);
+    }
+
+    msgInput.addEventListener('keydown', (e) => {
+      if (!e.isComposing && e.key === 'Enter') {
+        sendMessage();
+      }
+    });
+
+    function cleanupPeer() {
+      if (meterTimer) {
+        clearInterval(meterTimer);
+        meterTimer = null;
+      }
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+      document.getElementById('volume-bar').style.width = '0%';
+      if (pc) {
+        pc.close();
+        pc = null;
+      }
+      pendingCandidates = [];
+      document.getElementById('remote-audio').srcObject = null;
+    }
+
+    async function start(mode) {
+      cleanupPeer();
+      isMatched = false;
+      messagesEl.innerHTML = '';
+      messageReactions.clear();
+      reportBtn.disabled = true;
+      sharedTagsBanner.classList.add('hidden');
+      sharedTagsBanner.textContent = '';
+
+      if (mode === 'voice' && !localStream) {
+        try {
+          localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        } catch (err) {
+          alert('マイクの使用が許可されませんでした。ブラウザの設定を確認してください。');
+          return;
+        }
+      }
+
+      const nickname = document.getElementById('nickname-input').value.trim();
+      const tags = parseTags(document.getElementById('tags-input').value);
+
+      currentMode = mode;
+      selectScreen.classList.add('hidden');
+      sessionScreen.classList.remove('hidden');
+      textUi.classList.toggle('hidden', mode !== 'text');
+      voiceUi.classList.toggle('hidden', mode !== 'voice');
+      statusBar.textContent = '相手を探しています...';
+      document.getElementById('voice-partner-name').textContent = '';
+      document.getElementById('voice-state-text').textContent = '通話接続待機中...';
+
+      socket.emit('join-queue', { mode, nickname, tags });
+    }
+
+    function stopAll() {
+      cleanupPeer();
+      isMatched = false;
+      if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
+      }
+      isMuted = false;
+      document.getElementById('mute-btn').textContent = 'マイクをミュート';
+      socket.emit('leave');
+
+      sessionScreen.classList.add('hidden');
+      selectScreen.classList.remove('hidden');
+    }
+
+    socket.on('waiting', ({ tagSearching, tags }) => {
+      if (tagSearching && tags.length > 0) {
+        statusBar.textContent = `趣味タグ（${tags.join(', ')}）が一致する相手を探しています...`;
+      } else {
+        statusBar.textContent = '待機中... オンラインの相手とマッチングしています';
+      }
+    });
+
+    socket.on('matched', async ({ mode, initiator, iceServers, partnerNickname, sharedTags }) => {
+      isMatched = true;
+      reportBtn.disabled = false;
+      statusBar.textContent = `「${partnerNickname}」さんと繋がりました！`;
+
+      if (sharedTags && sharedTags.length > 0) {
+        sharedTagsBanner.textContent = `★ 共通の趣味タグ: ${sharedTags.join(' / ')}`;
+        sharedTagsBanner.classList.remove('hidden');
+      } else {
+        sharedTagsBanner.classList.add('hidden');
+      }
+
+      if (mode === 'text') {
+        appendSystemMessage(`「${partnerNickname}」さんと接続しました。挨拶してみましょう！`);
+        msgInput.focus();
+      } else if (mode === 'voice') {
+        document.getElementById('voice-partner-name').textContent = `通話相手: ${partnerNickname}`;
+        document.getElementById('voice-state-text').textContent = '音声接続中...';
+        await setupWebRTC(initiator, iceServers);
+      }
+    });
+
+    socket.on('partner-left', () => {
+      isMatched = false;
+      statusBar.textContent = '相手が退出しました。「次の相手へ」を押してください';
+      document.getElementById('voice-state-text').textContent = '通話終了';
+      appendSystemMessage('相手がチャットを退出しました。');
+      cleanupPeer();
+    });
+
+    socket.on('system-notice', (msg) => {
+      appendSystemMessage(msg);
+    });
+
+    socket.on('banned', (msg) => {
+      alert(msg);
+      stopAll();
+    });
+
+    socket.on('reported-done', () => {
+      isMatched = false;
+      cleanupPeer();
+      reportBtn.disabled = true;
+      statusBar.textContent = '通報を受け付け、接続を切断しました。';
+      appendSystemMessage('相手を通報し、ルームを退出しました。');
+    });
+
+    function reportPartner() {
+      if (confirm('現在の相手を迷惑行為として通報し、切断しますか？')) {
+        socket.emit('report-partner');
+      }
+    }
+
+    // --- テキストチャット＆リアクション ---
+    function sendMessage() {
+      if (!isMatched) return;
+      const text = msgInput.value.trim();
+      if (!text) return;
+      socket.emit('chat-message', text);
+      msgInput.value = '';
+    }
+
+    socket.on('chat-message-sent', ({ msgId, text }) => {
+      appendChatMessage({ msgId, text, isMe: true, senderName: 'あなた' });
+    });
+
+    socket.on('chat-message', ({ msgId, text, nickname }) => {
+      appendChatMessage({ msgId, text, isMe: false, senderName: nickname || '相手' });
+    });
+
+    function appendSystemMessage(text) {
+      const div = document.createElement('div');
+      div.className = 'msg-sys';
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function appendChatMessage({ msgId, text, isMe, senderName }) {
+      messageReactions.set(msgId, {});
+
+      const wrapper = document.createElement('div');
+      wrapper.className = `msg-wrapper ${isMe ? 'me' : 'partner'}`;
+      wrapper.dataset.msgId = msgId;
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'sender-name';
+      nameEl.textContent = senderName;
+      wrapper.appendChild(nameEl);
+
+      const bubbleRow = document.createElement('div');
+      bubbleRow.className = 'bubble-row';
+
+      const bubble = document.createElement('div');
+      bubble.className = `msg ${isMe ? 'msg-me' : 'msg-partner'}`;
+      bubble.textContent = text;
+
+      const triggerBtn = document.createElement('button');
+      triggerBtn.type = 'button';
+      triggerBtn.className = 'react-trigger';
+      triggerBtn.title = 'リアクションを付ける';
+      triggerBtn.textContent = '☺';
+
+      bubbleRow.appendChild(bubble);
+      bubbleRow.appendChild(triggerBtn);
+      wrapper.appendChild(bubbleRow);
+
+      // 絵文字選択ピッカー（初期は非表示）
+      const picker = document.createElement('div');
+      picker.className = 'emoji-picker hidden';
+      EMOJI_LIST.forEach(emoji => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'emoji-btn';
+        btn.textContent = emoji;
+        btn.onclick = () => {
+          toggleMyReaction(msgId, emoji);
+          picker.classList.add('hidden');
+        };
+        picker.appendChild(btn);
+      });
+      wrapper.appendChild(picker);
+
+      triggerBtn.onclick = () => {
+        // 他の開いているピッカーを閉じる
+        document.querySelectorAll('.emoji-picker').forEach(el => {
+          if (el !== picker) el.classList.add('hidden');
+        });
+        picker.classList.toggle('hidden');
+      };
+
+      const reactionsBar = document.createElement('div');
+      reactionsBar.className = 'reactions-bar';
+      wrapper.appendChild(reactionsBar);
+
+      messagesEl.appendChild(wrapper);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function toggleMyReaction(msgId, emoji) {
+      if (!isMatched) return;
+      const state = messageReactions.get(msgId);
+      if (!state) return;
+
+      if (!state[emoji]) state[emoji] = { me: false, partner: false };
+      state[emoji].me = !state[emoji].me;
+
+      renderReactions(msgId);
+      socket.emit('message-reaction', { msgId, emoji });
+    }
+
+    socket.on('partner-reaction', ({ msgId, emoji }) => {
+      const state = messageReactions.get(msgId);
+      if (!state) return;
+
+      if (!state[emoji]) state[emoji] = { me: false, partner: false };
+      state[emoji].partner = !state[emoji].partner;
+
+      renderReactions(msgId);
+    });
+
+    function renderReactions(msgId) {
+      const wrapper = document.querySelector(`.msg-wrapper[data-msg-id="${msgId}"]`);
+      const state = messageReactions.get(msgId);
+      if (!wrapper || !state) return;
+
+      const bar = wrapper.querySelector('.reactions-bar');
+      bar.innerHTML = '';
+
+      Object.entries(state).forEach(([emoji, who]) => {
+        const count = (who.me ? 1 : 0) + (who.partner ? 1 : 0);
+        if (count === 0) return;
+
+        const badge = document.createElement('button');
+        badge.type = 'button';
+        badge.className = `reaction-badge ${who.me ? 'active' : ''}`;
+        badge.textContent = `${emoji} ${count}`;
+        badge.onclick = () => toggleMyReaction(msgId, emoji);
+        bar.appendChild(badge);
+      });
+    }
+
+    // --- 音声通話（WebRTC） ---
+    async function setupWebRTC(initiator, iceServers) {
+      pc = new RTCPeerConnection({ iceServers });
+
+      localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+      pc.ontrack = (event) => {
+        const remoteStream = event.streams[0];
+        document.getElementById('remote-audio').srcObject = remoteStream;
+        document.getElementById('voice-state-text').textContent = '通話中（マイク有効）';
+        startVolumeMeter(remoteStream);
+      };
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          socket.emit('signal', { candidate: event.candidate });
+        }
+      };
+
+      if (initiator) {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        socket.emit('signal', { sdp: pc.localDescription });
+      }
+    }
+
+    socket.on('signal', async (data) => {
+      if (!pc) return;
+      if (data.sdp) {
+        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        for (const c of pendingCandidates) {
+          await pc.addIceCandidate(new RTCIceCandidate(c));
+        }
+        pendingCandidates = [];
+
+        if (data.sdp.type === 'offer') {
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          socket.emit('signal', { sdp: pc.localDescription });
+        }
+      } else if (data.candidate) {
+        if (pc.remoteDescription) {
+          await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+        } else {
+          pendingCandidates.push(data.candidate);
+        }
+      }
+    });
+
+    function startVolumeMeter(stream) {
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        meterTimer = setInterval(() => {
+          analyser.getByteFrequencyData(dataArray);
+          const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+          const percent = Math.min(100, Math.round(avg * 2.5));
+          document.getElementById('volume-bar').style.width = `${percent}%`;
+        }, 100);
+      } catch (e) {
+        // AudioContext制限環境ではメーターのみスキップ
+      }
+    }
+
+    function toggleMute() {
+      if (!localStream) return;
+      isMuted = !isMuted;
+      localStream.getAudioTracks().forEach(track => (track.enabled = !isMuted));
+      document.getElementById('mute-btn').textContent = isMuted ? 'ミュート解除' : 'マイクをミュート';
+    }
+  </script>
+</body>
+</html>
