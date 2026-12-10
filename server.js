@@ -952,6 +952,259 @@ async function findAndMatchPartner(socket, mode, myInfo, allowAny) {
   return false;
 }
 
+
+const OX_DIFFICULT_QUESTIONS = [
+  {
+    category: '理科・宇宙難問',
+    statement: '金星は太陽系の惑星の中で、自転の向きが地球と逆（東から西へ回る）である。',
+    answer: 'O',
+    explanation: '金星はほぼ逆回転（東から西へ自転）します'
+  },
+  {
+    category: '地理・世界難問',
+    statement: 'オーストラリアの首都はシドニーである。',
+    answer: 'X',
+    explanation: 'オーストラリアの首都はキャンベラです'
+  },
+  {
+    category: '歴史・文化難問',
+    statement: '日本で初めて「円」という通貨単位が法定通貨として採用されたのは明治時代である。',
+    answer: 'O',
+    explanation: '1871年（明治4年）の新貨条例で「円」が採用されました'
+  },
+  {
+    category: '数学・雑学難問',
+    statement: '0（ゼロ）は偶数である。',
+    answer: 'O',
+    explanation: '2で割り切れる整数（0 = 2×0）なので0は偶数です'
+  },
+  {
+    category: '生物・自然難問',
+    statement: 'タコの心臓は1つしかない。',
+    answer: 'X',
+    explanation: 'タコには全身に送る心臓1つとエラに送る心臓2つの計3つがあります'
+  },
+  {
+    category: '地理・日本難問',
+    statement: '日本国内で最も面積が大きい湖は琵琶湖だが、最も水深が深い湖は田沢湖である。',
+    answer: 'O',
+    explanation: '田沢湖の最深部は423.4mで日本一深い湖です'
+  },
+  {
+    category: '化学・元素難問',
+    statement: '元素記号「Au」は銀を表す。',
+    answer: 'X',
+    explanation: 'Auは金（Gold）、銀はAgです'
+  },
+  {
+    category: '文学・言語難問',
+    statement: '「うなぎ文（僕はうなぎだ）」のような省略構文は日本語学で「うなぎ文」と呼ばれる。',
+    answer: 'O',
+    explanation: '奥津敬一郎らが提唱した「うなぎ文」として知られています'
+  }
+];
+
+const OX_TOTAL_QUESTIONS = 5;
+const OX_ROUND_SECONDS = 15;
+const OX_WIN_TEAM_COINS = 500;
+const OX_DRAW_ALL_COINS = 250;
+const OX_ALLOWED_REACTIONS = ['🔥', '👏', '😂', '😮', '❤️', '🎉'];
+
+let activeOxGame = null;
+
+function pickOxFiveQuestions() {
+  const pool = [...OX_DIFFICULT_QUESTIONS];
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, OX_TOTAL_QUESTIONS);
+}
+
+function assignHalfTeams(socketIds) {
+  const shuffled = [...socketIds];
+  for (let i = shuffled.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  const half = Math.ceil(shuffled.length / 2);
+  const teamMap = new Map();
+  shuffled.forEach((sid, idx) => {
+    teamMap.set(sid, idx < half ? 'red' : 'blue');
+  });
+  return teamMap;
+}
+
+function getOxPlayerLabel(socketId) {
+  const st = userState.get(socketId);
+  if (st && st.nickname) return st.nickname;
+  const s = io.sockets.sockets.get(socketId);
+  if (s && s.data && s.data.nickname) return s.data.nickname;
+  return `プレイヤー${socketId.slice(0, 4)}`;
+}
+
+function clearOxTimers() {
+  if (!activeOxGame) return;
+  if (activeOxGame.roundTimer) {
+    clearTimeout(activeOxGame.roundTimer);
+    activeOxGame.roundTimer = null;
+  }
+  if (activeOxGame.nextRoundTimer) {
+    clearTimeout(activeOxGame.nextRoundTimer);
+    activeOxGame.nextRoundTimer = null;
+  }
+}
+
+async function rewardOxParticipants(targetSocketIds, coinAmount, reasonLabel) {
+  for (const sid of targetSocketIds) {
+    const clientSocket = io.sockets.sockets.get(sid);
+    if (!clientSocket) continue;
+    const st = userState.get(sid);
+    if (st && st.isOwner) {
+      clientSocket.emit('system-notice', `👑 ${reasonLabel}（管理者は無制限コイン所持中 ∞）`);
+      continue;
+    }
+    const accName = st && st.accountUsername ? st.accountUsername : null;
+    if (accName) {
+      const user = await getUser(accName);
+      if (user) {
+        user.coins += coinAmount;
+        await saveUser(user);
+        clientSocket.emit('coins-updated', {
+          coins: user.coins,
+          earned: coinAmount,
+          reason: reasonLabel
+        });
+      }
+    } else {
+      clientSocket.emit('system-notice', `💡 ${reasonLabel}！ログインすると +${coinAmount} コインをアカウント保存できます。`);
+    }
+  }
+}
+
+async function finishOxGame(reason = '全5問終了') {
+  if (!activeOxGame) return;
+  clearOxTimers();
+  const game = activeOxGame;
+  activeOxGame = null;
+
+  const redTotal = game.teamScores.red;
+  const blueTotal = game.teamScores.blue;
+  let winner = 'none';
+  let rewardPerWinner = 0;
+
+  if (reason !== '管理者により終了') {
+    if (redTotal > blueTotal) {
+      winner = 'red';
+      rewardPerWinner = OX_WIN_TEAM_COINS;
+    } else if (blueTotal > redTotal) {
+      winner = 'blue';
+      rewardPerWinner = OX_WIN_TEAM_COINS;
+    } else {
+      winner = 'draw';
+      rewardPerWinner = OX_DRAW_ALL_COINS;
+    }
+  }
+
+  io.emit('ox-game-ended', {
+    teamScores: { red: redTotal, blue: blueTotal },
+    winner,
+    rewardPerWinner,
+    reason
+  });
+
+  if (winner === 'red' || winner === 'blue') {
+    const winners = [];
+    for (const [sid, team] of game.teams.entries()) {
+      if (team === winner) winners.push(sid);
+    }
+    const teamName = winner === 'red' ? '赤組' : '青組';
+    await rewardOxParticipants(winners, rewardPerWinner, `${teamName}優勝ボーナス（5問正解者数合計 ${Math.max(redTotal, blueTotal)}人）`);
+  } else if (winner === 'draw') {
+    const allParticipants = Array.from(game.teams.keys());
+    await rewardOxParticipants(allParticipants, rewardPerWinner, `同点引き分けボーナス（両チーム ${redTotal}人）`);
+  }
+}
+
+function finalizeOxRound(roundIndex) {
+  if (!activeOxGame || activeOxGame.roundIndex !== roundIndex) return;
+  const q = activeOxGame.questions[roundIndex];
+  if (!q) return;
+
+  let redAdded = 0;
+  let blueAdded = 0;
+
+  for (const [sid, ans] of activeOxGame.answers.entries()) {
+    if (ans === q.answer) {
+      const team = activeOxGame.teams.get(sid);
+      if (team === 'red') {
+        redAdded += 1;
+        activeOxGame.teamScores.red += 1;
+      } else if (team === 'blue') {
+        blueAdded += 1;
+        activeOxGame.teamScores.blue += 1;
+      }
+    }
+  }
+
+  io.emit('ox-game-round-summary', {
+    roundIndex,
+    correctAnswer: q.answer,
+    redAdded,
+    blueAdded,
+    teamScores: { ...activeOxGame.teamScores },
+    explanation: q.explanation
+  });
+
+  const nextIdx = roundIndex + 1;
+  if (nextIdx >= activeOxGame.questions.length) {
+    activeOxGame.nextRoundTimer = setTimeout(() => {
+      finishOxGame('全5問終了');
+    }, 3200);
+  } else {
+    activeOxGame.nextRoundTimer = setTimeout(() => {
+      if (!activeOxGame) return;
+      activeOxGame.roundIndex = nextIdx;
+      emitOxRound(false);
+    }, 3200);
+  }
+}
+
+function emitOxRound(isFirstRound = false) {
+  if (!activeOxGame) return;
+  const q = activeOxGame.questions[activeOxGame.roundIndex];
+  if (!q) {
+    finishOxGame('全5問終了');
+    return;
+  }
+
+  activeOxGame.answers = new Map();
+  const durationMs = OX_ROUND_SECONDS * 1000;
+  activeOxGame.endsAt = Date.now() + durationMs;
+  const currentRoundIdx = activeOxGame.roundIndex;
+
+  for (const [sid, clientSocket] of io.sockets.sockets) {
+    const myTeam = activeOxGame.teams.get(sid) || 'spectator';
+    clientSocket.emit(isFirstRound ? 'ox-game-started' : 'ox-game-round', {
+      gameId: activeOxGame.gameId,
+      roundIndex: currentRoundIdx,
+      totalQuestions: OX_TOTAL_QUESTIONS,
+      roundSeconds: OX_ROUND_SECONDS,
+      endsAt: activeOxGame.endsAt,
+      myTeam,
+      teamScores: { ...activeOxGame.teamScores },
+      question: {
+        category: q.category,
+        statement: q.statement
+      }
+    });
+  }
+
+  activeOxGame.roundTimer = setTimeout(() => {
+    finalizeOxRound(currentRoundIdx);
+  }, durationMs);
+}
+
 io.on('connection', async (socket) => {
   const clientIp = getClientIp(socket);
   broadcastOnlineCount();
@@ -1783,6 +2036,85 @@ io.on('connection', async (socket) => {
     if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
     socket.emit('owner-online-boost-updated', { boost: ownerOnlineBoost });
   });
+  socket.on('owner-start-ox-game', (payload) => {
+    const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
+    const valid = socketIsOwner || verifyOwnerKey(key);
+    if (!valid) return;
+    if (verifyOwnerKey(key)) socketIsOwner = true;
+
+    if (activeOxGame) {
+      clearOxTimers();
+      activeOxGame = null;
+    }
+
+    const socketIds = Array.from(io.sockets.sockets.keys());
+    const teams = assignHalfTeams(socketIds);
+    const questions = pickOxFiveQuestions();
+
+    activeOxGame = {
+      gameId: `ox-${Date.now()}`,
+      questions,
+      roundSeconds: OX_ROUND_SECONDS,
+      roundIndex: 0,
+      endsAt: Date.now() + OX_ROUND_SECONDS * 1000,
+      teams,
+      teamScores: { red: 0, blue: 0 },
+      answers: new Map(),
+      roundTimer: null,
+      nextRoundTimer: null
+    };
+
+    emitOxRound(true);
+  });
+
+  socket.on('owner-stop-ox-game', (payload) => {
+    const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
+    const valid = socketIsOwner || verifyOwnerKey(key);
+    if (!valid) return;
+    finishOxGame('管理者により終了');
+  });
+
+  socket.on('ox-game-answer', (payload) => {
+    if (!activeOxGame) return;
+    if (!payload || payload.gameId !== activeOxGame.gameId) return;
+    if (payload.roundIndex !== activeOxGame.roundIndex) return;
+    if (payload.choice !== 'O' && payload.choice !== 'X') return;
+    if (!activeOxGame.teams.has(socket.id)) return;
+    if (activeOxGame.answers.has(socket.id)) return;
+
+    activeOxGame.answers.set(socket.id, payload.choice);
+    socket.emit('ox-game-answer-result', {
+      choice: payload.choice
+    });
+  });
+
+  socket.on('ox-event-reaction', (payload) => {
+    if (!activeOxGame) return;
+    const emoji = payload && typeof payload === 'object' ? payload.emoji : null;
+    if (!emoji || !OX_ALLOWED_REACTIONS.includes(emoji)) return;
+    const senderName = getOxPlayerLabel(socket.id);
+    io.emit('ox-event-reaction', {
+      senderName,
+      emoji
+    });
+  });
+
+  socket.on('ox-event-chat', (payload) => {
+    if (!activeOxGame) return;
+    const rawText = payload && typeof payload === 'object' ? payload.text : '';
+    if (typeof rawText !== 'string') return;
+    const cleanText = rawText.trim().slice(0, 140);
+    if (!cleanText) return;
+    if (!socketIsOwner && containsNgWord(cleanText)) return;
+    const senderName = getOxPlayerLabel(socket.id);
+    const team = activeOxGame.teams.get(socket.id) || 'spectator';
+    io.emit('ox-event-chat', {
+      senderName,
+      team,
+      text: cleanText
+    });
+  });
+
 
   socket.on('owner-set-online-boost', (payload) => {
     const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
@@ -1791,8 +2123,8 @@ io.on('connection', async (socket) => {
     if (verifyOwnerKey(key)) socketIsOwner = true;
 
     const rawBoost = payload && typeof payload === 'object' ? Number(payload.boost) : 0;
-    if (!Number.isInteger(rawBoost) || (rawBoost !== 0 && (rawBoost < 1 || rawBoost > 100))) {
-      socket.emit('system-notice', '加算人数は 1〜100人（またはリセットの0人）を指定してください。');
+    if (!Number.isInteger(rawBoost) || (rawBoost !== 0 && (rawBoost < 1 || rawBoost > 5000))) {
+      socket.emit('system-notice', '加算人数は 1〜5000人（またはリセットの0人）を指定してください。');
       return;
     }
 

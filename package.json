@@ -1,6 +1,6 @@
 {
   "name": "random-talk-app",
-  "version": "9.0.0",
+  "version": "10.0.0",
   "description": "Random text and voice chat with friend search, 50 talk topics, VIP shop items, daily quests, top 15 ranking, profile settings, coin gifting, and Neon PostgreSQL auto-migration",
   "main": "server.js",
   "scripts": {

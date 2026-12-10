@@ -1025,6 +1025,7 @@
         <button id="open-reports-btn" type="button" class="btn-mini hidden" onclick="openReportsPanel()">🛡️ 通報ログ</button>
         <button id="open-announce-btn" type="button" class="btn-mini hidden" onclick="openAnnouncePanel()">📢 全員お知らせ</button>
         <button id="open-boost-btn" type="button" class="btn-mini hidden" onclick="openBoostPanel()">👥 人数調整</button>
+        <button id="open-ox-game-btn" type="button" class="btn-mini hidden" onclick="openOxGamePanel()">⭕ チーム戦クイズ</button>
         <button id="logout-btn" type="button" class="btn-mini hidden" onclick="logout()">ログアウト</button>
       </div>
     </div>
@@ -1123,19 +1124,92 @@
         <button type="button" class="btn-primary" style="width:auto; padding:8px 16px; font-size:0.88rem;" onclick="sendOwnerAnnouncement()">全員に送信する</button>
       </div>
     </div>
+    <!-- オーナー用 全員参加2チーム対抗 難問◯✕クイズ（5問・15秒・1問ずつ正解発表・全体チャット＆リアクション）パネル -->
+    <div id="ox-game-panel" class="sub-panel hidden">
+      <div class="sub-panel-header">
+        <span>⭕ 管理者限定・2チーム対抗 難問◯✕クイズ（全5問）</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div style="font-size:0.8rem; color:#555; margin-bottom:10px;">
+        オンライン中の全員を1/2ずつ（赤組・青組）に分け、全員同じ進行で1問15秒の難問◯✕クイズを5問出題します。1問ごとに正解発表＆全体チャット・リアクション絵文字が使え、5問合計の正解者数が多いチーム全員に+500コイン、同点なら参加者全員に+250コインを贈呈します。
+      </div>
+      <div id="ox-admin-status" style="font-size:0.82rem; color:#1e40af; font-weight:bold; margin-bottom:10px;">
+        現在: 待機中（1問15秒・全5問）
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-secondary" style="width:auto; padding:8px 14px; font-size:0.85rem;" onclick="stopOwnerOxGame()">ゲーム終了</button>
+        <button type="button" class="btn-primary" style="width:auto; padding:8px 16px; font-size:0.88rem;" onclick="startOwnerOxGame()">全員で5問開始</button>
+      </div>
+    </div>
+
+    <!-- 全員参加2チーム対抗 難問◯✕クイズ プレイ画面（アプリ内統合表示） -->
+    <div id="ox-game-modal" class="sub-panel hidden" style="border:2px solid #2563eb; background:#f8faff; margin-bottom:12px;">
+      <div class="sub-panel-header">
+        <span id="ox-game-title">⭕ 全員参加・2チーム対抗 難問◯✕クイズ</span>
+        <button type="button" class="btn-mini" onclick="hideOxGameModal()">最小化</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; margin-bottom:6px; font-weight:bold;">
+        <span id="ox-progress-label">第1問 / 5問</span>
+        <span id="ox-timer-label" style="color:#dc2626;">残り 15秒</span>
+        <span id="ox-my-team-label" style="color:#1e293b;">所属: -</span>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; font-size:0.84rem; font-weight:bold; text-align:center;">
+        <div id="ox-red-score-box" style="background:#fef2f2; border:1.5px solid #ef4444; color:#991b1b; border-radius:8px; padding:7px;">
+          🔴 赤組 正解者数合計: <span id="ox-red-total">0</span>人
+        </div>
+        <div id="ox-blue-score-box" style="background:#eff6ff; border:1.5px solid #3b82f6; color:#1e40af; border-radius:8px; padding:7px;">
+          🔵 青組 正解者数合計: <span id="ox-blue-total">0</span>人
+        </div>
+      </div>
+      <div id="ox-prompt-box" style="background:#fff; border:1px solid #bfdbfe; border-radius:10px; padding:12px; margin-bottom:10px; text-align:center;">
+        <div id="ox-hint-text" style="font-size:0.78rem; color:#2563eb; font-weight:bold; margin-bottom:4px;">難問◯✕判定</div>
+        <div id="ox-main-display" style="font-size:1.05rem; font-weight:bold; color:#111827; line-height:1.45;">----</div>
+      </div>
+      <div id="ox-choices-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+        <button id="ox-btn-maru" type="button" class="btn-primary" style="padding:14px 10px; font-size:1.35rem; font-weight:900; background:#dc2626;" onclick="submitOxAnswer('O')">⭕</button>
+        <button id="ox-btn-batsu" type="button" class="btn-primary" style="padding:14px 10px; font-size:1.35rem; font-weight:900; background:#2563eb;" onclick="submitOxAnswer('X')">✕</button>
+      </div>
+      <div id="ox-round-feedback" style="font-size:0.84rem; color:#1f2937; font-weight:bold; min-height:24px; margin-bottom:10px; background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px;"></div>
+
+      <!-- イベント中：全員共通リアクション絵文字バー -->
+      <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:8px; margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span style="font-size:0.78rem; font-weight:bold; color:#334155;">✨ 全員リアクション絵文字</span>
+          <span id="ox-reaction-feed" style="font-size:0.76rem; color:#475569; font-weight:bold; max-width:65%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn-mini" style="font-size:1rem; padding:4px 9px;" onclick="sendOxEventReaction('🔥')">🔥</button>
+          <button type="button" class="btn-mini" style="font-size:1rem; padding:4px 9px;" onclick="sendOxEventReaction('👏')">👏</button>
+          <button type="button" class="btn-mini" style="font-size:1rem; padding:4px 9px;" onclick="sendOxEventReaction('😂')">😂</button>
+          <button type="button" class="btn-mini" style="font-size:1rem; padding:4px 9px;" onclick="sendOxEventReaction('😮')">😮</button>
+          <button type="button" class="btn-mini" style="font-size:1rem; padding:4px 9px;" onclick="sendOxEventReaction('❤️')">❤️</button>
+          <button type="button" class="btn-mini" style="font-size:1rem; padding:4px 9px;" onclick="sendOxEventReaction('🎉')">🎉</button>
+        </div>
+      </div>
+
+      <!-- イベント中：全員共通チャット -->
+      <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:8px;">
+        <div style="font-size:0.78rem; font-weight:bold; color:#334155; margin-bottom:6px;">💬 イベント全員チャット</div>
+        <div id="ox-event-chat-log" style="height:110px; overflow-y:auto; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:6px 8px; margin-bottom:6px; font-size:0.8rem; display:flex; flex-direction:column; gap:4px;"></div>
+        <div style="display:flex; gap:6px;">
+          <input id="ox-event-chat-input" class="text-input" type="text" maxlength="140" placeholder="全員にチャットを送る..." style="padding:7px 9px; font-size:0.85rem;" onkeydown="if(!event.isComposing && event.key==='Enter'){event.preventDefault();sendOxEventChat();}" />
+          <button type="button" class="btn-primary" style="width:auto; padding:7px 12px; font-size:0.84rem;" onclick="sendOxEventChat()">送信</button>
+        </div>
+      </div>
+    </div>
 
     <!-- オーナー用 オンライン人数増加パネル -->
     <div id="boost-panel" class="sub-panel hidden">
       <div class="sub-panel-header">
-        <span>👥 オンライン人数増加設定（管理者限定・1〜100人加算）</span>
+        <span>👥 オンライン人数増加設定（管理者限定・1〜5000人加算）</span>
         <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
       </div>
       <div style="font-size:0.8rem; color:#555; margin-bottom:10px;">
-        実際の接続人数に、指定した人数（1〜100人）を上乗せして全ユーザーの画面に表示します。
+        実際の接続人数に、指定した人数（1〜5000人）を上乗せして全ユーザーの画面に表示します。
       </div>
       <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
-        <input id="owner-boost-range" type="range" min="1" max="100" value="10" style="flex:1;" oninput="syncBoostInputs(this.value)" />
-        <input id="owner-boost-number" class="text-input" type="number" min="1" max="100" value="10" style="width:82px; text-align:center;" oninput="syncBoostInputs(this.value)" />
+        <input id="owner-boost-range" type="range" min="1" max="5000" value="10" style="flex:1;" oninput="syncBoostInputs(this.value)" />
+        <input id="owner-boost-number" class="text-input" type="number" min="1" max="5000" value="10" style="width:82px; text-align:center;" oninput="syncBoostInputs(this.value)" />
         <span style="font-size:0.85rem; font-weight:bold;">人増やす</span>
       </div>
       <div id="owner-boost-status" style="font-size:0.82rem; color:#1e40af; font-weight:bold; margin-bottom:10px;">
@@ -1621,6 +1695,16 @@
     // ==========================================
     // 3. メインアプリロジック
     // ==========================================
+    
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     const socket = io();
     const EMOJI_LIST = ['👍', '❤️', '😂', '😮', '😢', '👏'];
 
@@ -1690,6 +1774,7 @@
         document.getElementById('open-reports-btn').classList.remove('hidden');
         document.getElementById('open-announce-btn').classList.remove('hidden');
         document.getElementById('open-boost-btn').classList.remove('hidden');
+        document.getElementById('open-ox-game-btn').classList.remove('hidden');
         updateAccountUI();
         renderShop();
         renderStampTray();
@@ -1717,7 +1802,7 @@
     }
 
     function closeAllPanels() {
-      ['auth-panel', 'daily-panel', 'ranking-panel', 'shop-panel', 'friends-panel', 'reports-panel', 'announce-panel', 'boost-panel'].forEach(id => {
+      ['auth-panel', 'daily-panel', 'ranking-panel', 'shop-panel', 'friends-panel', 'reports-panel', 'announce-panel', 'boost-panel', 'ox-game-panel'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
     }
@@ -2700,7 +2785,7 @@
       let num = parseInt(val, 10);
       if (isNaN(num)) num = 1;
       if (num < 1) num = 1;
-      if (num > 100) num = 100;
+      if (num > 5000) num = 5000;
       const rangeEl = document.getElementById('owner-boost-range');
       const numEl = document.getElementById('owner-boost-number');
       if (rangeEl) rangeEl.value = num;
@@ -2715,7 +2800,7 @@
           ? `現在の加算人数: +${currentOwnerBoost}人（表示中の人数に上乗せ中）`
           : '現在の加算人数: +0人（通常表示）';
       }
-      if (currentOwnerBoost >= 1 && currentOwnerBoost <= 100) {
+      if (currentOwnerBoost >= 1 && currentOwnerBoost <= 5000) {
         syncBoostInputs(currentOwnerBoost);
       }
     }
@@ -2732,8 +2817,8 @@
       if (!isOwnerVerified) return;
       const numEl = document.getElementById('owner-boost-number');
       let count = parseInt(numEl ? numEl.value : '1', 10);
-      if (isNaN(count) || count < 1 || count > 100) {
-        alert('1〜100の人数を指定してください。');
+      if (isNaN(count) || count < 1 || count > 5000) {
+        alert('1〜5000の人数を指定してください。');
         return;
       }
       socket.emit('owner-set-online-boost', {
@@ -2753,6 +2838,243 @@
     socket.on('owner-online-boost-updated', ({ boost }) => {
       updateBoostStatusDisplay(boost);
     });
+    let oxActiveGame = null;
+    let oxTimerInterval = null;
+    let oxAnsweredRound = 0;
+    let oxEventActive = false;
+
+    function openOxGamePanel() {
+      if (!isOwnerVerified) return;
+      togglePanel('ox-game-panel');
+    }
+
+    function hideOxGameModal() {
+      const modal = document.getElementById('ox-game-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function startOwnerOxGame() {
+      if (!isOwnerVerified) return;
+      socket.emit('owner-start-ox-game', {
+        ownerKey: savedOwnerKey,
+        roundSeconds: 15
+      });
+      closeAllPanels();
+    }
+
+    function stopOwnerOxGame() {
+      if (!isOwnerVerified) return;
+      socket.emit('owner-stop-ox-game', {
+        ownerKey: savedOwnerKey
+      });
+      closeAllPanels();
+    }
+
+    function setOxButtonsDisabled(disabled) {
+      const btnMaru = document.getElementById('ox-btn-maru');
+      const btnBatsu = document.getElementById('ox-btn-batsu');
+      if (btnMaru) btnMaru.disabled = Boolean(disabled);
+      if (btnBatsu) btnBatsu.disabled = Boolean(disabled);
+    }
+
+    function submitOxAnswer(choice) {
+      if (!oxActiveGame) return;
+      const currentRoundNum = (oxActiveGame.roundIndex || 0) + 1;
+      if (oxAnsweredRound === currentRoundNum) return;
+      oxAnsweredRound = currentRoundNum;
+      setOxButtonsDisabled(true);
+      socket.emit('ox-game-answer', {
+        gameId: oxActiveGame.gameId,
+        roundIndex: oxActiveGame.roundIndex,
+        choice
+      });
+    }
+
+    function sendOxEventReaction(emoji) {
+      if (!oxEventActive) return;
+      socket.emit('ox-event-reaction', { emoji });
+    }
+
+    function sendOxEventChat() {
+      if (!oxEventActive) return;
+      const inp = document.getElementById('ox-event-chat-input');
+      if (!inp) return;
+      const text = inp.value.trim();
+      if (!text) return;
+      socket.emit('ox-event-chat', { text });
+      inp.value = '';
+    }
+
+    function appendOxEventChatLine(senderName, team, text) {
+      const logEl = document.getElementById('ox-event-chat-log');
+      if (!logEl) return;
+      const row = document.createElement('div');
+      const badge = team === 'red' ? '🔴' : (team === 'blue' ? '🔵' : '👑');
+      row.innerHTML = `<strong>${badge} ${escapeHtml(senderName)}:</strong> ${escapeHtml(text)}`;
+      logEl.appendChild(row);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function spawnFloatingOxReaction(emoji, senderName) {
+      const el = document.createElement('div');
+      el.className = 'flying-fx-item';
+      el.textContent = `${emoji} ${senderName}`;
+      el.style.fontSize = '1rem';
+      el.style.fontWeight = 'bold';
+      el.style.background = 'rgba(255,255,255,0.92)';
+      el.style.border = '1px solid #cbd5e1';
+      el.style.borderRadius = '999px';
+      el.style.padding = '3px 10px';
+      el.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+      el.style.left = (15 + Math.random() * 65) + 'vw';
+      el.style.top = (65 + Math.random() * 20) + 'vh';
+      el.style.transition = 'transform 1.3s ease-out, opacity 1.3s ease-out';
+      document.body.appendChild(el);
+      requestAnimationFrame(() => {
+        el.style.transform = 'translateY(-110px) scale(1.08)';
+        el.style.opacity = '0';
+      });
+      setTimeout(() => el.remove(), 1400);
+
+      const feedEl = document.getElementById('ox-reaction-feed');
+      if (feedEl) {
+        feedEl.textContent = `${emoji} ${senderName}`;
+      }
+    }
+
+    function updateOxTeamScores(scores) {
+      if (!scores) return;
+      const redEl = document.getElementById('ox-red-total');
+      const blueEl = document.getElementById('ox-blue-total');
+      if (redEl) redEl.textContent = Number(scores.red || 0);
+      if (blueEl) blueEl.textContent = Number(scores.blue || 0);
+    }
+
+    function updateOxMyTeamLabel(myTeam) {
+      const teamEl = document.getElementById('ox-my-team-label');
+      if (!teamEl) return;
+      if (myTeam === 'red') {
+        teamEl.textContent = '所属: 🔴 赤組';
+        teamEl.style.color = '#dc2626';
+      } else if (myTeam === 'blue') {
+        teamEl.textContent = '所属: 🔵 青組';
+        teamEl.style.color = '#2563eb';
+      } else {
+        teamEl.textContent = '所属: 観戦';
+        teamEl.style.color = '#475569';
+      }
+    }
+
+    function updateOxCountdown() {
+      const timerEl = document.getElementById('ox-timer-label');
+      if (!oxActiveGame || !timerEl) return;
+      const remainMs = Math.max(0, oxActiveGame.endsAt - Date.now());
+      const remainSec = Math.ceil(remainMs / 1000);
+      timerEl.textContent = `残り ${remainSec}秒`;
+    }
+
+    function renderOxRound(state) {
+      oxActiveGame = state;
+      const modal = document.getElementById('ox-game-modal');
+      if (modal) modal.classList.remove('hidden');
+
+      const progEl = document.getElementById('ox-progress-label');
+      const hintEl = document.getElementById('ox-hint-text');
+      const mainEl = document.getElementById('ox-main-display');
+      const fbEl = document.getElementById('ox-round-feedback');
+
+      const qIndex = (state.roundIndex || 0) + 1;
+      const totalQ = state.totalQuestions || 5;
+      if (progEl) progEl.textContent = `第${qIndex}問 / ${totalQ}問`;
+      updateOxMyTeamLabel(state.myTeam);
+      updateOxTeamScores(state.teamScores);
+
+      if (hintEl) hintEl.textContent = state.question.category || '難問◯✕判定';
+      if (mainEl) mainEl.textContent = state.question.statement || '';
+      if (fbEl && oxAnsweredRound !== qIndex) {
+        fbEl.textContent = '「⭕」か「✕」のボタンを押して回答してください！（制限時間15秒）';
+      }
+      setOxButtonsDisabled(oxAnsweredRound === qIndex);
+      updateOxCountdown();
+
+      if (oxTimerInterval) clearInterval(oxTimerInterval);
+      oxTimerInterval = setInterval(updateOxCountdown, 250);
+    }
+
+    socket.on('ox-game-started', (state) => {
+      oxAnsweredRound = 0;
+      oxEventActive = true;
+      const logEl = document.getElementById('ox-event-chat-log');
+      if (logEl) logEl.innerHTML = '';
+      const adminStatus = document.getElementById('ox-admin-status');
+      if (adminStatus) adminStatus.textContent = `現在: 開催中（1問15秒・全${state.totalQuestions}問）`;
+      const teamLabel = state.myTeam === 'red' ? '🔴 赤組' : (state.myTeam === 'blue' ? '🔵 青組' : '観戦');
+      appendSystemMessage(`⭕ 管理者が全員参加の2チーム対抗「難問◯✕クイズ（全5問・1問15秒）」を開始しました！（あなたのチーム: ${teamLabel}）`);
+      renderOxRound(state);
+    });
+
+    socket.on('ox-game-round', (state) => {
+      oxAnsweredRound = 0;
+      renderOxRound(state);
+    });
+
+    socket.on('ox-game-answer-result', ({ choice }) => {
+      const fbEl = document.getElementById('ox-round-feedback');
+      const mark = choice === 'O' ? '⭕' : '✕';
+      if (fbEl) {
+        fbEl.textContent = `${mark} で回答しました！15秒終了後の正解発表を待とう。`;
+      }
+    });
+
+    socket.on('ox-game-round-summary', ({ roundIndex, correctAnswer, redAdded, blueAdded, teamScores, explanation }) => {
+      setOxButtonsDisabled(true);
+      updateOxTeamScores(teamScores);
+      const ansMark = correctAnswer === 'O' ? '⭕（正解）' : '✕（正解）';
+      const fbEl = document.getElementById('ox-round-feedback');
+      const summaryText = `📣 第${roundIndex + 1}問 正解発表: ${ansMark}！ 今問の正解者 🔴+${redAdded}人 / 🔵+${blueAdded}人（${explanation}）`;
+      if (fbEl) fbEl.textContent = summaryText;
+      appendSystemMessage(summaryText);
+    });
+
+    socket.on('ox-event-chat', ({ senderName, team, text }) => {
+      appendOxEventChatLine(senderName, team, text);
+    });
+
+    socket.on('ox-event-reaction', ({ senderName, emoji }) => {
+      spawnFloatingOxReaction(emoji, senderName);
+    });
+
+    socket.on('ox-game-ended', ({ teamScores, winner, rewardPerWinner, reason }) => {
+      if (oxTimerInterval) {
+        clearInterval(oxTimerInterval);
+        oxTimerInterval = null;
+      }
+      oxActiveGame = null;
+      oxEventActive = false;
+      setOxButtonsDisabled(true);
+      updateOxTeamScores(teamScores);
+
+      const adminStatus = document.getElementById('ox-admin-status');
+      if (adminStatus) adminStatus.textContent = '現在: 待機中（終了済み）';
+
+      const redTotal = Number(teamScores && teamScores.red || 0);
+      const blueTotal = Number(teamScores && teamScores.blue || 0);
+      let resultText = '';
+      if (winner === 'red') {
+        resultText = `🏆 🔴 赤組の勝利！（🔴${redTotal}人 vs 🔵${blueTotal}人）赤組全員に +${rewardPerWinner}コイン プレゼント！`;
+      } else if (winner === 'blue') {
+        resultText = `🏆 🔵 青組の勝利！（🔴${redTotal}人 vs 🔵${blueTotal}人）青組全員に +${rewardPerWinner}コイン プレゼント！`;
+      } else if (winner === 'draw') {
+        resultText = `🤝 同点引き分け！（🔴${redTotal}人 vs 🔵${blueTotal}人）参加者全員に +${rewardPerWinner}コイン プレゼント！`;
+      } else {
+        resultText = `🏁 ${reason || 'ゲーム終了'}（🔴${redTotal}人 vs 🔵${blueTotal}人）`;
+      }
+
+      const fbEl = document.getElementById('ox-round-feedback');
+      if (fbEl) fbEl.textContent = resultText;
+      appendSystemMessage(resultText);
+    });
+
 
     document.addEventListener('keydown', (e) => {
       const inp = document.getElementById('owner-announce-input');
