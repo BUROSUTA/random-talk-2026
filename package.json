@@ -1,7 +1,7 @@
 {
   "name": "random-talk-app",
-  "version": "3.0.0",
-  "description": "Random text and voice chat application with owner rainbow mode",
+  "version": "6.0.0",
+  "description": "Random text and voice chat with coin gifting, unlimited owner coins, ultra-flashy owner stamps, sound effects, shop, and friends",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -9,6 +9,7 @@
   "dependencies": {
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
+    "pg": "^8.13.1",
     "socket.io": "^4.7.5"
   },
   "engines": {
