@@ -17,12 +17,12 @@ const ALLOWED_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '👏'];
 const REPORT_THRESHOLD = 3;
 const BAN_DURATION_MS = 30 * 60 * 1000;
 const MIN_MSG_INTERVAL_MS = 600;
-const TAG_MATCH_TIMEOUT_MS = 5000; // 趣味タグ一致を優先待機する時間（5秒）
+const TAG_MATCH_TIMEOUT_MS = 5000;
 
-// 待機キュー: [{ socketId, nickname, tags, fallbackTimer }]
+// 待機キュー: [{ socketId, nickname, tags, isOwner, fallbackTimer }]
 const queues = { text: [], voice: [] };
-const userState = new Map();      // socket.id -> { mode, roomId, nickname }
-const lastPartnerMap = new Map(); // socket.id -> { ip, socketId, reported }
+const userState = new Map();      // socket.id -> { mode, roomId, nickname, isOwner }
+const lastPartnerMap = new Map(); // socket.id -> { ip, socketId, reported, isOwner }
 const reportCounts = new Map();   // ip -> number
 const bannedIps = new Map();      // ip -> unblockTimestamp
 const lastMsgTime = new Map();    // socket.id -> timestamp
@@ -55,11 +55,32 @@ function containsNgWord(text) {
   return NG_WORDS.some(word => lower.includes(word.toLowerCase()));
 }
 
-function sanitizeNickname(raw) {
-  if (typeof raw !== 'string') return '名無しさん';
-  const trimmed = raw.trim().slice(0, 15);
-  if (!trimmed || containsNgWord(trimmed)) return '名無しさん';
-  return trimmed;
+function verifyOwnerKey(candidateKey) {
+  const secret = process.env.OWNER_KEY;
+  if (!secret || typeof candidateKey !== 'string') return false;
+  return candidateKey.trim() === secret.trim();
+}
+
+function sanitizeNicknameAndOwner(rawNickname, ownerKey) {
+  let isOwner = verifyOwnerKey(ownerKey);
+  let nameStr = typeof rawNickname === 'string' ? rawNickname.trim() : '';
+
+  // ニックネーム末尾の「#合言葉」によるオーナー認証にも対応
+  const hashIdx = nameStr.lastIndexOf('#');
+  if (hashIdx !== -1) {
+    const tripKey = nameStr.slice(hashIdx + 1);
+    if (verifyOwnerKey(tripKey)) {
+      isOwner = true;
+      nameStr = nameStr.slice(0, hashIdx).trim();
+    }
+  }
+
+  nameStr = nameStr.slice(0, 15);
+  if (!nameStr || (!isOwner && containsNgWord(nameStr))) {
+    nameStr = isOwner ? '管理人' : '名無しさん';
+  }
+
+  return { nickname: nameStr, isOwner };
 }
 
 function sanitizeTags(rawTags) {
@@ -124,13 +145,13 @@ function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
   socketA.join(roomId);
   socketB.join(roomId);
 
-  userState.set(socketA.id, { mode, roomId, nickname: infoA.nickname });
-  userState.set(socketB.id, { mode, roomId, nickname: infoB.nickname });
+  userState.set(socketA.id, { mode, roomId, nickname: infoA.nickname, isOwner: infoA.isOwner });
+  userState.set(socketB.id, { mode, roomId, nickname: infoB.nickname, isOwner: infoB.isOwner });
 
   const ipA = getClientIp(socketA);
   const ipB = getClientIp(socketB);
-  lastPartnerMap.set(socketA.id, { ip: ipB, socketId: socketB.id, reported: false });
-  lastPartnerMap.set(socketB.id, { ip: ipA, socketId: socketA.id, reported: false });
+  lastPartnerMap.set(socketA.id, { ip: ipB, socketId: socketB.id, reported: false, isOwner: infoB.isOwner });
+  lastPartnerMap.set(socketB.id, { ip: ipA, socketId: socketA.id, reported: false, isOwner: infoA.isOwner });
 
   const iceServers = getIceServers();
 
@@ -139,6 +160,8 @@ function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     initiator: true,
     iceServers,
     partnerNickname: infoB.nickname,
+    partnerIsOwner: infoB.isOwner,
+    myIsOwner: infoA.isOwner,
     sharedTags
   });
 
@@ -147,13 +170,14 @@ function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     initiator: false,
     iceServers,
     partnerNickname: infoA.nickname,
+    partnerIsOwner: infoA.isOwner,
+    myIsOwner: infoB.isOwner,
     sharedTags
   });
 }
 
 function findAndMatchPartner(socket, mode, myInfo, allowAny) {
   const queue = queues[mode];
-  // 既に切断されたソケットを掃除
   for (let i = queue.length - 1; i >= 0; i--) {
     if (!io.sockets.sockets.get(queue[i].socketId)) {
       clearTimeout(queue[i].fallbackTimer);
@@ -204,6 +228,11 @@ io.on('connection', (socket) => {
     return;
   }
 
+  // 事前オーナーキー確認（URLパラメータ用）
+  socket.on('verify-owner', (ownerKey) => {
+    socket.emit('owner-verified', verifyOwnerKey(ownerKey));
+  });
+
   // マッチング待機キューへの参加
   socket.on('join-queue', (payload) => {
     if (isIpBanned(clientIp)) {
@@ -217,21 +246,22 @@ io.on('connection', (socket) => {
     leaveCurrentRoom(socket);
     lastPartnerMap.delete(socket.id);
 
-    const nickname = sanitizeNickname(payload.nickname);
+    const { nickname, isOwner } = sanitizeNicknameAndOwner(payload.nickname, payload.ownerKey);
     const tags = sanitizeTags(payload.tags);
-    const myInfo = { socketId: socket.id, nickname, tags, fallbackTimer: null };
+    const myInfo = { socketId: socket.id, nickname, tags, isOwner, fallbackTimer: null };
 
-    // まずは共通タグ優先（タグなしなら即全体検索）で検索
+    if (isOwner) {
+      socket.emit('owner-verified', true);
+    }
+
     const matched = findAndMatchPartner(socket, mode, myInfo, tags.length === 0);
     if (matched) return;
 
-    // 見つからなければ待機キューへ登録
-    userState.set(socket.id, { mode, roomId: null, nickname });
+    userState.set(socket.id, { mode, roomId: null, nickname, isOwner });
     queues[mode].push(myInfo);
 
     if (tags.length > 0) {
       socket.emit('waiting', { tagSearching: true, tags });
-      // 5秒経っても共通タグの相手がいなければ、全体からマッチングを再試行
       myInfo.fallbackTimer = setTimeout(() => {
         const stillWaiting = queues[mode].some(item => item.socketId === socket.id);
         if (!stillWaiting) return;
@@ -260,17 +290,22 @@ io.on('connection', (socket) => {
     const text = rawText.trim().slice(0, 500);
     if (!text) return;
 
-    if (containsNgWord(text)) {
+    if (!state.isOwner && containsNgWord(text)) {
       socket.emit('system-notice', '不適切な表現またはURLが含まれているため送信できませんでした。');
       return;
     }
 
     const msgId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    socket.emit('chat-message-sent', { msgId, text });
+    socket.emit('chat-message-sent', {
+      msgId,
+      text,
+      isOwner: state.isOwner
+    });
     socket.to(state.roomId).emit('chat-message', {
       msgId,
       text,
-      nickname: state.nickname
+      nickname: state.nickname,
+      isOwner: state.isOwner
     });
   });
 
@@ -291,7 +326,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  // 通報処理
+  // 通報処理（オーナーはBAN対象から保護）
   socket.on('report-partner', () => {
     const target = lastPartnerMap.get(socket.id);
     if (!target || target.reported) {
@@ -300,16 +335,18 @@ io.on('connection', (socket) => {
     }
 
     target.reported = true;
-    const newCount = (reportCounts.get(target.ip) || 0) + 1;
-    reportCounts.set(target.ip, newCount);
-    console.log(`[REPORT] IP: ${target.ip} (累計: ${newCount}回)`);
+    if (!target.isOwner) {
+      const newCount = (reportCounts.get(target.ip) || 0) + 1;
+      reportCounts.set(target.ip, newCount);
+      console.log(`[REPORT] IP: ${target.ip} (累計: ${newCount}回)`);
 
-    if (newCount >= REPORT_THRESHOLD) {
-      bannedIps.set(target.ip, Date.now() + BAN_DURATION_MS);
-      const targetSocket = io.sockets.sockets.get(target.socketId);
-      if (targetSocket) {
-        targetSocket.emit('banned', '複数のユーザーから通報されたため、一時的に接続を制限しました。');
-        targetSocket.disconnect(true);
+      if (newCount >= REPORT_THRESHOLD) {
+        bannedIps.set(target.ip, Date.now() + BAN_DURATION_MS);
+        const targetSocket = io.sockets.sockets.get(target.socketId);
+        if (targetSocket) {
+          targetSocket.emit('banned', '複数のユーザーから通報されたため、一時的に接続を制限しました。');
+          targetSocket.disconnect(true);
+        }
       }
     }
 

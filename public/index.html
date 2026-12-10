@@ -14,7 +14,22 @@
       padding: 16px;
       display: flex;
       justify-content: center;
+      min-height: 100vh;
+      transition: background 0.8s ease;
     }
+
+    /* オーナーと通話・チャット中の特別背景（オーロラ・ナイトスカイ） */
+    body.owner-special-bg {
+      background: linear-gradient(-45deg, #1a103c, #2b1d52, #0f3460, #3a1c71);
+      background-size: 400% 400%;
+      animation: auroraBg 12s ease infinite;
+    }
+    @keyframes auroraBg {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
     .container {
       width: 100%;
       max-width: 540px;
@@ -22,7 +37,42 @@
       border-radius: 14px;
       padding: 22px;
       box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+      align-self: flex-start;
+      transition: all 0.5s ease;
     }
+
+    body.owner-special-bg .container {
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 0 32px rgba(168, 85, 247, 0.55), 0 8px 28px rgba(0, 0, 0, 0.35);
+      border: 2px solid rgba(216, 180, 254, 0.8);
+    }
+
+    /* レインボー名前のアニメーション */
+    .rainbow-name {
+      font-weight: 900;
+      background: linear-gradient(
+        90deg,
+        #ff2a6d,
+        #ff7b00,
+        #e6b800,
+        #00c853,
+        #00b0ff,
+        #7c4dff,
+        #ff2a6d
+      );
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      animation: rainbowFlow 2.5s linear infinite;
+      display: inline-block;
+    }
+    @keyframes rainbowFlow {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
     .header {
       display: flex;
       justify-content: space-between;
@@ -30,8 +80,25 @@
       margin-bottom: 16px;
       padding-bottom: 12px;
       border-bottom: 1px solid #eee;
+      gap: 8px;
     }
     h1 { font-size: 1.3rem; margin: 0; }
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .owner-badge {
+      background: linear-gradient(135deg, #1e1b4b, #312e81);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: bold;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid #a855f7;
+    }
     .online-badge {
       display: inline-flex;
       align-items: center;
@@ -117,8 +184,20 @@
       border-radius: 8px;
       font-weight: bold;
       text-align: center;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       font-size: 0.95rem;
+    }
+    .owner-vip-banner {
+      background: linear-gradient(90deg, #3b0764, #581c87, #3b0764);
+      color: #f3e8ff;
+      border: 1px solid #c084fc;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      text-align: center;
+      margin-bottom: 10px;
+      font-weight: bold;
+      box-shadow: 0 2px 10px rgba(168, 85, 247, 0.3);
     }
     .shared-tags-banner {
       background: #fff8e1;
@@ -143,7 +222,18 @@
       flex-direction: column;
       gap: 12px;
       background: #fafafa;
+      transition: background 0.6s ease;
     }
+
+    /* オーナーとチャット中のチャット欄特別背景 */
+    body.owner-special-bg #messages {
+      background: radial-gradient(circle at top right, #2e1065, #0f172a 75%);
+      border-color: #a855f7;
+    }
+    body.owner-special-bg .sender-name:not(.rainbow-name) {
+      color: #cbd5e1;
+    }
+
     .msg-wrapper {
       display: flex;
       flex-direction: column;
@@ -154,7 +244,7 @@
     .msg-wrapper.partner { align-self: flex-start; align-items: flex-start; }
 
     .sender-name {
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       color: #666;
       margin-bottom: 3px;
       padding: 0 4px;
@@ -175,6 +265,10 @@
     }
     .msg-me { background: #0066cc; color: #fff; border-bottom-right-radius: 4px; }
     .msg-partner { background: #e9ecef; color: #222; border-bottom-left-radius: 4px; }
+    body.owner-special-bg .msg-partner {
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 2px 10px rgba(192, 132, 252, 0.35);
+    }
     .msg-sys {
       align-self: center;
       background: #fff3cd;
@@ -262,9 +356,15 @@
       border: 1px solid #e0e0e0;
       border-radius: 8px;
       margin-bottom: 16px;
+      transition: all 0.5s ease;
+    }
+    body.owner-special-bg .voice-box {
+      background: radial-gradient(circle at center, #2e1065, #0f172a);
+      border-color: #a855f7;
+      color: #f8fafc;
     }
     .voice-partner-name {
-      font-size: 1.15rem;
+      font-size: 1.2rem;
       font-weight: bold;
       margin-bottom: 8px;
       color: #198754;
@@ -299,9 +399,12 @@
   <div class="container">
     <div class="header">
       <h1>ランダムトーク</h1>
-      <div class="online-badge">
-        <span class="online-dot"></span>
-        <span>オンライン: <span id="online-count">1</span>人</span>
+      <div class="header-badges">
+        <span id="owner-badge" class="owner-badge hidden">👑 <span class="rainbow-name">OWNER</span></span>
+        <div class="online-badge">
+          <span class="online-dot"></span>
+          <span>オンライン: <span id="online-count">1</span>人</span>
+        </div>
       </div>
     </div>
 
@@ -314,7 +417,7 @@
 
       <div class="form-group">
         <label for="nickname-input">ニックネーム（未入力なら「名無しさん」）</label>
-        <input id="nickname-input" class="text-input" type="text" maxlength="15" placeholder="例：たろう" />
+        <input id="nickname-input" class="text-input" type="text" maxlength="40" placeholder="例：たろう" />
       </div>
 
       <div class="form-group">
@@ -339,6 +442,9 @@
     <!-- 2. 会話・通話画面 -->
     <div id="session-screen" class="hidden">
       <div id="status-bar">相手を探しています...</div>
+      <div id="owner-vip-banner" class="owner-vip-banner hidden">
+        👑 サイトオーナーとマッチングしました！（特別背景＆レインボーモード）
+      </div>
       <div id="shared-tags-banner" class="shared-tags-banner hidden"></div>
 
       <!-- テキストチャットUI -->
@@ -376,6 +482,17 @@
     const socket = io();
     const EMOJI_LIST = ['👍', '❤️', '😂', '😮', '😢', '👏'];
 
+    // URLの ?owner=合言葉 を取得して保存し、アドレスバーからは隠す
+    const urlParams = new URLSearchParams(window.location.search);
+    const keyFromUrl = urlParams.get('owner');
+    if (keyFromUrl) {
+      sessionStorage.setItem('ownerKey', keyFromUrl);
+      urlParams.delete('owner');
+      const cleanUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+      window.history.replaceState({}, '', cleanUrl);
+    }
+    const savedOwnerKey = sessionStorage.getItem('ownerKey') || '';
+
     let currentMode = null;
     let isMatched = false;
     let localStream = null;
@@ -385,12 +502,12 @@
     let audioCtx = null;
     let meterTimer = null;
 
-    // msgId -> { [emoji]: { me: boolean, partner: boolean } }
     const messageReactions = new Map();
 
     const selectScreen = document.getElementById('select-screen');
     const sessionScreen = document.getElementById('session-screen');
     const statusBar = document.getElementById('status-bar');
+    const ownerVipBanner = document.getElementById('owner-vip-banner');
     const sharedTagsBanner = document.getElementById('shared-tags-banner');
     const textUi = document.getElementById('text-ui');
     const voiceUi = document.getElementById('voice-ui');
@@ -398,12 +515,21 @@
     const msgInput = document.getElementById('msg-input');
     const reportBtn = document.getElementById('report-btn');
 
+    // 接続時にオーナーキーを検証してバッジ表示
+    if (savedOwnerKey) {
+      socket.emit('verify-owner', savedOwnerKey);
+    }
+    socket.on('owner-verified', (isValid) => {
+      if (isValid) {
+        document.getElementById('owner-badge').classList.remove('hidden');
+      }
+    });
+
     // オンライン人数更新
     socket.on('online-count', (count) => {
       document.getElementById('online-count').textContent = count;
     });
 
-    // おすすめタグ追加
     function addPresetTag(tag) {
       const input = document.getElementById('tags-input');
       const current = parseTags(input.value);
@@ -427,6 +553,11 @@
       }
     });
 
+    function resetSpecialEffects() {
+      document.body.classList.remove('owner-special-bg');
+      ownerVipBanner.classList.add('hidden');
+    }
+
     function cleanupPeer() {
       if (meterTimer) {
         clearInterval(meterTimer);
@@ -447,6 +578,7 @@
 
     async function start(mode) {
       cleanupPeer();
+      resetSpecialEffects();
       isMatched = false;
       messagesEl.innerHTML = '';
       messageReactions.clear();
@@ -473,13 +605,20 @@
       voiceUi.classList.toggle('hidden', mode !== 'voice');
       statusBar.textContent = '相手を探しています...';
       document.getElementById('voice-partner-name').textContent = '';
+      document.getElementById('voice-partner-name').classList.remove('rainbow-name');
       document.getElementById('voice-state-text').textContent = '通話接続待機中...';
 
-      socket.emit('join-queue', { mode, nickname, tags });
+      socket.emit('join-queue', {
+        mode,
+        nickname,
+        tags,
+        ownerKey: savedOwnerKey
+      });
     }
 
     function stopAll() {
       cleanupPeer();
+      resetSpecialEffects();
       isMatched = false;
       if (localStream) {
         localStream.getTracks().forEach(track => track.stop());
@@ -501,10 +640,23 @@
       }
     });
 
-    socket.on('matched', async ({ mode, initiator, iceServers, partnerNickname, sharedTags }) => {
+    socket.on('matched', async ({ mode, initiator, iceServers, partnerNickname, partnerIsOwner, sharedTags }) => {
       isMatched = true;
       reportBtn.disabled = false;
-      statusBar.textContent = `「${partnerNickname}」さんと繋がりました！`;
+
+      // ステータスバーの名前表示（相手がオーナーならレインボー＋特別背景発動）
+      statusBar.innerHTML = '';
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = `「${partnerNickname}」`;
+      if (partnerIsOwner) {
+        nameSpan.className = 'rainbow-name';
+        document.body.classList.add('owner-special-bg');
+        ownerVipBanner.classList.remove('hidden');
+      } else {
+        resetSpecialEffects();
+      }
+      statusBar.appendChild(nameSpan);
+      statusBar.appendChild(document.createTextNode('さんと繋がりました！'));
 
       if (sharedTags && sharedTags.length > 0) {
         sharedTagsBanner.textContent = `★ 共通の趣味タグ: ${sharedTags.join(' / ')}`;
@@ -517,7 +669,9 @@
         appendSystemMessage(`「${partnerNickname}」さんと接続しました。挨拶してみましょう！`);
         msgInput.focus();
       } else if (mode === 'voice') {
-        document.getElementById('voice-partner-name').textContent = `通話相手: ${partnerNickname}`;
+        const voiceNameEl = document.getElementById('voice-partner-name');
+        voiceNameEl.textContent = `通話相手: ${partnerNickname}`;
+        voiceNameEl.classList.toggle('rainbow-name', Boolean(partnerIsOwner));
         document.getElementById('voice-state-text').textContent = '音声接続中...';
         await setupWebRTC(initiator, iceServers);
       }
@@ -525,6 +679,7 @@
 
     socket.on('partner-left', () => {
       isMatched = false;
+      resetSpecialEffects();
       statusBar.textContent = '相手が退出しました。「次の相手へ」を押してください';
       document.getElementById('voice-state-text').textContent = '通話終了';
       appendSystemMessage('相手がチャットを退出しました。');
@@ -543,6 +698,7 @@
     socket.on('reported-done', () => {
       isMatched = false;
       cleanupPeer();
+      resetSpecialEffects();
       reportBtn.disabled = true;
       statusBar.textContent = '通報を受け付け、接続を切断しました。';
       appendSystemMessage('相手を通報し、ルームを退出しました。');
@@ -563,12 +719,24 @@
       msgInput.value = '';
     }
 
-    socket.on('chat-message-sent', ({ msgId, text }) => {
-      appendChatMessage({ msgId, text, isMe: true, senderName: 'あなた' });
+    socket.on('chat-message-sent', ({ msgId, text, isOwner }) => {
+      appendChatMessage({
+        msgId,
+        text,
+        isMe: true,
+        senderName: isOwner ? 'あなた (OWNER)' : 'あなた',
+        isOwner: Boolean(isOwner)
+      });
     });
 
-    socket.on('chat-message', ({ msgId, text, nickname }) => {
-      appendChatMessage({ msgId, text, isMe: false, senderName: nickname || '相手' });
+    socket.on('chat-message', ({ msgId, text, nickname, isOwner }) => {
+      appendChatMessage({
+        msgId,
+        text,
+        isMe: false,
+        senderName: nickname || '相手',
+        isOwner: Boolean(isOwner)
+      });
     });
 
     function appendSystemMessage(text) {
@@ -579,7 +747,7 @@
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
-    function appendChatMessage({ msgId, text, isMe, senderName }) {
+    function appendChatMessage({ msgId, text, isMe, senderName, isOwner }) {
       messageReactions.set(msgId, {});
 
       const wrapper = document.createElement('div');
@@ -587,7 +755,7 @@
       wrapper.dataset.msgId = msgId;
 
       const nameEl = document.createElement('div');
-      nameEl.className = 'sender-name';
+      nameEl.className = isOwner ? 'sender-name rainbow-name' : 'sender-name';
       nameEl.textContent = senderName;
       wrapper.appendChild(nameEl);
 
@@ -608,7 +776,6 @@
       bubbleRow.appendChild(triggerBtn);
       wrapper.appendChild(bubbleRow);
 
-      // 絵文字選択ピッカー（初期は非表示）
       const picker = document.createElement('div');
       picker.className = 'emoji-picker hidden';
       EMOJI_LIST.forEach(emoji => {
@@ -625,7 +792,6 @@
       wrapper.appendChild(picker);
 
       triggerBtn.onclick = () => {
-        // 他の開いているピッカーを閉じる
         document.querySelectorAll('.emoji-picker').forEach(el => {
           if (el !== picker) el.classList.add('hidden');
         });

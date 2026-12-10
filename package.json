@@ -1,7 +1,7 @@
 {
   "name": "random-talk-app",
-  "version": "2.0.0",
-  "description": "Random text and voice chat application with nicknames, interest tags, online counter, and message reactions",
+  "version": "3.0.0",
+  "description": "Random text and voice chat application with owner rainbow mode",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
