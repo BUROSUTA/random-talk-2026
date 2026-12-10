@@ -1,0 +1,17 @@
+{
+  "name": "random-talk-app",
+  "version": "2.0.0",
+  "description": "Random text and voice chat application with nicknames, interest tags, online counter, and message reactions",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
