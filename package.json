@@ -1,7 +1,7 @@
 {
   "name": "random-talk-app",
-  "version": "6.0.0",
-  "description": "Random text and voice chat with coin gifting, unlimited owner coins, ultra-flashy owner stamps, sound effects, shop, and friends",
+  "version": "9.0.0",
+  "description": "Random text and voice chat with friend search, 50 talk topics, VIP shop items, daily quests, top 15 ranking, profile settings, coin gifting, and Neon PostgreSQL auto-migration",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

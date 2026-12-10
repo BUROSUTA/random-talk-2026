@@ -21,23 +21,55 @@ const CHAT_REWARD_TURNS = 2;      // お互いに2往復以上でコイン付与
 const VOICE_REWARD_SECONDS = 20;  // 20秒以上の通話でコイン付与
 
 const NAME_COLORS = {
-  default: { label: '標準ブラック', price: 0 },
-  red:     { label: 'ルビーレッド', price: 30 },
-  blue:    { label: 'オーシャンブルー', price: 30 },
-  green:   { label: 'エメラルド', price: 30 },
-  gold:    { label: 'シャイニーゴールド', price: 80 },
-  neon:    { label: 'ネオンパープル', price: 100 }
+  default:        { label: '標準ブラック',          price: 0 },
+  red:            { label: 'ルビーレッド',          price: 30 },
+  blue:           { label: 'オーシャンブルー',      price: 30 },
+  green:          { label: 'エメラルド',            price: 30 },
+  gold:           { label: 'シャイニーゴールド',    price: 80 },
+  neon:           { label: 'ネオンパープル',        price: 100 },
+  aurora:         { label: 'オーロラ輝き',          price: 500 },
+  galaxy:         { label: 'ギャラクシー光彩',      price: 2000 },
+  legend_rainbow: { label: '🌈 伝説レインボー文字', price: 10000 }
 };
 
 const STAMPS = {
-  hello:   { emoji: '👋', label: 'よろしく！', price: 0,  premium: false, ownerOnly: false, desc: 'ポロン音＋挨拶アニメ' },
-  lol:     { emoji: '😂', label: '爆笑',       price: 0,  premium: false, ownerOnly: false, desc: 'コミカル音＋笑いアニメ' },
-  heart:   { emoji: '❤️', label: '最高！',     price: 40, premium: true,  ownerOnly: false, desc: '鼓動サウンド＋ドキドキ拡大' },
-  party:   { emoji: '🎉', label: 'おめでとう！', price: 40, premium: true,  ownerOnly: false, desc: 'ファンファーレ＋画面に紙吹雪！' },
-  fire:    { emoji: '🔥', label: '神！',       price: 40, premium: true,  ownerOnly: false, desc: '炎サウンド＋メラメラ燃焼' },
-  plead:   { emoji: '🥺', label: 'ぴえん',     price: 40, premium: true,  ownerOnly: false, desc: '切ない音＋うるうる震え' },
-  clap:    { emoji: '👏', label: '拍手喝采',   price: 40, premium: true,  ownerOnly: false, desc: 'パチパチ拍手＋バウンス' },
-  sparkle: { emoji: '✨', label: 'キラキラ',   price: 40, premium: true,  ownerOnly: false, desc: 'ハープ音＋回転フラッシュ' },
+  hello:   { emoji: '👋', label: 'よろしく！',   price: 0,  premium: false, vip: false, ownerOnly: false, desc: 'ポロン音＋挨拶アニメ' },
+  lol:     { emoji: '😂', label: '爆笑',         price: 0,  premium: false, vip: false, ownerOnly: false, desc: 'コミカル音＋笑いアニメ' },
+  heart:   { emoji: '❤️', label: '最高！',       price: 40, premium: true,  vip: false, ownerOnly: false, desc: '鼓動サウンド＋ドキドキ拡大' },
+  party:   { emoji: '🎉', label: 'おめでとう！', price: 40, premium: true,  vip: false, ownerOnly: false, desc: 'ファンファーレ＋画面に紙吹雪！' },
+  fire:    { emoji: '🔥', label: '神！',         price: 40, premium: true,  vip: false, ownerOnly: false, desc: '炎サウンド＋メラメラ燃焼' },
+  plead:   { emoji: '🥺', label: 'ぴえん',       price: 40, premium: true,  vip: false, ownerOnly: false, desc: '切ない音＋うるうる震え' },
+  clap:    { emoji: '👏', label: '拍手喝采',     price: 40, premium: true,  vip: false, ownerOnly: false, desc: 'パチパチ拍手＋バウンス' },
+  sparkle: { emoji: '✨', label: 'キラキラ',     price: 40, premium: true,  vip: false, ownerOnly: false, desc: 'ハープ音＋回転フラッシュ' },
+
+  // 超派手VIPスタンプ（コイン購入可能）
+  supernova: {
+    emoji: '🌟',
+    label: 'スーパーノヴァ',
+    price: 300,
+    premium: true,
+    vip: true,
+    ownerOnly: false,
+    desc: '【VIP演出】超新星フラッシュ＋画面シェイク＆流星シャワー！'
+  },
+  thunderbolt: {
+    emoji: '⚡',
+    label: 'サンダーボルト',
+    price: 800,
+    premium: true,
+    vip: true,
+    ownerOnly: false,
+    desc: '【VIP演出】轟雷サウンド＋全画面電撃フラッシュ＆画面シェイク！'
+  },
+  galaxy_burst: {
+    emoji: '🌌',
+    label: 'ギャラクシー爆発',
+    price: 2500,
+    premium: true,
+    vip: true,
+    ownerOnly: false,
+    desc: '【VIP演出】宇宙ビッグバン音＋虹色フラッシュ＆画面シェイク＆流星群！'
+  },
 
   // 管理者（オーナー）のみが使える超派手絵文字スタンプ
   owner_crown: {
@@ -45,6 +77,7 @@ const STAMPS = {
     label: '黄金の王冠降臨',
     price: 0,
     premium: true,
+    vip: false,
     ownerOnly: true,
     desc: '【管理者限定】壮大ファンファーレ＋黄金後光＆大量金吹雪！'
   },
@@ -53,6 +86,7 @@ const STAMPS = {
     label: '銀河流星群',
     price: 0,
     premium: true,
+    vip: false,
     ownerOnly: true,
     desc: '【管理者限定】画面シェイク＋流星群降り注ぎエフェクト！'
   },
@@ -61,6 +95,7 @@ const STAMPS = {
     label: '龍神レインボー波動',
     price: 0,
     premium: true,
+    vip: false,
     ownerOnly: true,
     desc: '【管理者限定】雷鳴咆哮サウンド＋虹色オーラ波動！'
   },
@@ -69,10 +104,156 @@ const STAMPS = {
     label: 'レインボービッグバン',
     price: 0,
     premium: true,
+    vip: false,
     ownerOnly: true,
     desc: '【管理者限定】宇宙フィナーレ音＋全画面虹色フラッシュ＆紙吹雪100枚！'
   }
 };
+
+// --- お題リスト（全50種類） ---
+const TALK_TOPICS = [
+  '最近ハマっている趣味やマイブームは？',
+  '好きな食べ物と、絶対に譲れないこだわりは？',
+  '今までで一番笑った出来事は何ですか？',
+  '休日の理想的な過ごし方を教えてください！',
+  '好きな音楽・アーティスト・よく聴く曲は？',
+  '人生で一度は行ってみたい場所・国はどこ？',
+  '最近観て面白かった映画・ドラマ・アニメは？',
+  '朝型人間？それとも夜型人間？',
+  '無人島に1つだけ持っていけるとしたら何を選ぶ？',
+  'タイムマシンがあったら過去と未来どっちに行きたい？',
+  '学生時代の部活や一番の思い出は何ですか？',
+  'コンビニでつい買ってしまうお気に入り商品は？',
+  '自分が思う「ちょっとした自慢」や特技は？',
+  '犬派？猫派？それとも他の動物派？',
+  '宝くじで10億円当たったら最初に何をする？',
+  '好きな季節とその理由を教えてください！',
+  '今までプレイして一番面白かったゲームは？',
+  '最近ちょっと嬉しかった小さな出来事は？',
+  '透明人間になれたら1日だけ何をしてみたい？',
+  'インドア派？アウトドア派？',
+  '苦手な食べ物や克服したいものはありますか？',
+  '子どもの頃の夢は何でしたか？',
+  '旅行に行くなら計画をキッチリ立てる派？行き当たりばったり派？',
+  '一番好きなラーメンの味（醤油・味噌・塩・豚骨など）は？',
+  '最近買って「これは当たりだった！」と思うものは？',
+  'もし1つだけ超能力が使えるならどんな能力がいい？',
+  'カラオケでよく歌う定番曲（十八番）は？',
+  '初対面の人からどんな第一印象を持たれることが多い？',
+  '尊敬している人や憧れのキャラクターは？',
+  'スマホで一番よく使っているアプリは何ですか？',
+  '今までで一番緊張した瞬間はいつ？',
+  '好きなYouTuberや配信者はいますか？',
+  '寝る前のルーティンやこだわりはありますか？',
+  'タイムスリップして歴史上の人物に会えるなら誰に会いたい？',
+  '海と山、遊びに行くならどっちが好き？',
+  '最近気になっているニュースやトレンドは？',
+  '自分の性格を一言で表すとどんな感じ？',
+  '一生同じ食べ物しか食べられないとしたら何を選ぶ？',
+  '今までで一番驚いたサプライズやハプニングは？',
+  '雨の日の過ごし方で好きなことはありますか？',
+  '好きなスイーツや甘いものは何ですか？',
+  '1日だけ誰かと入れ替われるなら誰になってみたい？',
+  '最近挑戦してみたいと思っている新しいことは？',
+  '思い出に残っている旅行先はありますか？',
+  'お弁当に入っていたらテンションが上がるおかずは？',
+  '自分の「ここだけは直したい！」と思うクセは？',
+  '異世界転生したらどんな職業・スキルを選びたい？',
+  '夜更かししている時についやってしまうことは？',
+  '今まで観た中で一番泣けた映画・アニメ・本は？',
+  '今日このあと予定していることや食べたいご飯は？'
+];
+const TOPIC_COOLDOWN_MS = 4000;
+
+// --- デイリークエスト設定（毎日0時 JST リセット） ---
+const DAILY_QUESTS = [
+  { id: 'match_1', title: '今日1回マッチング', type: 'matches', target: 1, reward: 30 },
+  { id: 'topic_1', title: 'お題ボタンを1回使う', type: 'topics', target: 1, reward: 20 },
+  { id: 'match_3', title: '今日3回マッチング', type: 'matches', target: 3, reward: 80 }
+];
+
+// --- 年代・性別オプション（非公開対応） ---
+const AGE_GROUP_LABELS = {
+  private: '非公開',
+  '10s': '10代',
+  '20s': '20代',
+  '30s': '30代',
+  '40s_plus': '40代以上'
+};
+
+const GENDER_LABELS = {
+  private: '非公開',
+  male: '男性',
+  female: '女性',
+  other: 'その他'
+};
+
+function sanitizeAgeGroup(val) {
+  return typeof val === 'string' && Object.prototype.hasOwnProperty.call(AGE_GROUP_LABELS, val)
+    ? val
+    : 'private';
+}
+
+function sanitizeGender(val) {
+  return typeof val === 'string' && Object.prototype.hasOwnProperty.call(GENDER_LABELS, val)
+    ? val
+    : 'private';
+}
+
+function buildPublicProfileItems(ageGroup, gender) {
+  const items = [];
+  if (ageGroup && ageGroup !== 'private' && AGE_GROUP_LABELS[ageGroup]) {
+    items.push(AGE_GROUP_LABELS[ageGroup]);
+  }
+  if (gender && gender !== 'private' && GENDER_LABELS[gender]) {
+    items.push(GENDER_LABELS[gender]);
+  }
+  return items;
+}
+
+function getTodayJstString() {
+  const jst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  return jst.toISOString().slice(0, 10);
+}
+
+function ensureDailyProgress(user) {
+  const today = getTodayJstString();
+  if (
+    user.dailyDate !== today ||
+    !user.dailyProgress ||
+    typeof user.dailyProgress !== 'object'
+  ) {
+    user.dailyDate = today;
+    user.dailyProgress = { matches: 0, topics: 0, claimed: [] };
+    return true;
+  }
+  if (typeof user.dailyProgress.matches !== 'number') user.dailyProgress.matches = 0;
+  if (typeof user.dailyProgress.topics !== 'number') user.dailyProgress.topics = 0;
+  if (!Array.isArray(user.dailyProgress.claimed)) user.dailyProgress.claimed = [];
+  return false;
+}
+
+function buildDailyStatus(user) {
+  ensureDailyProgress(user);
+  const progress = user.dailyProgress;
+  return {
+    date: user.dailyDate,
+    quests: DAILY_QUESTS.map(q => {
+      const current = Math.min(q.target, progress[q.type] || 0);
+      const completed = (progress[q.type] || 0) >= q.target;
+      const claimed = progress.claimed.includes(q.id);
+      return {
+        id: q.id,
+        title: q.title,
+        current,
+        target: q.target,
+        reward: q.reward,
+        completed,
+        claimed
+      };
+    })
+  };
+}
 
 // --- 安全対策設定 ---
 const NG_WORDS = ['死ね', '殺す', 'バカ', 'アホ', 'http://', 'https://'];
@@ -128,6 +309,15 @@ async function initStorage() {
         created_at BIGINT NOT NULL
       );
     `);
+    // Neon（PostgreSQL）既存テーブル破壊防止の自動カラム追加マイグレーション
+    await pgPool.query(`
+      ALTER TABLE app_users
+        ADD COLUMN IF NOT EXISTS talk_count INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS daily_date TEXT NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS daily_progress JSONB NOT NULL DEFAULT '{"matches":0,"topics":0,"claimed":[]}'::jsonb,
+        ADD COLUMN IF NOT EXISTS age_group TEXT NOT NULL DEFAULT 'private',
+        ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT 'private';
+    `);
     await pgPool.query(`
       CREATE TABLE IF NOT EXISTS app_reports (
         id SERIAL PRIMARY KEY,
@@ -142,7 +332,7 @@ async function initStorage() {
         unblock_at BIGINT NOT NULL
       );
     `);
-    console.log('[Storage] PostgreSQL (DATABASE_URL) に接続しました');
+    console.log('[Storage] PostgreSQL (DATABASE_URL) に接続し、マイグレーションを完了しました');
   } else {
     if (!fs.existsSync(LOCAL_DB_PATH)) {
       writeLocalDb({ users: {}, reports: [], bans: {} });
@@ -157,7 +347,7 @@ async function getUser(username) {
     const res = await pgPool.query('SELECT * FROM app_users WHERE username = $1', [key]);
     if (res.rows.length === 0) return null;
     const r = res.rows[0];
-    return {
+    const user = {
       username: r.username,
       displayName: r.username,
       passwordHash: r.password_hash,
@@ -168,27 +358,54 @@ async function getUser(username) {
       unlockedStamps: r.unlocked_stamps || ['hello', 'lol'],
       friends: r.friends || [],
       friendRequests: r.friend_requests || [],
+      talkCount: Number(r.talk_count || 0),
+      dailyDate: r.daily_date || '',
+      dailyProgress: r.daily_progress || { matches: 0, topics: 0, claimed: [] },
+      ageGroup: sanitizeAgeGroup(r.age_group),
+      gender: sanitizeGender(r.gender),
       createdAt: Number(r.created_at)
     };
+    ensureDailyProgress(user);
+    return user;
   } else {
     const db = readLocalDb();
-    return db.users[key] || null;
+    const u = db.users[key];
+    if (!u) return null;
+    u.talkCount = Number(u.talkCount || 0);
+    u.ageGroup = sanitizeAgeGroup(u.ageGroup);
+    u.gender = sanitizeGender(u.gender);
+    ensureDailyProgress(u);
+    return u;
   }
 }
 
 async function saveUser(user) {
   const key = user.username.toLowerCase();
+  ensureDailyProgress(user);
+  user.talkCount = Number(user.talkCount || 0);
+  user.ageGroup = sanitizeAgeGroup(user.ageGroup);
+  user.gender = sanitizeGender(user.gender);
+
   if (pgPool) {
     await pgPool.query(`
-      INSERT INTO app_users (username, password_hash, salt, coins, name_color, unlocked_colors, unlocked_stamps, friends, friend_requests, created_at)
-      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10)
+      INSERT INTO app_users (
+        username, password_hash, salt, coins, name_color,
+        unlocked_colors, unlocked_stamps, friends, friend_requests,
+        talk_count, daily_date, daily_progress, age_group, gender, created_at
+      )
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12::jsonb, $13, $14, $15)
       ON CONFLICT (username) DO UPDATE SET
         coins = EXCLUDED.coins,
         name_color = EXCLUDED.name_color,
         unlocked_colors = EXCLUDED.unlocked_colors,
         unlocked_stamps = EXCLUDED.unlocked_stamps,
         friends = EXCLUDED.friends,
-        friend_requests = EXCLUDED.friend_requests
+        friend_requests = EXCLUDED.friend_requests,
+        talk_count = EXCLUDED.talk_count,
+        daily_date = EXCLUDED.daily_date,
+        daily_progress = EXCLUDED.daily_progress,
+        age_group = EXCLUDED.age_group,
+        gender = EXCLUDED.gender
     `, [
       key,
       user.passwordHash,
@@ -199,12 +416,84 @@ async function saveUser(user) {
       JSON.stringify(user.unlockedStamps),
       JSON.stringify(user.friends),
       JSON.stringify(user.friendRequests),
+      user.talkCount,
+      user.dailyDate,
+      JSON.stringify(user.dailyProgress),
+      user.ageGroup,
+      user.gender,
       user.createdAt
     ]);
   } else {
     const db = readLocalDb();
     db.users[key] = user;
     writeLocalDb(db);
+  }
+}
+
+async function getTalkRanking(myUsername = null) {
+  if (pgPool) {
+    const topRes = await pgPool.query(`
+      SELECT username, talk_count, name_color
+      FROM app_users
+      ORDER BY talk_count DESC, created_at ASC
+      LIMIT 15
+    `);
+    const top15 = topRes.rows.map((r, idx) => ({
+      rank: idx + 1,
+      username: r.username,
+      talkCount: Number(r.talk_count || 0),
+      nameColor: r.name_color || 'default'
+    }));
+
+    let myRank = null;
+    if (myUsername) {
+      const me = await getUser(myUsername);
+      if (me) {
+        const rankRes = await pgPool.query(
+          `SELECT COUNT(*) + 1 AS rank FROM app_users WHERE talk_count > $1 OR (talk_count = $1 AND created_at < $2)`,
+          [me.talkCount, me.createdAt]
+        );
+        myRank = {
+          rank: Number(rankRes.rows[0].rank),
+          username: me.displayName || me.username,
+          talkCount: me.talkCount,
+          nameColor: me.nameColor || 'default'
+        };
+      }
+    }
+    return { top15, myRank };
+  } else {
+    const db = readLocalDb();
+    const sorted = Object.values(db.users)
+      .map(u => ({
+        username: u.displayName || u.username,
+        key: u.username.toLowerCase(),
+        talkCount: Number(u.talkCount || 0),
+        nameColor: u.nameColor || 'default',
+        createdAt: Number(u.createdAt || 0)
+      }))
+      .sort((a, b) => (b.talkCount - a.talkCount) || (a.createdAt - b.createdAt));
+
+    const top15 = sorted.slice(0, 15).map((u, idx) => ({
+      rank: idx + 1,
+      username: u.username,
+      talkCount: u.talkCount,
+      nameColor: u.nameColor
+    }));
+
+    let myRank = null;
+    if (myUsername) {
+      const idx = sorted.findIndex(u => u.key === myUsername.toLowerCase());
+      if (idx !== -1) {
+        myRank = {
+          rank: idx + 1,
+          username: sorted[idx].username,
+          talkCount: sorted[idx].talkCount,
+          nameColor: sorted[idx].nameColor
+        };
+      }
+    }
+    return { top15, myRank };
   }
 }
 
@@ -286,7 +575,11 @@ function sanitizeUserForClient(user) {
     unlockedColors: user.unlockedColors,
     unlockedStamps: user.unlockedStamps,
     friends: user.friends,
-    friendRequests: user.friendRequests
+    friendRequests: user.friendRequests,
+    talkCount: user.talkCount || 0,
+    ageGroup: user.ageGroup || 'private',
+    gender: user.gender || 'private',
+    daily: buildDailyStatus(user)
   };
 }
 
@@ -306,6 +599,60 @@ async function buildFriendStatusList(user) {
   };
 }
 
+async function searchUsersForFriend(queryRaw, currentUser) {
+  const q = String(queryRaw || '').trim().toLowerCase();
+  if (!q) return [];
+
+  let candidateUsers = [];
+  if (pgPool) {
+    const res = await pgPool.query(
+      `SELECT username, name_color
+       FROM app_users
+       WHERE username ILIKE $1
+       ORDER BY CASE WHEN username = $2 THEN 0 ELSE 1 END, username ASC
+       LIMIT 10`,
+      [`%${q}%`, q]
+    );
+    candidateUsers = res.rows.map(r => ({
+      username: r.username,
+      displayName: r.username,
+      nameColor: r.name_color || 'default'
+    }));
+  } else {
+    const db = readLocalDb();
+    candidateUsers = Object.values(db.users || {})
+      .filter(u => u && typeof u.username === 'string' && u.username.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const aExact = a.username.toLowerCase() === q ? 0 : 1;
+        const bExact = b.username.toLowerCase() === q ? 0 : 1;
+        return (aExact - bExact) || a.username.localeCompare(b.username);
+      })
+      .slice(0, 10)
+      .map(u => ({
+        username: u.username.toLowerCase(),
+        displayName: u.displayName || u.username,
+        nameColor: u.nameColor || 'default'
+      }));
+  }
+
+  const myFriendsLower = new Set((currentUser.friends || []).map(f => String(f).toLowerCase()));
+  const myIncomingLower = new Set((currentUser.friendRequests || []).map(r => String(r).toLowerCase()));
+
+  return candidateUsers.map(u => {
+    const isSelf = u.username === currentUser.username.toLowerCase();
+    const isFriend = myFriendsLower.has(u.username);
+    const hasIncomingRequest = myIncomingLower.has(u.username);
+    return {
+      username: u.displayName,
+      nameColor: u.nameColor,
+      online: isUserOnline(u.username),
+      isSelf,
+      isFriend,
+      hasIncomingRequest
+    };
+  });
+}
+
 // --- リアルタイムマッチング状態 ---
 const queues = { text: [], voice: [] };
 const userState = new Map();
@@ -313,8 +660,14 @@ const rooms = new Map();
 const lastPartnerMap = new Map();
 const lastMsgTime = new Map();
 
+let ownerOnlineBoost = 0;
+
+function getDisplayedOnlineCount() {
+  return io.engine.clientsCount + ownerOnlineBoost;
+}
+
 function broadcastOnlineCount() {
-  io.emit('online-count', io.engine.clientsCount);
+  io.emit('online-count', getDisplayedOnlineCount());
 }
 
 function getClientIp(socket) {
@@ -440,7 +793,23 @@ async function grantRoomCoins(roomId, amount, reasonText) {
   }
 }
 
-function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
+async function recordMatchStatsForUser(accountUsername, targetSocket) {
+  if (!accountUsername) return;
+  const user = await getUser(accountUsername);
+  if (!user) return;
+  user.talkCount = (user.talkCount || 0) + 1;
+  ensureDailyProgress(user);
+  user.dailyProgress.matches = (user.dailyProgress.matches || 0) + 1;
+  await saveUser(user);
+  if (targetSocket) {
+    targetSocket.emit('daily-updated', {
+      daily: buildDailyStatus(user),
+      talkCount: user.talkCount
+    });
+  }
+}
+
+async function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
   removeFromQueue(socketA.id, mode);
   removeFromQueue(socketB.id, mode);
 
@@ -454,7 +823,9 @@ function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     nickname: infoA.nickname,
     isOwner: infoA.isOwner,
     accountUsername: infoA.accountUsername,
-    nameColor: infoA.nameColor
+    nameColor: infoA.nameColor,
+    ageGroup: sanitizeAgeGroup(infoA.ageGroup),
+    gender: sanitizeGender(infoA.gender)
   });
   userState.set(socketB.id, {
     mode,
@@ -462,7 +833,9 @@ function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     nickname: infoB.nickname,
     isOwner: infoB.isOwner,
     accountUsername: infoB.accountUsername,
-    nameColor: infoB.nameColor
+    nameColor: infoB.nameColor,
+    ageGroup: sanitizeAgeGroup(infoB.ageGroup),
+    gender: sanitizeGender(infoB.gender)
   });
 
   const roomData = {
@@ -470,7 +843,10 @@ function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     users: [socketA.id, socketB.id],
     msgCounts: { [socketA.id]: 0, [socketB.id]: 0 },
     rewarded: false,
-    voiceTimer: null
+    voiceTimer: null,
+    usedTopicIndices: new Set(),
+    lastTopicIndex: -1,
+    lastTopicAt: 0
   };
 
   if (mode === 'voice') {
@@ -479,6 +855,10 @@ function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     }, VOICE_REWARD_SECONDS * 1000);
   }
   rooms.set(roomId, roomData);
+
+  // 累計会話回数とデイリーマッチング進捗を更新
+  await recordMatchStatsForUser(infoA.accountUsername, socketA);
+  await recordMatchStatsForUser(infoB.accountUsername, socketB);
 
   const ipA = getClientIp(socketA);
   const ipB = getClientIp(socketB);
@@ -502,6 +882,9 @@ function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
   const iceServers = getIceServers();
   const canFriend = Boolean(infoA.accountUsername && infoB.accountUsername && infoA.accountUsername.toLowerCase() !== infoB.accountUsername.toLowerCase());
 
+  const partnerProfileForA = buildPublicProfileItems(infoB.ageGroup, infoB.gender);
+  const partnerProfileForB = buildPublicProfileItems(infoA.ageGroup, infoA.gender);
+
   socketA.emit('matched', {
     mode,
     initiator: true,
@@ -511,6 +894,7 @@ function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     partnerColor: infoB.nameColor,
     partnerAccount: canFriend ? infoB.accountUsername : null,
     partnerCanReceiveGift: Boolean(infoB.accountUsername),
+    partnerProfile: partnerProfileForA,
     sharedTags
   });
 
@@ -523,11 +907,12 @@ function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     partnerColor: infoA.nameColor,
     partnerAccount: canFriend ? infoA.accountUsername : null,
     partnerCanReceiveGift: Boolean(infoA.accountUsername),
+    partnerProfile: partnerProfileForB,
     sharedTags
   });
 }
 
-function findAndMatchPartner(socket, mode, myInfo, allowAny) {
+async function findAndMatchPartner(socket, mode, myInfo, allowAny) {
   const queue = queues[mode];
   for (let i = queue.length - 1; i >= 0; i--) {
     if (!io.sockets.sockets.get(queue[i].socketId)) {
@@ -544,7 +929,7 @@ function findAndMatchPartner(socket, mode, myInfo, allowAny) {
       if (sharedTags.length > 0) {
         const partnerSocket = io.sockets.sockets.get(candidate.socketId);
         if (partnerSocket) {
-          createMatch(partnerSocket, candidate, socket, myInfo, mode, sharedTags);
+          await createMatch(partnerSocket, candidate, socket, myInfo, mode, sharedTags);
           return true;
         }
       }
@@ -558,7 +943,7 @@ function findAndMatchPartner(socket, mode, myInfo, allowAny) {
       const partnerSocket = io.sockets.sockets.get(candidate.socketId);
       if (partnerSocket) {
         const sharedTags = myInfo.tags.filter(t => candidate.tags.includes(t));
-        createMatch(partnerSocket, candidate, socket, myInfo, mode, sharedTags);
+        await createMatch(partnerSocket, candidate, socket, myInfo, mode, sharedTags);
         return true;
       }
     }
@@ -601,7 +986,10 @@ io.on('connection', async (socket) => {
 
   socket.on('verify-owner', (ownerKey) => {
     const valid = verifyOwnerKey(ownerKey);
-    if (valid) socketIsOwner = true;
+    if (valid) {
+      socketIsOwner = true;
+      socket.emit('owner-online-boost-updated', { boost: ownerOnlineBoost });
+    }
     socket.emit('owner-verified', valid);
   });
 
@@ -642,6 +1030,11 @@ io.on('connection', async (socket) => {
         unlockedStamps: ['hello', 'lol'],
         friends: [],
         friendRequests: [],
+        talkCount: 0,
+        dailyDate: getTodayJstString(),
+        dailyProgress: { matches: 0, topics: 0, claimed: [] },
+        ageGroup: 'private',
+        gender: 'private',
         createdAt: Date.now()
       };
       await saveUser(newUser);
@@ -678,6 +1071,10 @@ io.on('connection', async (socket) => {
         return;
       }
 
+      if (ensureDailyProgress(user)) {
+        await saveUser(user);
+      }
+
       const token = crypto.randomBytes(24).toString('hex');
       activeTokens.set(token, user.username);
       bindSocketToAccount(user.username);
@@ -708,6 +1105,9 @@ io.on('connection', async (socket) => {
       socket.emit('auth-token-invalid');
       return;
     }
+    if (ensureDailyProgress(user)) {
+      await saveUser(user);
+    }
     bindSocketToAccount(user.username);
     const friendData = await buildFriendStatusList(user);
     socket.emit('auth-success', {
@@ -721,6 +1121,135 @@ io.on('connection', async (socket) => {
   socket.on('auth-logout', (token) => {
     if (typeof token === 'string') activeTokens.delete(token);
     unbindSocketFromAccount();
+  });
+
+  // --- デイリークエスト一覧取得＆報酬受取 ---
+  socket.on('get-daily', async () => {
+    if (!loggedInUsername) return;
+    const user = await getUser(loggedInUsername);
+    if (!user) return;
+    if (ensureDailyProgress(user)) {
+      await saveUser(user);
+    }
+    socket.emit('daily-updated', {
+      daily: buildDailyStatus(user),
+      talkCount: user.talkCount || 0
+    });
+  });
+
+  socket.on('claim-daily-quest', async (questId) => {
+    try {
+      if (!loggedInUsername || typeof questId !== 'string') return;
+      const quest = DAILY_QUESTS.find(q => q.id === questId);
+      if (!quest) return;
+
+      const user = await getUser(loggedInUsername);
+      if (!user) return;
+      ensureDailyProgress(user);
+
+      const currentVal = user.dailyProgress[quest.type] || 0;
+      if (currentVal < quest.target) {
+        socket.emit('system-notice', 'まだクエスト条件を達成していません。');
+        return;
+      }
+      if (user.dailyProgress.claimed.includes(quest.id)) {
+        socket.emit('system-notice', '本日の報酬はすでに受け取り済みです。');
+        return;
+      }
+
+      user.dailyProgress.claimed.push(quest.id);
+      user.coins += quest.reward;
+      await saveUser(user);
+
+      socket.emit('daily-claimed', {
+        questId: quest.id,
+        title: quest.title,
+        reward: quest.reward,
+        coins: user.coins,
+        daily: buildDailyStatus(user)
+      });
+    } catch (err) {
+      console.error('claim-daily-quest error:', err);
+    }
+  });
+
+  // --- 累計会話回数ランキング（TOP 15） ---
+  socket.on('get-ranking', async () => {
+    try {
+      const data = await getTalkRanking(loggedInUsername);
+      socket.emit('ranking-data', data);
+    } catch (err) {
+      console.error('get-ranking error:', err);
+    }
+  });
+
+  // --- お題ボタン（全50種類・連続重複防止・連打クールダウン付き） ---
+  socket.on('draw-topic', async () => {
+    try {
+      const state = userState.get(socket.id);
+      if (!state || !state.roomId) return;
+
+      const room = rooms.get(state.roomId);
+      if (!room) return;
+
+      const now = Date.now();
+      const elapsed = now - (room.lastTopicAt || 0);
+      if (elapsed < TOPIC_COOLDOWN_MS) {
+        const remainSec = Math.ceil((TOPIC_COOLDOWN_MS - elapsed) / 1000);
+        socket.emit('topic-cooldown', { remainingMs: TOPIC_COOLDOWN_MS - elapsed, remainSec });
+        return;
+      }
+      room.lastTopicAt = now;
+
+      if (!(room.usedTopicIndices instanceof Set)) {
+        room.usedTopicIndices = new Set();
+      }
+      if (room.usedTopicIndices.size >= TALK_TOPICS.length) {
+        room.usedTopicIndices.clear();
+      }
+
+      const candidates = [];
+      for (let i = 0; i < TALK_TOPICS.length; i++) {
+        if (!room.usedTopicIndices.has(i) && i !== room.lastTopicIndex) {
+          candidates.push(i);
+        }
+      }
+      if (candidates.length === 0) {
+        for (let i = 0; i < TALK_TOPICS.length; i++) {
+          if (i !== room.lastTopicIndex) candidates.push(i);
+        }
+      }
+
+      const chosenIndex = candidates[Math.floor(Math.random() * candidates.length)];
+      room.usedTopicIndices.add(chosenIndex);
+      room.lastTopicIndex = chosenIndex;
+
+      const topicText = TALK_TOPICS[chosenIndex];
+
+      // 押したユーザーのデイリークエスト「お題ボタンを1回使う」を進捗更新
+      if (loggedInUsername) {
+        const user = await getUser(loggedInUsername);
+        if (user) {
+          ensureDailyProgress(user);
+          user.dailyProgress.topics = (user.dailyProgress.topics || 0) + 1;
+          await saveUser(user);
+          socket.emit('daily-updated', {
+            daily: buildDailyStatus(user),
+            talkCount: user.talkCount || 0
+          });
+        }
+      }
+
+      io.to(state.roomId).emit('topic-drawn', {
+        topic: topicText,
+        number: chosenIndex + 1,
+        total: TALK_TOPICS.length,
+        drawnBy: state.nickname,
+        cooldownMs: TOPIC_COOLDOWN_MS
+      });
+    } catch (err) {
+      console.error('draw-topic error:', err);
+    }
   });
 
   // --- ショップ購入・装備（管理者はコイン消費なしで全解放） ---
@@ -833,7 +1362,6 @@ io.on('connection', async (socket) => {
         return;
       }
 
-      // 一般ユーザーの場合は残高チェックと減算、管理者は無制限なので減らない！
       let senderRemainingCoins = null;
       if (!isOwner) {
         const sender = await getUser(loggedInUsername);
@@ -872,7 +1400,30 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // --- フレンド申請・承認・一覧更新 ---
+  // --- フレンド検索・申請・承認・一覧更新 ---
+  socket.on('friend-search', async (query) => {
+    try {
+      if (!loggedInUsername) {
+        socket.emit('friend-search-results', { query: '', results: [], error: 'フレンド検索にはログインが必要です。' });
+        return;
+      }
+      const me = await getUser(loggedInUsername);
+      if (!me) return;
+
+      const cleanQuery = typeof query === 'string' ? query.trim().slice(0, 20) : '';
+      if (!cleanQuery) {
+        socket.emit('friend-search-results', { query: '', results: [] });
+        return;
+      }
+
+      const results = await searchUsersForFriend(cleanQuery, me);
+      socket.emit('friend-search-results', { query: cleanQuery, results });
+    } catch (err) {
+      console.error('friend-search error:', err);
+      socket.emit('friend-search-results', { query: '', results: [], error: '検索中にエラーが発生しました。' });
+    }
+  });
+
   socket.on('refresh-friends', async () => {
     if (!loggedInUsername) return;
     const user = await getUser(loggedInUsername);
@@ -995,16 +1546,20 @@ io.on('connection', async (socket) => {
       nickname: inviterUser ? (inviterUser.displayName || inviterUser.username) : 'フレンド',
       isOwner: Boolean(inviterState && inviterState.isOwner),
       accountUsername: inviterUser ? inviterUser.username : null,
-      nameColor: inviterUser ? inviterUser.nameColor : 'default'
+      nameColor: inviterUser ? inviterUser.nameColor : 'default',
+      ageGroup: inviterUser ? inviterUser.ageGroup : 'private',
+      gender: inviterUser ? inviterUser.gender : 'private'
     };
     const infoB = {
       nickname: me ? (me.displayName || me.username) : 'フレンド',
       isOwner: socketIsOwner,
       accountUsername: me ? me.username : null,
-      nameColor: me ? me.nameColor : 'default'
+      nameColor: me ? me.nameColor : 'default',
+      ageGroup: me ? me.ageGroup : 'private',
+      gender: me ? me.gender : 'private'
     };
 
-    createMatch(inviterSocket, infoA, socket, infoB, mode, ['フレンド招待']);
+    await createMatch(inviterSocket, infoA, socket, infoB, mode, ['フレンド招待']);
   });
 
   // --- マッチング待機キュー参加 ---
@@ -1023,6 +1578,8 @@ io.on('connection', async (socket) => {
     const { nickname, isOwner } = sanitizeNicknameAndOwner(payload.nickname, payload.ownerKey);
     if (isOwner) socketIsOwner = true;
     const tags = sanitizeTags(payload.tags);
+    const ageGroup = sanitizeAgeGroup(payload.ageGroup);
+    const gender = sanitizeGender(payload.gender);
 
     let nameColor = 'default';
     let finalNickname = nickname;
@@ -1033,6 +1590,9 @@ io.on('connection', async (socket) => {
         if (!payload.nickname || !payload.nickname.trim()) {
           finalNickname = user.displayName || user.username;
         }
+        user.ageGroup = ageGroup;
+        user.gender = gender;
+        await saveUser(user);
       }
     }
 
@@ -1043,12 +1603,14 @@ io.on('connection', async (socket) => {
       isOwner,
       accountUsername: loggedInUsername,
       nameColor,
+      ageGroup,
+      gender,
       fallbackTimer: null
     };
 
     if (isOwner) socket.emit('owner-verified', true);
 
-    const matched = findAndMatchPartner(socket, mode, myInfo, tags.length === 0);
+    const matched = await findAndMatchPartner(socket, mode, myInfo, tags.length === 0);
     if (matched) return;
 
     userState.set(socket.id, {
@@ -1057,17 +1619,19 @@ io.on('connection', async (socket) => {
       nickname: finalNickname,
       isOwner,
       accountUsername: loggedInUsername,
-      nameColor
+      nameColor,
+      ageGroup,
+      gender
     });
     queues[mode].push(myInfo);
 
     if (tags.length > 0) {
       socket.emit('waiting', { tagSearching: true, tags });
-      myInfo.fallbackTimer = setTimeout(() => {
+      myInfo.fallbackTimer = setTimeout(async () => {
         const stillWaiting = queues[mode].some(item => item.socketId === socket.id);
         if (!stillWaiting) return;
         socket.emit('waiting', { tagSearching: false, tags });
-        findAndMatchPartner(socket, mode, myInfo, true);
+        await findAndMatchPartner(socket, mode, myInfo, true);
       }, TAG_MATCH_TIMEOUT_MS);
     } else {
       socket.emit('waiting', { tagSearching: false, tags: [] });
@@ -1091,6 +1655,7 @@ io.on('connection', async (socket) => {
     let stampId = null;
     let stampEmoji = null;
     let isPremiumStamp = false;
+    let isVipStamp = false;
     let isOwnerStamp = false;
 
     if (payload && typeof payload === 'object' && payload.stampId) {
@@ -1110,6 +1675,7 @@ io.on('connection', async (socket) => {
       stampId = payload.stampId;
       stampEmoji = stamp.emoji;
       isPremiumStamp = Boolean(stamp.premium);
+      isVipStamp = Boolean(stamp.vip);
       isOwnerStamp = Boolean(stamp.ownerOnly);
       text = stamp.label;
     } else {
@@ -1130,6 +1696,7 @@ io.on('connection', async (socket) => {
       stampId,
       stampEmoji,
       isPremiumStamp,
+      isVipStamp,
       isOwnerStamp,
       isOwner: state.isOwner,
       nameColor: state.nameColor
@@ -1140,6 +1707,7 @@ io.on('connection', async (socket) => {
       stampId,
       stampEmoji,
       isPremiumStamp,
+      isVipStamp,
       isOwnerStamp,
       nickname: state.nickname,
       isOwner: state.isOwner,
@@ -1209,6 +1777,34 @@ io.on('connection', async (socket) => {
       message: cleanMsg,
       sentAt: Date.now()
     });
+  });
+
+  socket.on('owner-get-online-boost', (ownerKey) => {
+    if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
+    socket.emit('owner-online-boost-updated', { boost: ownerOnlineBoost });
+  });
+
+  socket.on('owner-set-online-boost', (payload) => {
+    const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
+    const valid = socketIsOwner || verifyOwnerKey(key);
+    if (!valid) return;
+    if (verifyOwnerKey(key)) socketIsOwner = true;
+
+    const rawBoost = payload && typeof payload === 'object' ? Number(payload.boost) : 0;
+    if (!Number.isInteger(rawBoost) || (rawBoost !== 0 && (rawBoost < 1 || rawBoost > 100))) {
+      socket.emit('system-notice', '加算人数は 1〜100人（またはリセットの0人）を指定してください。');
+      return;
+    }
+
+    ownerOnlineBoost = rawBoost;
+    broadcastOnlineCount();
+    socket.emit('owner-online-boost-updated', { boost: ownerOnlineBoost });
+    socket.emit(
+      'system-notice',
+      ownerOnlineBoost > 0
+        ? `👥 オンライン表示人数を +${ownerOnlineBoost}人 増加させました（現在の表示: ${getDisplayedOnlineCount()}人）`
+        : `👥 オンライン人数加算をリセットしました（現在の表示: ${getDisplayedOnlineCount()}人）`
+    );
   });
 
   socket.on('owner-get-reports', async (ownerKey) => {

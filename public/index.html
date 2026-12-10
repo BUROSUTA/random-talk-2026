@@ -31,7 +31,7 @@
       100% { background-position: 0% 50%; }
     }
 
-    /* 超派手オーナーエフェクト用：画面シェイク＆フラッシュ */
+    /* 超派手エフェクト用：画面シェイク＆フラッシュ */
     body.screen-shake {
       animation: screenShake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
     }
@@ -72,6 +72,22 @@
     @keyframes flashSpace {
       0% { background: radial-gradient(circle, rgba(56, 189, 248, 0.65) 0%, rgba(15, 23, 42, 0.78) 70%, rgba(2, 6, 23, 0.85) 100%); opacity: 1; }
       100% { opacity: 0; }
+    }
+    .fx-flash-supernova {
+      animation: flashSupernova 1.5s ease-out forwards;
+    }
+    @keyframes flashSupernova {
+      0% { background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(253, 224, 71, 0.75) 35%, rgba(249, 115, 22, 0.45) 65%, transparent 90%); opacity: 1; }
+      100% { opacity: 0; }
+    }
+    .fx-flash-thunder {
+      animation: flashThunder 1.2s ease-out forwards;
+    }
+    @keyframes flashThunder {
+      0% { background: rgba(255, 255, 255, 0.92); opacity: 1; }
+      18% { background: rgba(56, 189, 248, 0.45); opacity: 0.6; }
+      32% { background: rgba(254, 240, 138, 0.9); opacity: 1; }
+      100% { background: transparent; opacity: 0; }
     }
 
     .flying-fx-item {
@@ -133,6 +149,46 @@
     .name-color-green   { color: #059669 !important; font-weight: bold; }
     .name-color-gold    { color: #d97706 !important; font-weight: 800; text-shadow: 0 0 6px rgba(245, 158, 11, 0.45); }
     .name-color-neon    { color: #9333ea !important; font-weight: 800; text-shadow: 0 0 8px rgba(168, 85, 247, 0.7); }
+
+    .name-color-aurora {
+      font-weight: 900;
+      background: linear-gradient(90deg, #10b981, #06b6d4, #8b5cf6, #ec4899, #10b981);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.45));
+      animation: rainbowFlow 3.5s linear infinite;
+      display: inline-block;
+    }
+
+    .name-color-galaxy {
+      font-weight: 900;
+      background: linear-gradient(90deg, #1e3a8a, #6d28d9, #db2777, #0284c7, #1e3a8a);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 6px rgba(109, 40, 217, 0.55));
+      animation: rainbowFlow 3s linear infinite;
+      display: inline-block;
+    }
+
+    /* 10,000コイン 伝説レインボー文字 */
+    .name-color-legend_rainbow {
+      font-weight: 900;
+      background: linear-gradient(90deg, #ff1744, #ff9100, #ffd600, #00e676, #00b0ff, #651fff, #ff1744);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 6px rgba(255, 193, 7, 0.65)) drop-shadow(0 0 2px rgba(236, 72, 153, 0.5));
+      animation: rainbowFlow 2s linear infinite;
+      display: inline-block;
+    }
 
     /* オーナー専用レインボー */
     .rainbow-name {
@@ -311,11 +367,24 @@
       border-color: #fcd34d;
       background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
     }
+    .shop-stamp-card.vip-card {
+      border: 1.5px solid #f59e0b;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 55%, #ede9fe 100%);
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.22);
+    }
     .shop-stamp-card.owner-card {
       border: 1.5px solid #a855f7;
       background: linear-gradient(135deg, #faf5ff 0%, #fef3c7 100%);
     }
-    .friend-row {
+    .friend-search-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .friend-search-results {
+      margin-bottom: 12px;
+    }
+    .friend-row, .quest-row, .rank-row {
       background: #fff;
       border: 1px solid #e2e8f0;
       border-radius: 8px;
@@ -324,7 +393,12 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
+      gap: 8px;
+    }
+    .rank-row.me-highlight {
+      border: 1.5px solid #0066cc;
+      background: #eff6ff;
     }
 
     /* コインギフトパネル */
@@ -373,12 +447,18 @@
       margin-bottom: 5px;
       color: #333;
     }
+    .profile-select-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
     .text-input {
       width: 100%;
       padding: 9px 11px;
       border: 1px solid #ccc;
       border-radius: 8px;
       font-size: 0.95rem;
+      background: #fff;
     }
     .tag-presets {
       display: flex;
@@ -416,6 +496,7 @@
     .btn-danger { background: #dc3545; color: #fff; font-size: 0.8rem; padding: 7px 10px; }
     .btn-friend { background: #0ea5e9; color: #fff; font-size: 0.8rem; padding: 7px 10px; }
     .btn-gift { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; font-size: 0.8rem; padding: 7px 10px; }
+    .btn-topic { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; font-size: 0.8rem; padding: 6px 11px; border-radius: 8px; }
     .hidden { display: none !important; }
 
     .owner-announce-banner {
@@ -489,6 +570,17 @@
       margin-bottom: 10px;
       font-weight: bold;
     }
+    .partner-profile-banner {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      text-align: center;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
     .shared-tags-banner {
       background: #fff8e1;
       border: 1px solid #ffe082;
@@ -499,6 +591,47 @@
       text-align: center;
       margin-bottom: 10px;
       font-weight: bold;
+    }
+
+    /* お題カードエリア */
+    .topic-bar {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .topic-bar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .topic-card {
+      background: linear-gradient(135deg, #eef2ff, #f5f3ff);
+      border: 1.5px solid #a5b4fc;
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: #1e1b4b;
+      animation: topicPop 0.35s ease-out;
+    }
+    @keyframes topicPop {
+      0% { transform: scale(0.95); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .topic-card-meta {
+      font-size: 0.72rem;
+      color: #4f46e5;
+      font-weight: bold;
+      margin-bottom: 3px;
+    }
+    .topic-card-text {
+      font-size: 0.92rem;
+      font-weight: bold;
+      line-height: 1.4;
     }
 
     #messages {
@@ -567,6 +700,15 @@
       border-radius: 18px;
       box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
       padding: 8px 14px;
+    }
+    /* VIP超派手スタンプ枠 */
+    .msg-stamp.vip-ultra-stamp {
+      font-size: 3.4rem;
+      background: linear-gradient(135deg, rgba(255, 251, 235, 0.98), rgba(254, 243, 199, 0.96), rgba(237, 233, 254, 0.96)) !important;
+      border: 2px solid #f59e0b;
+      border-radius: 20px;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.65), 0 0 32px rgba(139, 92, 246, 0.45);
+      padding: 10px 18px;
     }
     /* 管理者限定の超派手スタンプ枠 */
     .msg-stamp.owner-ultra-stamp {
@@ -645,6 +787,29 @@
       0% { transform: scale(0.2) rotate(0deg); filter: brightness(1.8) drop-shadow(0 0 14px #facc15); }
       50% { transform: scale(1.38) rotate(195deg); filter: brightness(1.5) drop-shadow(0 0 18px #fef08a); }
       100% { transform: scale(1) rotate(360deg); filter: brightness(1); }
+    }
+
+    /* VIP超派手スタンプアニメーション */
+    .anim-supernova { animation: vipSupernova 1.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes vipSupernova {
+      0% { transform: scale(0.15) rotate(-45deg); filter: brightness(2.5) drop-shadow(0 0 28px #fde047); }
+      40% { transform: scale(1.6) rotate(20deg); filter: brightness(1.8) drop-shadow(0 0 32px #f97316); }
+      70% { transform: scale(1.22) rotate(-10deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .anim-thunderbolt { animation: vipThunder 1.2s ease-out; }
+    @keyframes vipThunder {
+      0% { transform: translateY(-40px) scale(0.4); filter: brightness(2.8) drop-shadow(0 0 26px #38bdf8); }
+      25% { transform: translateY(4px) scale(1.55) rotate(-8deg); filter: brightness(2) drop-shadow(0 0 30px #facc15); }
+      50% { transform: scale(1.25) rotate(8deg); filter: brightness(2.2); }
+      100% { transform: translateY(0) scale(1) rotate(0deg); }
+    }
+    .anim-galaxy_burst { animation: vipGalaxyBurst 1.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes vipGalaxyBurst {
+      0% { transform: scale(0.1) rotate(-180deg); filter: hue-rotate(0deg) brightness(2.5) drop-shadow(0 0 30px #a855f7); }
+      40% { transform: scale(1.65) rotate(25deg); filter: hue-rotate(150deg) brightness(1.7) drop-shadow(0 0 35px #ec4899); }
+      75% { transform: scale(1.25) rotate(-12deg); filter: hue-rotate(280deg); }
+      100% { transform: scale(1) rotate(0deg); filter: hue-rotate(360deg); }
     }
 
     /* 管理者限定：超派手スタンプアニメーション */
@@ -767,6 +932,10 @@
       border-color: #f59e0b;
       background: #fffbeb;
     }
+    .stamp-send-btn.vip-stamp {
+      border: 1.5px solid #f59e0b;
+      background: linear-gradient(135deg, #fffbeb, #ede9fe);
+    }
     .stamp-send-btn.owner-special {
       border: 1.5px solid #a855f7;
       background: linear-gradient(135deg, #1e1b4b, #4c1d95);
@@ -849,10 +1018,13 @@
       </div>
       <div class="mini-actions">
         <button id="open-auth-btn" type="button" class="btn-mini accent" onclick="togglePanel('auth-panel')">ログイン / 新規登録</button>
+        <button id="open-daily-btn" type="button" class="btn-mini hidden" onclick="openDailyPanel()">📋 デイリー<span id="daily-dot"></span></button>
+        <button id="open-ranking-btn" type="button" class="btn-mini" onclick="openRankingPanel()">🏆 ランキング</button>
         <button id="open-shop-btn" type="button" class="btn-mini hidden" onclick="togglePanel('shop-panel')">🪙 ショップ</button>
         <button id="open-friends-btn" type="button" class="btn-mini hidden" onclick="openFriendsPanel()">👥 フレンド<span id="req-dot"></span></button>
         <button id="open-reports-btn" type="button" class="btn-mini hidden" onclick="openReportsPanel()">🛡️ 通報ログ</button>
         <button id="open-announce-btn" type="button" class="btn-mini hidden" onclick="openAnnouncePanel()">📢 全員お知らせ</button>
+        <button id="open-boost-btn" type="button" class="btn-mini hidden" onclick="openBoostPanel()">👥 人数調整</button>
         <button id="logout-btn" type="button" class="btn-mini hidden" onclick="logout()">ログアウト</button>
       </div>
     </div>
@@ -876,6 +1048,28 @@
       </div>
     </div>
 
+    <!-- デイリークエストパネル（毎日0時リセット） -->
+    <div id="daily-panel" class="sub-panel hidden">
+      <div class="sub-panel-header">
+        <span>📋 デイリークエスト（毎日0時リセット）</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div style="font-size:0.78rem; color:#64748b; margin-bottom:8px;">
+        条件を達成するとボーナスコインを受け取れます（毎日0時に進捗リセット）。
+      </div>
+      <div id="daily-quests-area">読み込み中...</div>
+    </div>
+
+    <!-- 話した回数ランキングパネル（TOP 15） -->
+    <div id="ranking-panel" class="sub-panel hidden">
+      <div class="sub-panel-header">
+        <span>🏆 累計会話回数ランキング（TOP 15）</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div id="my-ranking-box" class="hidden" style="margin-bottom:10px;"></div>
+      <div id="ranking-list-area" style="font-size:0.85rem; color:#444;">読み込み中...</div>
+    </div>
+
     <!-- コインショップパネル -->
     <div id="shop-panel" class="sub-panel hidden">
       <div class="sub-panel-header">
@@ -889,14 +1083,19 @@
       <div id="shop-stamps-grid" class="shop-grid"></div>
     </div>
 
-    <!-- フレンド一覧パネル -->
+    <!-- フレンド一覧＆検索パネル -->
     <div id="friends-panel" class="sub-panel hidden">
       <div class="sub-panel-header">
-        <span>👥 フレンド＆申請リスト</span>
+        <span>👥 フレンド検索＆リスト</span>
         <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
       </div>
+      <div class="friend-search-row">
+        <input id="friend-search-input" class="text-input" type="text" maxlength="20" placeholder="ユーザーIDで検索..." />
+        <button type="button" class="btn-mini accent" onclick="searchFriends()">検索</button>
+      </div>
+      <div id="friend-search-results" class="friend-search-results"></div>
       <div id="friend-requests-area"></div>
-      <div id="friends-list-area" style="font-size:0.85rem; color:#555;">フレンドはまだいません。会話画面の「フレンド申請」から登録できます！</div>
+      <div id="friends-list-area" style="font-size:0.85rem; color:#555;">フレンドはまだいません。検索または会話画面の「フレンド申請」から登録できます！</div>
     </div>
 
     <!-- オーナー用通報ログパネル -->
@@ -925,6 +1124,29 @@
       </div>
     </div>
 
+    <!-- オーナー用 オンライン人数増加パネル -->
+    <div id="boost-panel" class="sub-panel hidden">
+      <div class="sub-panel-header">
+        <span>👥 オンライン人数増加設定（管理者限定・1〜100人加算）</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div style="font-size:0.8rem; color:#555; margin-bottom:10px;">
+        実際の接続人数に、指定した人数（1〜100人）を上乗せして全ユーザーの画面に表示します。
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+        <input id="owner-boost-range" type="range" min="1" max="100" value="10" style="flex:1;" oninput="syncBoostInputs(this.value)" />
+        <input id="owner-boost-number" class="text-input" type="number" min="1" max="100" value="10" style="width:82px; text-align:center;" oninput="syncBoostInputs(this.value)" />
+        <span style="font-size:0.85rem; font-weight:bold;">人増やす</span>
+      </div>
+      <div id="owner-boost-status" style="font-size:0.82rem; color:#1e40af; font-weight:bold; margin-bottom:10px;">
+        現在の加算人数: +0人
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-secondary" style="width:auto; padding:8px 14px; font-size:0.85rem;" onclick="resetOwnerOnlineBoost()">リセット (0人)</button>
+        <button type="button" class="btn-primary" style="width:auto; padding:8px 16px; font-size:0.88rem;" onclick="applyOwnerOnlineBoost()">この人数を追加する</button>
+      </div>
+    </div>
+
     <!-- 1. 事前選択画面 -->
     <div id="select-screen">
       <div class="rules">
@@ -935,6 +1157,30 @@
       <div class="form-group">
         <label for="nickname-input">ニックネーム（未入力ならIDまたは「名無しさん」）</label>
         <input id="nickname-input" class="text-input" type="text" maxlength="40" placeholder="例：たろう" />
+      </div>
+
+      <div class="form-group">
+        <div class="profile-select-grid">
+          <div>
+            <label for="age-select">年代（公開設定のみ相手に表示）</label>
+            <select id="age-select" class="text-input">
+              <option value="private">非公開</option>
+              <option value="10s">10代</option>
+              <option value="20s">20代</option>
+              <option value="30s">30代</option>
+              <option value="40s_plus">40代以上</option>
+            </select>
+          </div>
+          <div>
+            <label for="gender-select">性別（公開設定のみ相手に表示）</label>
+            <select id="gender-select" class="text-input">
+              <option value="private">非公開</option>
+              <option value="male">男性</option>
+              <option value="female">女性</option>
+              <option value="other">その他</option>
+            </select>
+          </div>
+        </div>
       </div>
 
       <div class="form-group">
@@ -962,7 +1208,20 @@
       <div id="owner-vip-banner" class="owner-vip-banner hidden">
         👑 サイトオーナーとマッチングしました！（特別背景＆レインボーモード）
       </div>
+      <div id="partner-profile-banner" class="partner-profile-banner hidden"></div>
       <div id="shared-tags-banner" class="shared-tags-banner hidden"></div>
+
+      <!-- 🎲 お題ボタン＆お題カード（チャット・通話両対応・2人同時表示） -->
+      <div id="topic-bar" class="topic-bar hidden">
+        <div class="topic-bar-top">
+          <span style="font-size:0.8rem; color:#475569; font-weight:bold;">会話のきっかけに（全50種・2人同時表示）</span>
+          <button id="draw-topic-btn" type="button" class="btn-topic" onclick="drawTopic()">🎲 お題</button>
+        </div>
+        <div id="topic-card" class="topic-card hidden">
+          <div id="topic-card-meta" class="topic-card-meta"></div>
+          <div id="topic-card-text" class="topic-card-text"></div>
+        </div>
+      </div>
 
       <!-- コインギフト選択パネル -->
       <div id="gift-panel" class="gift-panel hidden">
@@ -1086,6 +1345,12 @@
         this.tone(780, 'sine', 0, 0.055, 0.09, 1080);
       },
 
+      topic() {
+        this.skipNextClick = true;
+        this.tone(587.33, 'triangle', 0.00, 0.10, 0.14);
+        this.tone(880.00, 'sine', 0.08, 0.18, 0.14);
+      },
+
       match(isOwnerMatch = false) {
         this.skipNextClick = true;
         if (isOwnerMatch) {
@@ -1177,6 +1442,29 @@
             });
             break;
 
+          // --- 超派手VIPスタンプサウンド ---
+          case 'supernova':
+            this.tone(330, 'sine', 0.0, 0.3, 0.18, 1760);
+            this.noise(0.18, 0.65, 0.18, 1400);
+            [880, 1174.66, 1567.98, 2093.0, 2637.0].forEach((f, i) => {
+              this.tone(f, 'triangle', 0.2 + i * 0.05, 0.45, 0.13);
+            });
+            break;
+          case 'thunderbolt':
+            this.noise(0.0, 0.45, 0.22, 3200);
+            this.tone(150, 'sawtooth', 0.02, 0.55, 0.24, 38);
+            this.noise(0.16, 0.6, 0.2, 500);
+            this.tone(987.77, 'square', 0.05, 0.14, 0.12, 240);
+            break;
+          case 'galaxy_burst':
+            this.tone(180, 'sine', 0.0, 0.35, 0.18, 1320);
+            this.noise(0.25, 0.75, 0.2, 1100);
+            [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0].forEach((f, i) => {
+              this.tone(f, 'triangle', 0.28 + i * 0.045, 0.55, 0.13);
+              this.tone(f * 1.5, 'sine', 0.28 + i * 0.045, 0.45, 0.07);
+            });
+            break;
+
           // --- 管理者（オーナー）限定：超派手サウンド ---
           case 'owner_crown':
             [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
@@ -1253,6 +1541,19 @@
       }
     }
 
+    function launchMeteorShower(count = 12, emojis = ['☄️', '💫']) {
+      for (let i = 0; i < count; i++) {
+        const m = document.createElement('div');
+        m.className = 'flying-fx-item';
+        m.textContent = emojis[i % emojis.length];
+        m.style.fontSize = (26 + Math.random() * 24) + 'px';
+        m.style.top = (-10 + Math.random() * 45) + 'vh';
+        m.style.animation = `meteorFly ${0.9 + Math.random() * 0.6}s ease-in ${i * 0.08}s forwards`;
+        document.body.appendChild(m);
+        setTimeout(() => m.remove(), 2200);
+      }
+    }
+
     function launchCoinRain(count = 24) {
       for (let i = 0; i < count; i++) {
         const coin = document.createElement('div');
@@ -1285,6 +1586,19 @@
       SoundFX.stamp(stampId);
       if (stampId === 'party') {
         launchConfetti(48);
+      } else if (stampId === 'supernova') {
+        triggerScreenOverlay('fx-flash-supernova', 1500);
+        triggerScreenShake();
+        launchMeteorShower(10, ['🌟', '✨', '💫']);
+      } else if (stampId === 'thunderbolt') {
+        triggerScreenOverlay('fx-flash-thunder', 1300);
+        triggerScreenShake();
+        launchMeteorShower(10, ['⚡', '💥']);
+      } else if (stampId === 'galaxy_burst') {
+        triggerScreenOverlay('fx-flash-rainbow', 1750);
+        triggerScreenShake();
+        launchMeteorShower(14, ['🌌', '☄️', '💫', '✨']);
+        launchConfetti(65);
       } else if (stampId === 'owner_crown') {
         triggerScreenOverlay('fx-flash-gold', 1500);
         launchConfetti(75, true);
@@ -1292,16 +1606,7 @@
       } else if (stampId === 'owner_meteor') {
         triggerScreenOverlay('fx-flash-space', 1600);
         triggerScreenShake();
-        for (let i = 0; i < 12; i++) {
-          const m = document.createElement('div');
-          m.className = 'flying-fx-item';
-          m.textContent = i % 2 === 0 ? '☄️' : '💫';
-          m.style.fontSize = (28 + Math.random() * 24) + 'px';
-          m.style.top = (-10 + Math.random() * 45) + 'vh';
-          m.style.animation = `meteorFly ${0.9 + Math.random() * 0.6}s ease-in ${i * 0.08}s forwards`;
-          document.body.appendChild(m);
-          setTimeout(() => m.remove(), 2200);
-        }
+        launchMeteorShower(12, ['☄️', '💫']);
       } else if (stampId === 'owner_dragon') {
         triggerScreenOverlay('fx-flash-rainbow', 1600);
         triggerScreenShake();
@@ -1333,6 +1638,9 @@
     let currentUser = null;
     let shopCatalog = { colors: {}, stamps: {} };
     let friendListState = { friends: [], friendRequests: [] };
+    let dailyState = null;
+    let lastFriendSearchQuery = '';
+    const sentFriendRequests = new Set();
 
     let currentMode = null;
     let isMatched = false;
@@ -1344,6 +1652,7 @@
     let isMuted = false;
     let audioCtx = null;
     let meterTimer = null;
+    let topicCooldownTimer = null;
 
     const messageReactions = new Map();
 
@@ -1351,6 +1660,7 @@
     const sessionScreen = document.getElementById('session-screen');
     const statusBar = document.getElementById('status-bar');
     const ownerVipBanner = document.getElementById('owner-vip-banner');
+    const partnerProfileBanner = document.getElementById('partner-profile-banner');
     const sharedTagsBanner = document.getElementById('shared-tags-banner');
     const textUi = document.getElementById('text-ui');
     const voiceUi = document.getElementById('voice-ui');
@@ -1362,8 +1672,12 @@
 
     const savedNick = localStorage.getItem('rt_nickname');
     const savedTags = localStorage.getItem('rt_tags');
+    const savedAge = localStorage.getItem('rt_age_group');
+    const savedGender = localStorage.getItem('rt_gender');
     if (savedNick) document.getElementById('nickname-input').value = savedNick;
     if (savedTags) document.getElementById('tags-input').value = savedTags;
+    if (savedAge) document.getElementById('age-select').value = savedAge;
+    if (savedGender) document.getElementById('gender-select').value = savedGender;
 
     if (savedOwnerKey) socket.emit('verify-owner', savedOwnerKey);
     const savedAuthToken = localStorage.getItem('rt_auth_token');
@@ -1375,6 +1689,7 @@
         document.getElementById('owner-badge').classList.remove('hidden');
         document.getElementById('open-reports-btn').classList.remove('hidden');
         document.getElementById('open-announce-btn').classList.remove('hidden');
+        document.getElementById('open-boost-btn').classList.remove('hidden');
         updateAccountUI();
         renderShop();
         renderStampTray();
@@ -1402,7 +1717,7 @@
     }
 
     function closeAllPanels() {
-      ['auth-panel', 'shop-panel', 'friends-panel', 'reports-panel', 'announce-panel'].forEach(id => {
+      ['auth-panel', 'daily-panel', 'ranking-panel', 'shop-panel', 'friends-panel', 'reports-panel', 'announce-panel', 'boost-panel'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
     }
@@ -1432,7 +1747,17 @@
     socket.on('auth-success', ({ token, user, friends, friendRequests, isNew }) => {
       localStorage.setItem('rt_auth_token', token);
       currentUser = user;
+      dailyState = user.daily || null;
       friendListState = { friends: friends || [], friendRequests: friendRequests || [] };
+      sentFriendRequests.clear();
+      if (user.ageGroup) {
+        document.getElementById('age-select').value = user.ageGroup;
+        localStorage.setItem('rt_age_group', user.ageGroup);
+      }
+      if (user.gender) {
+        document.getElementById('gender-select').value = user.gender;
+        localStorage.setItem('rt_gender', user.gender);
+      }
       closeAllPanels();
       updateAccountUI();
       if (isNew) {
@@ -1443,6 +1768,7 @@
 
     socket.on('user-updated', (user) => {
       currentUser = user;
+      if (user.daily) dailyState = user.daily;
       document.getElementById('shop-msg').textContent = '';
       SoundFX.buy();
       updateAccountUI();
@@ -1465,6 +1791,9 @@
       socket.emit('auth-logout', token);
       localStorage.removeItem('rt_auth_token');
       currentUser = null;
+      dailyState = null;
+      lastFriendSearchQuery = '';
+      sentFriendRequests.clear();
       closeAllPanels();
       updateAccountUI();
     }
@@ -1474,6 +1803,7 @@
       document.getElementById('guest-status').classList.toggle('hidden', loggedIn);
       document.getElementById('logged-in-status').classList.toggle('hidden', !loggedIn);
       document.getElementById('open-auth-btn').classList.toggle('hidden', loggedIn);
+      document.getElementById('open-daily-btn').classList.toggle('hidden', !loggedIn);
       document.getElementById('open-shop-btn').classList.toggle('hidden', !loggedIn && !isOwnerVerified);
       document.getElementById('open-friends-btn').classList.toggle('hidden', !loggedIn);
       document.getElementById('logout-btn').classList.toggle('hidden', !loggedIn);
@@ -1494,11 +1824,185 @@
           coinPill.classList.remove('unlimited');
           coinCountEl.textContent = currentUser.coins;
         }
+        renderDailyQuests();
         renderShop();
         renderStampTray();
         renderFriends();
       }
     }
+
+    // --- デイリークエスト（毎日0時リセット） ---
+    function openDailyPanel() {
+      socket.emit('get-daily');
+      togglePanel('daily-panel');
+    }
+
+    socket.on('daily-updated', ({ daily, talkCount }) => {
+      dailyState = daily;
+      if (currentUser) {
+        currentUser.daily = daily;
+        if (typeof talkCount === 'number') currentUser.talkCount = talkCount;
+      }
+      renderDailyQuests();
+    });
+
+    socket.on('daily-claimed', ({ title, reward, coins, daily }) => {
+      SoundFX.coin();
+      launchCoinRain(18);
+      dailyState = daily;
+      if (currentUser) {
+        currentUser.coins = coins;
+        currentUser.daily = daily;
+        updateAccountUI();
+        const pill = document.getElementById('coin-pill');
+        pill.classList.add('pop');
+        setTimeout(() => pill.classList.remove('pop'), 350);
+      }
+      renderDailyQuests();
+      showToast(`🎉 デイリークエスト「${title}」達成で +${reward}コイン を受け取りました！`, '<button class="btn-mini" onclick="hideToast()">OK</button>');
+    });
+
+    function renderDailyQuests() {
+      const dot = document.getElementById('daily-dot');
+      const area = document.getElementById('daily-quests-area');
+      if (!dailyState || !dailyState.quests) {
+        if (dot) dot.textContent = '';
+        return;
+      }
+
+      const claimableCount = dailyState.quests.filter(q => q.completed && !q.claimed).length;
+      if (dot) {
+        dot.textContent = claimableCount > 0 ? ` (${claimableCount})` : '';
+      }
+
+      if (!area) return;
+      area.innerHTML = '';
+      dailyState.quests.forEach(q => {
+        const row = document.createElement('div');
+        row.className = 'quest-row';
+
+        const left = document.createElement('div');
+        left.innerHTML = `<strong>${q.title}</strong> <span style="color:#b45309; font-weight:bold;">(+${q.reward}🪙)</span><div style="font-size:0.78rem; color:#64748b; margin-top:2px;">進捗: ${q.current} / ${q.target}</div>`;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-mini';
+        if (q.claimed) {
+          btn.textContent = '受取済 ✓';
+          btn.disabled = true;
+        } else if (q.completed) {
+          btn.textContent = `受け取る (+${q.reward}🪙)`;
+          btn.classList.add('gold');
+          btn.onclick = () => socket.emit('claim-daily-quest', q.id);
+        } else {
+          btn.textContent = '未達成';
+          btn.disabled = true;
+        }
+
+        row.appendChild(left);
+        row.appendChild(btn);
+        area.appendChild(row);
+      });
+    }
+
+    // --- 話した回数のランキング（TOP 15） ---
+    function openRankingPanel() {
+      socket.emit('get-ranking');
+      togglePanel('ranking-panel');
+    }
+
+    socket.on('ranking-data', ({ top15, myRank }) => {
+      const myBox = document.getElementById('my-ranking-box');
+      const listArea = document.getElementById('ranking-list-area');
+
+      if (myRank) {
+        myBox.classList.remove('hidden');
+        myBox.innerHTML = `<div class="rank-row me-highlight"><span>あなたの順位: <strong>${myRank.rank}位</strong>（<span class="name-color-${myRank.nameColor}">${myRank.username}</span>）</span><span><strong>${myRank.talkCount}回</strong></span></div>`;
+      } else {
+        myBox.classList.add('hidden');
+      }
+
+      if (!top15 || top15.length === 0) {
+        listArea.textContent = 'まだランキングデータがありません。ログインして会話するとカウントされます！';
+        return;
+      }
+
+      listArea.innerHTML = '';
+      top15.forEach(item => {
+        const row = document.createElement('div');
+        const isMe = currentUser && item.username.toLowerCase() === currentUser.username.toLowerCase();
+        row.className = `rank-row ${isMe ? 'me-highlight' : ''}`;
+
+        let medal = `${item.rank}位`;
+        if (item.rank === 1) medal = '🥇 1位';
+        else if (item.rank === 2) medal = '🥈 2位';
+        else if (item.rank === 3) medal = '🥉 3位';
+
+        const left = document.createElement('span');
+        left.innerHTML = `<strong>${medal}</strong>　`;
+        const nameSpan = document.createElement('span');
+        nameSpan.className = `name-color-${item.nameColor || 'default'}`;
+        nameSpan.textContent = item.username;
+        left.appendChild(nameSpan);
+
+        const right = document.createElement('span');
+        right.innerHTML = `<strong>${item.talkCount}回</strong>`;
+
+        row.appendChild(left);
+        row.appendChild(right);
+        listArea.appendChild(row);
+      });
+    });
+
+    // --- お題ボタン（全50種類・2人同時表示） ---
+    function drawTopic() {
+      if (!isMatched) return;
+      socket.emit('draw-topic');
+    }
+
+    function startTopicCooldown(ms) {
+      const btn = document.getElementById('draw-topic-btn');
+      if (!btn) return;
+      if (topicCooldownTimer) clearInterval(topicCooldownTimer);
+
+      let endAt = Date.now() + ms;
+      btn.disabled = true;
+
+      const updateLabel = () => {
+        const remain = endAt - Date.now();
+        if (remain <= 0) {
+          clearInterval(topicCooldownTimer);
+          topicCooldownTimer = null;
+          btn.disabled = !isMatched;
+          btn.textContent = '🎲 お題';
+        } else {
+          btn.textContent = `⏳ ${Math.ceil(remain / 1000)}秒...`;
+        }
+      };
+      updateLabel();
+      topicCooldownTimer = setInterval(updateLabel, 250);
+    }
+
+    socket.on('topic-cooldown', ({ remainingMs }) => {
+      startTopicCooldown(remainingMs || 3000);
+    });
+
+    socket.on('topic-drawn', ({ topic, number, total, drawnBy, cooldownMs }) => {
+      SoundFX.topic();
+      startTopicCooldown(cooldownMs || 4000);
+
+      const card = document.getElementById('topic-card');
+      const meta = document.getElementById('topic-card-meta');
+      const textEl = document.getElementById('topic-card-text');
+      if (card && meta && textEl) {
+        meta.textContent = `🎲 お題 #${number} / ${total}（${drawnBy} さんが引きました）`;
+        textEl.textContent = topic;
+        card.classList.remove('hidden');
+        card.style.animation = 'none';
+        void card.offsetWidth;
+        card.style.animation = 'topicPop 0.35s ease-out';
+      }
+    });
 
     // --- コインギフト機能 ---
     function toggleGiftPanel() {
@@ -1607,7 +2111,7 @@
           btn.classList.add('accent');
           btn.onclick = () => socket.emit('shop-action', { type: 'color', itemId: id, ownerKey: savedOwnerKey });
         } else {
-          btn.textContent = `${info.price}🪙`;
+          btn.textContent = `${info.price.toLocaleString()}🪙`;
           btn.onclick = () => socket.emit('shop-action', { type: 'color', itemId: id, ownerKey: savedOwnerKey });
         }
 
@@ -1622,7 +2126,11 @@
 
         const owned = isOwnerVerified || (currentUser && currentUser.unlockedStamps.includes(id));
         const card = document.createElement('div');
-        card.className = `shop-stamp-card ${info.ownerOnly ? 'owner-card' : (info.premium ? 'premium' : '')}`;
+        let cardCls = 'shop-stamp-card';
+        if (info.ownerOnly) cardCls += ' owner-card';
+        else if (info.vip) cardCls += ' vip-card';
+        else if (info.premium) cardCls += ' premium';
+        card.className = cardCls;
 
         const topRow = document.createElement('div');
         topRow.style.display = 'flex';
@@ -1632,8 +2140,8 @@
 
         const descEl = document.createElement('div');
         descEl.style.fontSize = '0.72rem';
-        descEl.style.color = info.ownerOnly ? '#6b21a8' : '#64748b';
-        descEl.style.fontWeight = info.ownerOnly ? 'bold' : 'normal';
+        descEl.style.color = info.ownerOnly ? '#6b21a8' : (info.vip ? '#92400e' : '#64748b');
+        descEl.style.fontWeight = (info.ownerOnly || info.vip) ? 'bold' : 'normal';
         descEl.textContent = info.desc || '';
 
         const btnRow = document.createElement('div');
@@ -1658,8 +2166,8 @@
           buyBtn.textContent = '解放済';
           buyBtn.disabled = true;
         } else {
-          buyBtn.classList.add('accent');
-          buyBtn.textContent = `${info.price}🪙`;
+          buyBtn.classList.add(info.vip ? 'gold' : 'accent');
+          buyBtn.textContent = `${info.price.toLocaleString()}🪙`;
           buyBtn.onclick = () => socket.emit('shop-action', { type: 'stamp', itemId: id, ownerKey: savedOwnerKey });
         }
 
@@ -1684,7 +2192,11 @@
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `stamp-send-btn ${info.ownerOnly ? 'owner-special' : (info.premium ? 'premium' : '')}`;
+        let btnCls = 'stamp-send-btn';
+        if (info.ownerOnly) btnCls += ' owner-special';
+        else if (info.vip) btnCls += ' vip-stamp';
+        else if (info.premium) btnCls += ' premium';
+        btn.className = btnCls;
         btn.innerHTML = `${info.emoji}<span>${info.label}</span>`;
         btn.onclick = () => {
           if (!isMatched) return;
@@ -1700,15 +2212,116 @@
       document.getElementById('stamp-tray').classList.toggle('hidden');
     }
 
-    // --- フレンド＆招待 ---
+    // --- フレンド検索＆一覧・招待 ---
     function openFriendsPanel() {
       socket.emit('refresh-friends');
       togglePanel('friends-panel');
+      const searchInput = document.getElementById('friend-search-input');
+      if (searchInput && !document.getElementById('friends-panel').classList.contains('hidden')) {
+        searchInput.focus();
+      }
     }
+
+    function searchFriends(overrideQuery = null) {
+      if (!currentUser) return;
+      const input = document.getElementById('friend-search-input');
+      const query = overrideQuery !== null
+        ? String(overrideQuery).trim()
+        : (input ? input.value.trim() : '');
+      lastFriendSearchQuery = query;
+
+      const resultsArea = document.getElementById('friend-search-results');
+      if (!query) {
+        if (resultsArea) resultsArea.innerHTML = '';
+        return;
+      }
+      if (resultsArea) {
+        resultsArea.innerHTML = '<div style="font-size:0.8rem; color:#64748b; margin-bottom:6px;">検索中...</div>';
+      }
+      socket.emit('friend-search', query);
+    }
+
+    document.getElementById('friend-search-input')?.addEventListener('keydown', (e) => {
+      if (!e.isComposing && e.key === 'Enter') {
+        e.preventDefault();
+        searchFriends();
+      }
+    });
+
+    function sendFriendRequestFromSearch(targetUsername, btnEl) {
+      if (!targetUsername || !currentUser) return;
+      socket.emit('friend-request', targetUsername);
+      sentFriendRequests.add(targetUsername.toLowerCase());
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = '申請済み';
+      }
+    }
+
+    socket.on('friend-search-results', ({ query, results, error }) => {
+      const resultsArea = document.getElementById('friend-search-results');
+      if (!resultsArea) return;
+      if (!query) {
+        resultsArea.innerHTML = '';
+        return;
+      }
+      if (error) {
+        resultsArea.innerHTML = `<div style="color:#dc3545; font-size:0.82rem; margin-bottom:8px;">${error}</div>`;
+        return;
+      }
+      if (!Array.isArray(results) || results.length === 0) {
+        resultsArea.innerHTML = `<div style="font-size:0.82rem; color:#64748b; margin-bottom:8px;">「${query}」に一致するユーザーは見つかりませんでした。</div>`;
+        return;
+      }
+
+      resultsArea.innerHTML = '<div style="font-size:0.78rem; font-weight:bold; color:#475569; margin-bottom:4px;">🔎 検索結果</div>';
+      results.forEach(u => {
+        const row = document.createElement('div');
+        row.className = 'friend-row';
+
+        const left = document.createElement('span');
+        const dot = u.online ? '🟢' : '⚪';
+        const nameSpan = document.createElement('span');
+        nameSpan.className = `name-color-${u.nameColor || 'default'}`;
+        nameSpan.textContent = u.username;
+        left.appendChild(document.createTextNode(`${dot} `));
+        left.appendChild(nameSpan);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-mini';
+
+        const keyLower = String(u.username || '').toLowerCase();
+        if (u.isSelf) {
+          btn.textContent = '自分';
+          btn.disabled = true;
+        } else if (u.isFriend) {
+          btn.textContent = 'フレンド済';
+          btn.disabled = true;
+        } else if (u.hasIncomingRequest) {
+          btn.textContent = '申請あり';
+          btn.disabled = true;
+        } else if (sentFriendRequests.has(keyLower)) {
+          btn.textContent = '申請済み';
+          btn.disabled = true;
+        } else {
+          btn.classList.add('accent');
+          btn.textContent = 'フレンド申請';
+          btn.onclick = () => sendFriendRequestFromSearch(u.username, btn);
+        }
+
+        row.appendChild(left);
+        row.appendChild(btn);
+        resultsArea.appendChild(row);
+      });
+    });
 
     socket.on('friends-updated', (data) => {
       friendListState = data;
       renderFriends();
+      if (lastFriendSearchQuery && !document.getElementById('friends-panel').classList.contains('hidden')) {
+        searchFriends(lastFriendSearchQuery);
+      }
     });
 
     function renderFriends() {
@@ -1733,7 +2346,7 @@
 
       const listArea = document.getElementById('friends-list-area');
       if (friendListState.friends.length === 0) {
-        listArea.textContent = 'フレンドはまだいません。会員同士でマッチングすると「フレンド申請」できます！';
+        listArea.textContent = 'フレンドはまだいません。検索または会話画面の「フレンド申請」から登録できます！';
         return;
       }
 
@@ -1841,6 +2454,23 @@
     function resetSpecialEffects() {
       document.body.classList.remove('owner-special-bg');
       ownerVipBanner.classList.add('hidden');
+      partnerProfileBanner.classList.add('hidden');
+    }
+
+    function resetTopicUI() {
+      if (topicCooldownTimer) {
+        clearInterval(topicCooldownTimer);
+        topicCooldownTimer = null;
+      }
+      const topicBar = document.getElementById('topic-bar');
+      const topicCard = document.getElementById('topic-card');
+      const drawBtn = document.getElementById('draw-topic-btn');
+      if (topicBar) topicBar.classList.add('hidden');
+      if (topicCard) topicCard.classList.add('hidden');
+      if (drawBtn) {
+        drawBtn.disabled = false;
+        drawBtn.textContent = '🎲 お題';
+      }
     }
 
     function cleanupPeer() {
@@ -1856,6 +2486,7 @@
       SoundFX.init();
       cleanupPeer();
       resetSpecialEffects();
+      resetTopicUI();
       closeAllPanels();
       isMatched = false;
       currentPartnerAccount = null;
@@ -1882,8 +2513,12 @@
 
       const nickname = document.getElementById('nickname-input').value.trim();
       const rawTags = document.getElementById('tags-input').value;
+      const ageGroup = document.getElementById('age-select').value;
+      const gender = document.getElementById('gender-select').value;
       localStorage.setItem('rt_nickname', nickname);
       localStorage.setItem('rt_tags', rawTags);
+      localStorage.setItem('rt_age_group', ageGroup);
+      localStorage.setItem('rt_gender', gender);
       const tags = parseTags(rawTags);
 
       currentMode = mode;
@@ -1900,6 +2535,8 @@
         mode,
         nickname,
         tags,
+        ageGroup,
+        gender,
         ownerKey: savedOwnerKey
       });
     }
@@ -1907,6 +2544,7 @@
     function stopAll() {
       cleanupPeer();
       resetSpecialEffects();
+      resetTopicUI();
       isMatched = false;
       if (localStream) {
         localStream.getTracks().forEach(track => track.stop());
@@ -1928,8 +2566,9 @@
       }
     });
 
-    socket.on('matched', async ({ mode, initiator, iceServers, partnerNickname, partnerIsOwner, partnerColor, partnerAccount, partnerCanReceiveGift, sharedTags }) => {
+    socket.on('matched', async ({ mode, initiator, iceServers, partnerNickname, partnerIsOwner, partnerColor, partnerAccount, partnerCanReceiveGift, partnerProfile, sharedTags }) => {
       isMatched = true;
+      currentMode = mode;
       currentPartnerAccount = partnerAccount;
       currentPartnerCanReceiveGift = Boolean(partnerCanReceiveGift);
       reportBtn.disabled = false;
@@ -1943,6 +2582,10 @@
       sessionScreen.classList.remove('hidden');
       textUi.classList.toggle('hidden', mode !== 'text');
       voiceUi.classList.toggle('hidden', mode !== 'voice');
+
+      // お題バー表示
+      document.getElementById('topic-bar').classList.remove('hidden');
+      document.getElementById('draw-topic-btn').disabled = false;
 
       if ((currentUser || isOwnerVerified) && currentPartnerCanReceiveGift) {
         openGiftBtn.classList.remove('hidden');
@@ -1971,6 +2614,13 @@
       statusBar.appendChild(nameSpan);
       statusBar.appendChild(document.createTextNode('さんと繋がりました！'));
 
+      if (Array.isArray(partnerProfile) && partnerProfile.length > 0) {
+        partnerProfileBanner.textContent = `👤 相手プロフィール: ${partnerProfile.join(' / ')}`;
+        partnerProfileBanner.classList.remove('hidden');
+      } else {
+        partnerProfileBanner.classList.add('hidden');
+      }
+
       if (sharedTags && sharedTags.length > 0) {
         sharedTagsBanner.textContent = `★ 共通の趣味タグ: ${sharedTags.join(' / ')}`;
         sharedTagsBanner.classList.remove('hidden');
@@ -1995,6 +2645,8 @@
       resetSpecialEffects();
       openGiftBtn.classList.add('hidden');
       document.getElementById('gift-panel').classList.add('hidden');
+      const drawBtn = document.getElementById('draw-topic-btn');
+      if (drawBtn) drawBtn.disabled = true;
       statusBar.textContent = '相手が退出しました。「次の相手へ」を押してください';
       document.getElementById('voice-state-text').textContent = '通話終了';
       appendSystemMessage('相手がチャットを退出しました。');
@@ -2042,6 +2694,66 @@
       closeAllPanels();
     }
 
+    let currentOwnerBoost = 0;
+
+    function syncBoostInputs(val) {
+      let num = parseInt(val, 10);
+      if (isNaN(num)) num = 1;
+      if (num < 1) num = 1;
+      if (num > 100) num = 100;
+      const rangeEl = document.getElementById('owner-boost-range');
+      const numEl = document.getElementById('owner-boost-number');
+      if (rangeEl) rangeEl.value = num;
+      if (numEl) numEl.value = num;
+    }
+
+    function updateBoostStatusDisplay(boostCount) {
+      currentOwnerBoost = Number(boostCount) || 0;
+      const statusEl = document.getElementById('owner-boost-status');
+      if (statusEl) {
+        statusEl.textContent = currentOwnerBoost > 0
+          ? `現在の加算人数: +${currentOwnerBoost}人（表示中の人数に上乗せ中）`
+          : '現在の加算人数: +0人（通常表示）';
+      }
+      if (currentOwnerBoost >= 1 && currentOwnerBoost <= 100) {
+        syncBoostInputs(currentOwnerBoost);
+      }
+    }
+
+    function openBoostPanel() {
+      if (!isOwnerVerified) return;
+      togglePanel('boost-panel');
+      if (!document.getElementById('boost-panel').classList.contains('hidden')) {
+        socket.emit('owner-get-online-boost', savedOwnerKey);
+      }
+    }
+
+    function applyOwnerOnlineBoost() {
+      if (!isOwnerVerified) return;
+      const numEl = document.getElementById('owner-boost-number');
+      let count = parseInt(numEl ? numEl.value : '1', 10);
+      if (isNaN(count) || count < 1 || count > 100) {
+        alert('1〜100の人数を指定してください。');
+        return;
+      }
+      socket.emit('owner-set-online-boost', {
+        boost: count,
+        ownerKey: savedOwnerKey
+      });
+    }
+
+    function resetOwnerOnlineBoost() {
+      if (!isOwnerVerified) return;
+      socket.emit('owner-set-online-boost', {
+        boost: 0,
+        ownerKey: savedOwnerKey
+      });
+    }
+
+    socket.on('owner-online-boost-updated', ({ boost }) => {
+      updateBoostStatusDisplay(boost);
+    });
+
     document.addEventListener('keydown', (e) => {
       const inp = document.getElementById('owner-announce-input');
       if (inp && document.activeElement === inp && e.key === 'Enter' && !e.isComposing) {
@@ -2065,7 +2777,6 @@
         }, 10000);
       }
 
-      // チャット中（セッション画面表示かつテキストチャットモード）ならチャット欄にも指定メッセージを表示
       if (
         sessionScreen &&
         !sessionScreen.classList.contains('hidden') &&
@@ -2085,6 +2796,7 @@
       isMatched = false;
       cleanupPeer();
       resetSpecialEffects();
+      resetTopicUI();
       reportBtn.disabled = true;
       openGiftBtn.classList.add('hidden');
       statusBar.textContent = '通報を受け付け、接続を切断しました。';
@@ -2106,7 +2818,7 @@
       msgInput.value = '';
     }
 
-    socket.on('chat-message-sent', ({ msgId, text, stampId, stampEmoji, isPremiumStamp, isOwnerStamp, isOwner, nameColor }) => {
+    socket.on('chat-message-sent', ({ msgId, text, stampId, stampEmoji, isPremiumStamp, isVipStamp, isOwnerStamp, isOwner, nameColor }) => {
       if (stampId) {
         playStampEffects(stampId);
       } else {
@@ -2118,6 +2830,7 @@
         stampId,
         stampEmoji,
         isPremiumStamp,
+        isVipStamp,
         isOwnerStamp,
         isMe: true,
         senderName: isOwner ? 'あなた (OWNER)' : 'あなた',
@@ -2126,7 +2839,7 @@
       });
     });
 
-    socket.on('chat-message', ({ msgId, text, stampId, stampEmoji, isPremiumStamp, isOwnerStamp, nickname, isOwner, nameColor }) => {
+    socket.on('chat-message', ({ msgId, text, stampId, stampEmoji, isPremiumStamp, isVipStamp, isOwnerStamp, nickname, isOwner, nameColor }) => {
       if (stampId) {
         playStampEffects(stampId);
       } else {
@@ -2138,6 +2851,7 @@
         stampId,
         stampEmoji,
         isPremiumStamp,
+        isVipStamp,
         isOwnerStamp,
         isMe: false,
         senderName: nickname || '相手',
@@ -2155,11 +2869,15 @@
     }
 
     function getStampAnimClass(stampId) {
-      const valid = ['heart', 'party', 'fire', 'plead', 'clap', 'sparkle', 'owner_crown', 'owner_meteor', 'owner_dragon', 'owner_bigbang'];
+      const valid = [
+        'heart', 'party', 'fire', 'plead', 'clap', 'sparkle',
+        'supernova', 'thunderbolt', 'galaxy_burst',
+        'owner_crown', 'owner_meteor', 'owner_dragon', 'owner_bigbang'
+      ];
       return valid.includes(stampId) ? `anim-${stampId}` : 'anim-basic';
     }
 
-    function appendChatMessage({ msgId, text, stampId, stampEmoji, isPremiumStamp, isOwnerStamp, isMe, senderName, isOwner, nameColor }) {
+    function appendChatMessage({ msgId, text, stampId, stampEmoji, isPremiumStamp, isVipStamp, isOwnerStamp, isMe, senderName, isOwner, nameColor }) {
       messageReactions.set(msgId, {});
 
       const wrapper = document.createElement('div');
@@ -2178,6 +2896,7 @@
       if (stampEmoji) {
         let cls = 'msg msg-stamp';
         if (isOwnerStamp) cls += ' owner-ultra-stamp';
+        else if (isVipStamp) cls += ' vip-ultra-stamp';
         else if (isPremiumStamp) cls += ' premium-stamp';
         bubble.className = cls;
 
@@ -2186,10 +2905,10 @@
         emojiSpan.textContent = stampEmoji;
         bubble.appendChild(emojiSpan);
 
-        if (isPremiumStamp || isOwnerStamp) {
+        if (isPremiumStamp || isVipStamp || isOwnerStamp) {
           const cap = document.createElement('span');
           cap.className = 'stamp-caption';
-          cap.textContent = isOwnerStamp ? `👑 ${text}` : text;
+          cap.textContent = isOwnerStamp ? `👑 ${text}` : (isVipStamp ? `✨ ${text}` : text);
           bubble.appendChild(cap);
         }
 
