@@ -1032,7 +1032,10 @@
     <!-- アンケート付きお知らせの回答UI -->
     <div id="global-poll-box" class="hidden" style="background:rgba(255,255,255,0.96); color:#0f172a; border-radius:10px; padding:10px 12px; border:1px solid #cbd5e1; box-shadow:0 4px 12px rgba(0,0,0,0.12);">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
-        <span style="font-size:0.82rem; font-weight:800; color:#4f46e5;">📊 管理者からのアンケート</span>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span style="font-size:0.82rem; font-weight:800; color:#4f46e5;">📊 管理者からのアンケート</span>
+          <span id="global-poll-timer" style="font-size:0.75rem; font-weight:800; background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px;"></span>
+        </div>
         <span id="global-poll-live-stats" style="font-size:0.78rem; font-weight:700; color:#475569;"></span>
       </div>
 
@@ -1265,7 +1268,7 @@
 
         <div id="owner-poll-options-box" class="hidden" style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1;">
           <div style="font-size:0.79rem; font-weight:700; color:#334155; margin-bottom:5px;">回答形式を選択：</div>
-          <div style="display:flex; flex-direction:column; gap:5px; font-size:0.82rem; color:#1e293b;">
+          <div style="display:flex; flex-direction:column; gap:5px; font-size:0.82rem; color:#1e293b; margin-bottom:10px;">
             <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
               <input type="radio" name="owner-poll-mode" value="yesno_free" checked />
               <span>⭕ はい / ❌ いいえ ＋ 自由コメント欄も付ける（おすすめ）</span>
@@ -1279,6 +1282,21 @@
               <span>✍️ 自由記述（フリーテキスト）のみで回答してもらう</span>
             </label>
           </div>
+
+          <div style="font-size:0.79rem; font-weight:700; color:#334155; margin-bottom:5px;">⏱️ 受付時間（何分間受け付けるか）：</div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <input id="owner-poll-duration-input" class="text-input" type="number" min="0" max="120" value="3" style="width:78px; text-align:center; padding:6px 8px; font-size:0.86rem;" />
+            <span style="font-size:0.82rem; font-weight:700; color:#1e293b;">分間</span>
+            <button type="button" class="btn-mini" onclick="setOwnerPollDuration(1)">1分</button>
+            <button type="button" class="btn-mini" onclick="setOwnerPollDuration(3)">3分</button>
+            <button type="button" class="btn-mini" onclick="setOwnerPollDuration(5)">5分</button>
+            <button type="button" class="btn-mini" onclick="setOwnerPollDuration(10)">10分</button>
+            <button type="button" class="btn-mini" onclick="setOwnerPollDuration(30)">30分</button>
+            <button type="button" class="btn-mini" onclick="setOwnerPollDuration(0)">手動終了まで</button>
+          </div>
+          <div style="font-size:0.74rem; color:#64748b; margin-top:4px;">
+            ※ 1〜120分で指定（0にすると「受付終了」を押すまで無期限で受け付けます）
+          </div>
         </div>
       </div>
 
@@ -1288,8 +1306,11 @@
 
       <!-- 実施中のアンケートリアルタイム集計表示 -->
       <div id="owner-poll-results-box" class="hidden" style="background:#eef2ff; border:1px solid #c7d2fe; border-radius:8px; padding:10px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-          <span style="font-size:0.83rem; font-weight:800; color:#3730a3;">📈 現在のアンケート集計結果</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span style="font-size:0.83rem; font-weight:800; color:#3730a3;">📈 現在のアンケート集計結果</span>
+            <span id="owner-poll-timer-display" style="font-size:0.75rem; font-weight:800; background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px;"></span>
+          </div>
           <button type="button" class="btn-mini" style="background:#fee2e2; color:#991b1b;" onclick="closeOwnerPoll()">受付終了</button>
         </div>
         <div id="owner-poll-question-display" style="font-size:0.82rem; font-weight:700; color:#1e293b; margin-bottom:6px;"></div>
@@ -2950,6 +2971,48 @@
     let activePollState = null;
     let selectedPollChoice = null;
     let pollAnsweredId = null;
+    let pollCountdownInterval = null;
+    let ownerPollExpiresAt = null;
+
+    function formatRemainingPollTime(expiresAt) {
+      if (!expiresAt) return '手動終了まで受付中';
+      const diffSec = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+      if (diffSec <= 0) return '受付終了';
+      const m = Math.floor(diffSec / 60);
+      const s = diffSec % 60;
+      return `残り ${m}分${String(s).padStart(2, '0')}秒`;
+    }
+
+    function refreshPollCountdowns() {
+      const userTimerEl = document.getElementById('global-poll-timer');
+      if (userTimerEl && activePollState) {
+        userTimerEl.textContent = formatRemainingPollTime(activePollState.expiresAt);
+      }
+      const ownerTimerEl = document.getElementById('owner-poll-timer-display');
+      if (ownerTimerEl && !document.getElementById('owner-poll-results-box').classList.contains('hidden')) {
+        ownerTimerEl.textContent = formatRemainingPollTime(ownerPollExpiresAt);
+      }
+    }
+
+    function ensurePollCountdownRunning() {
+      if (pollCountdownInterval) return;
+      pollCountdownInterval = setInterval(() => {
+        const hasUserPoll = Boolean(activePollState);
+        const resultsBox = document.getElementById('owner-poll-results-box');
+        const hasOwnerPoll = Boolean(resultsBox && !resultsBox.classList.contains('hidden'));
+        if (!hasUserPoll && !hasOwnerPoll) {
+          clearInterval(pollCountdownInterval);
+          pollCountdownInterval = null;
+          return;
+        }
+        refreshPollCountdowns();
+      }, 1000);
+    }
+
+    function setOwnerPollDuration(mins) {
+      const durInp = document.getElementById('owner-poll-duration-input');
+      if (durInp) durInp.value = mins;
+    }
 
     function toggleOwnerPollOptions() {
       const cb = document.getElementById('owner-poll-enable-cb');
@@ -2982,12 +3045,17 @@
       if (isPollEnabled) {
         const selectedRadio = document.querySelector('input[name="owner-poll-mode"]:checked');
         const modeVal = selectedRadio ? selectedRadio.value : 'yesno_free';
+        const durInp = document.getElementById('owner-poll-duration-input');
+        let durationMinutes = durInp ? parseInt(durInp.value, 10) : 3;
+        if (isNaN(durationMinutes) || durationMinutes < 0) durationMinutes = 3;
+        if (durationMinutes > 120) durationMinutes = 120;
+
         if (modeVal === 'free_only') {
-          pollPayload = { enabled: true, mode: 'free', allowFreeComment: true };
+          pollPayload = { enabled: true, mode: 'free', allowFreeComment: true, durationMinutes };
         } else if (modeVal === 'yesno_only') {
-          pollPayload = { enabled: true, mode: 'yesno', allowFreeComment: false };
+          pollPayload = { enabled: true, mode: 'yesno', allowFreeComment: false, durationMinutes };
         } else {
-          pollPayload = { enabled: true, mode: 'yesno', allowFreeComment: true };
+          pollPayload = { enabled: true, mode: 'yesno', allowFreeComment: true, durationMinutes };
         }
       }
 
@@ -3058,6 +3126,8 @@
       }
 
       updateGlobalPollStatsText(poll);
+      refreshPollCountdowns();
+      ensurePollCountdownRunning();
     }
 
     function updateGlobalPollStatsText(summary) {
@@ -3149,16 +3219,21 @@
 
     socket.on('global-poll-closed', () => {
       renderGlobalPollBanner(null);
+      hideOwnerAnnounceBanner();
     });
 
     socket.on('owner-poll-results', (data) => {
       const box = document.getElementById('owner-poll-results-box');
       if (!box) return;
       if (!data) {
+        ownerPollExpiresAt = null;
         box.classList.add('hidden');
         return;
       }
+      ownerPollExpiresAt = data.expiresAt || null;
       box.classList.remove('hidden');
+      refreshPollCountdowns();
+      ensurePollCountdownRunning();
       const qEl = document.getElementById('owner-poll-question-display');
       const cEl = document.getElementById('owner-poll-counts-display');
       const listEl = document.getElementById('owner-poll-responses-list');
@@ -3538,11 +3613,20 @@
         textEl.textContent = msg;
         renderGlobalPollBanner(poll);
         banner.classList.remove('hidden');
-        if (ownerAnnounceTimer) clearTimeout(ownerAnnounceTimer);
-        const autoHideMs = poll ? 60000 : 10000;
-        ownerAnnounceTimer = setTimeout(() => {
-          banner.classList.add('hidden');
-        }, autoHideMs);
+        if (ownerAnnounceTimer) {
+          clearTimeout(ownerAnnounceTimer);
+          ownerAnnounceTimer = null;
+        }
+        if (!poll) {
+          ownerAnnounceTimer = setTimeout(() => {
+            banner.classList.add('hidden');
+          }, 10000);
+        } else if (poll.expiresAt) {
+          const remainMs = Math.max(1000, poll.expiresAt - Date.now());
+          ownerAnnounceTimer = setTimeout(() => {
+            banner.classList.add('hidden');
+          }, remainMs);
+        }
       }
 
       if (
