@@ -1,2677 +1,1551 @@
-require('dotenv').config();
+'use strict';
+
 const express = require('express');
+const compression = require('compression');
 const http = require('http');
-const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { Server } = require('socket.io');
 
+let Pool = null;
+try {
+  ({ Pool } = require('pg'));
+} catch (_) {}
+
+const PORT = Number(process.env.PORT || 3000);
+const OWNER_KEY = String(process.env.OWNER_KEY || 'owner2026').trim();
+const DATABASE_URL = String(process.env.DATABASE_URL || '').trim();
+
 const app = express();
+app.disable('x-powered-by');
+app.use(compression({ threshold: 512 }));
+
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, {
+  cors: { origin: '*' },
+  perMessageDeflate: { threshold: 512 },
+  pingInterval: 25000,
+  pingTimeout: 20000
+});
 
-app.set('trust proxy', 1);
-app.use(express.static('public'));
-
-// --- ショップ＆コイン設定 ---
-const INITIAL_COINS = 50;
-const CHAT_REWARD_COINS = 20;
-const VOICE_REWARD_COINS = 20;
-const CHAT_REWARD_TURNS = 2;      // お互いに2往復以上でコイン付与
-const VOICE_REWARD_SECONDS = 20;  // 20秒以上の通話でコイン付与
-
-const NAME_COLORS = {
-  default:        { label: '標準ブラック',          price: 0 },
-  red:            { label: 'ルビーレッド',          price: 30 },
-  blue:           { label: 'オーシャンブルー',      price: 30 },
-  green:          { label: 'エメラルド',            price: 30 },
-  gold:           { label: 'シャイニーゴールド',    price: 80 },
-  neon:           { label: 'ネオンパープル',        price: 100 },
-  aurora:         { label: 'オーロラ輝き',          price: 500 },
-  galaxy:         { label: 'ギャラクシー光彩',      price: 2000 },
-  legend_rainbow: { label: '🌈 伝説レインボー文字', price: 10000 }
+// ==========================================
+// 1. 負荷監視トラッカー（管理者API /api/admin/load 用）
+// ==========================================
+const loadMetrics = {
+  startedAt: Date.now(),
+  httpRequests: 0,
+  wsEventsIn: 0,
+  wsEventsOut: 0,
+  bytesOut: 0,
+  peakSockets: 0,
+  recentLatencyMs: []
 };
 
-const STAMPS = {
-  hello:   { emoji: '👋', label: 'よろしく！',   price: 0,  premium: false, vip: false, ownerOnly: false, desc: 'ポロン音＋挨拶アニメ' },
-  lol:     { emoji: '😂', label: '爆笑',         price: 0,  premium: false, vip: false, ownerOnly: false, desc: 'コミカル音＋笑いアニメ' },
-  heart:   { emoji: '❤️', label: '最高！',       price: 40, premium: true,  vip: false, ownerOnly: false, desc: '鼓動サウンド＋ドキドキ拡大' },
-  party:   { emoji: '🎉', label: 'おめでとう！', price: 40, premium: true,  vip: false, ownerOnly: false, desc: 'ファンファーレ＋画面に紙吹雪！' },
-  fire:    { emoji: '🔥', label: '神！',         price: 40, premium: true,  vip: false, ownerOnly: false, desc: '炎サウンド＋メラメラ燃焼' },
-  plead:   { emoji: '🥺', label: 'ぴえん',       price: 40, premium: true,  vip: false, ownerOnly: false, desc: '切ない音＋うるうる震え' },
-  clap:    { emoji: '👏', label: '拍手喝采',     price: 40, premium: true,  vip: false, ownerOnly: false, desc: 'パチパチ拍手＋バウンス' },
-  sparkle: { emoji: '✨', label: 'キラキラ',     price: 40, premium: true,  vip: false, ownerOnly: false, desc: 'ハープ音＋回転フラッシュ' },
+app.use((req, res, next) => {
+  const t0 = process.hrtime.bigint();
+  loadMetrics.httpRequests++;
+  res.on('finish', () => {
+    const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+    loadMetrics.recentLatencyMs.push(ms);
+    if (loadMetrics.recentLatencyMs.length > 200) loadMetrics.recentLatencyMs.shift();
+  });
+  next();
+});
 
-  // 超派手VIPスタンプ（コイン購入可能）
-  supernova: {
-    emoji: '🌟',
-    label: 'スーパーノヴァ',
-    price: 300,
-    premium: true,
-    vip: true,
-    ownerOnly: false,
-    desc: '【VIP演出】超新星フラッシュ＋画面シェイク＆流星シャワー！'
-  },
-  thunderbolt: {
-    emoji: '⚡',
-    label: 'サンダーボルト',
-    price: 800,
-    premium: true,
-    vip: true,
-    ownerOnly: false,
-    desc: '【VIP演出】轟雷サウンド＋全画面電撃フラッシュ＆画面シェイク！'
-  },
-  galaxy_burst: {
-    emoji: '🌌',
-    label: 'ギャラクシー爆発',
-    price: 2500,
-    premium: true,
-    vip: true,
-    ownerOnly: false,
-    desc: '【VIP演出】宇宙ビッグバン音＋虹色フラッシュ＆画面シェイク＆流星群！'
-  },
+// 静的ファイル配信（index.html は圧縮＋キャッシュ最適化、UIは一切未変更）
+app.use(express.static(path.join(__dirname, 'public'), {
+  etag: true,
+  lastModified: true,
+  maxAge: '1h',
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('index.html')) {
+      res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
+    }
+  }
+}));
 
-  // 管理者（オーナー）のみが使える超派手絵文字スタンプ
-  owner_crown: {
-    emoji: '👑',
-    label: '黄金の王冠降臨',
-    price: 0,
-    premium: true,
-    vip: false,
-    ownerOnly: true,
-    desc: '【管理者限定】壮大ファンファーレ＋黄金後光＆大量金吹雪！'
+// ==========================================
+// 2. カタログ＆お題データ（元の index.html の全IDに完全対応）
+// ==========================================
+const SHOP_CATALOG = {
+  colors: {
+    default: { label: 'デフォルト', price: 0 },
+    red:     { label: 'ルビーレッド', price: 80 },
+    blue:    { label: 'オーシャンブルー', price: 80 },
+    green:   { label: 'エメラルド', price: 80 },
+    gold:    { label: 'ロイヤルゴールド', price: 250 },
+    neon:    { label: 'ネオンパープル', price: 400 },
+    aurora:  { label: 'オーロラグラデ', price: 1200 },
+    galaxy:  { label: 'ギャラクシー', price: 3000 },
+    legend_rainbow: { label: '伝説レインボー', price: 10000 }
   },
-  owner_meteor: {
-    emoji: '☄️',
-    label: '銀河流星群',
-    price: 0,
-    premium: true,
-    vip: false,
-    ownerOnly: true,
-    desc: '【管理者限定】画面シェイク＋流星群降り注ぎエフェクト！'
-  },
-  owner_dragon: {
-    emoji: '🐉',
-    label: '龍神レインボー波動',
-    price: 0,
-    premium: true,
-    vip: false,
-    ownerOnly: true,
-    desc: '【管理者限定】雷鳴咆哮サウンド＋虹色オーラ波動！'
-  },
-  owner_bigbang: {
-    emoji: '🌈',
-    label: 'レインボービッグバン',
-    price: 0,
-    premium: true,
-    vip: false,
-    ownerOnly: true,
-    desc: '【管理者限定】宇宙フィナーレ音＋全画面虹色フラッシュ＆紙吹雪100枚！'
+  stamps: {
+    hello:        { emoji: '👋', label: 'よろしく！', price: 0, desc: '基本スタンプ' },
+    lol:          { emoji: '😂', label: '爆笑', price: 0, desc: '基本スタンプ' },
+    heart:        { emoji: '❤️', label: 'ハート', price: 60, desc: '鼓動アニメ＆効果音' },
+    party:        { emoji: '🎉', label: 'お祝い', price: 100, desc: '紙吹雪エフェクト付き', premium: true },
+    fire:         { emoji: '🔥', label: '燃える！', price: 120, desc: '炎アニメ＆サウンド', premium: true },
+    plead:        { emoji: '🥺', label: 'ぴえん', price: 90, desc: '震えるアニメ＆効果音' },
+    clap:         { emoji: '👏', label: '拍手', price: 80, desc: '拍手SE付き' },
+    sparkle:      { emoji: '✨', label: 'キラキラ', price: 150, desc: '回転フラッシュSE付き', premium: true },
+    supernova:    { emoji: '🌟', label: '超新星', price: 600, desc: '画面フラッシュ＆流星群', vip: true },
+    thunderbolt:  { emoji: '⚡', label: '雷撃', price: 800, desc: '稲妻フラッシュ＆衝撃音', vip: true },
+    galaxy_burst: { emoji: '🌌', label: '銀河爆発', price: 1500, desc: 'レインボー閃光＆紙吹雪', vip: true },
+    owner_crown:  { emoji: '👑', label: '王冠降臨', price: 0, desc: 'ゴールド閃光＆コイン雨', ownerOnly: true },
+    owner_meteor: { emoji: '☄️', label: '流星群', price: 0, desc: '宇宙フラッシュ＆隕石演出', ownerOnly: true },
+    owner_dragon: { emoji: '🐉', label: '龍神召喚', price: 0, desc: '虹色フラッシュ＆咆哮', ownerOnly: true },
+    owner_bigbang:{ emoji: '💥', label: 'ビッグバン', price: 0, desc: '画面全体レインボー爆発', ownerOnly: true }
   }
 };
 
-// --- お題リスト（全50種類） ---
-const TALK_TOPICS = [
-  '最近ハマっている趣味やマイブームは？',
-  '好きな食べ物と、絶対に譲れないこだわりは？',
-  '今までで一番笑った出来事は何ですか？',
-  '休日の理想的な過ごし方を教えてください！',
-  '好きな音楽・アーティスト・よく聴く曲は？',
-  '人生で一度は行ってみたい場所・国はどこ？',
-  '最近観て面白かった映画・ドラマ・アニメは？',
-  '朝型人間？それとも夜型人間？',
-  '無人島に1つだけ持っていけるとしたら何を選ぶ？',
-  'タイムマシンがあったら過去と未来どっちに行きたい？',
-  '学生時代の部活や一番の思い出は何ですか？',
-  'コンビニでつい買ってしまうお気に入り商品は？',
-  '自分が思う「ちょっとした自慢」や特技は？',
-  '犬派？猫派？それとも他の動物派？',
-  '宝くじで10億円当たったら最初に何をする？',
-  '好きな季節とその理由を教えてください！',
-  '今までプレイして一番面白かったゲームは？',
-  '最近ちょっと嬉しかった小さな出来事は？',
-  '透明人間になれたら1日だけ何をしてみたい？',
-  'インドア派？アウトドア派？',
-  '苦手な食べ物や克服したいものはありますか？',
-  '子どもの頃の夢は何でしたか？',
-  '旅行に行くなら計画をキッチリ立てる派？行き当たりばったり派？',
-  '一番好きなラーメンの味（醤油・味噌・塩・豚骨など）は？',
-  '最近買って「これは当たりだった！」と思うものは？',
-  'もし1つだけ超能力が使えるならどんな能力がいい？',
-  'カラオケでよく歌う定番曲（十八番）は？',
-  '初対面の人からどんな第一印象を持たれることが多い？',
-  '尊敬している人や憧れのキャラクターは？',
-  'スマホで一番よく使っているアプリは何ですか？',
-  '今までで一番緊張した瞬間はいつ？',
-  '好きなYouTuberや配信者はいますか？',
-  '寝る前のルーティンやこだわりはありますか？',
-  'タイムスリップして歴史上の人物に会えるなら誰に会いたい？',
-  '海と山、遊びに行くならどっちが好き？',
-  '最近気になっているニュースやトレンドは？',
-  '自分の性格を一言で表すとどんな感じ？',
-  '一生同じ食べ物しか食べられないとしたら何を選ぶ？',
-  '今までで一番驚いたサプライズやハプニングは？',
-  '雨の日の過ごし方で好きなことはありますか？',
-  '好きなスイーツや甘いものは何ですか？',
-  '1日だけ誰かと入れ替われるなら誰になってみたい？',
-  '最近挑戦してみたいと思っている新しいことは？',
-  '思い出に残っている旅行先はありますか？',
-  'お弁当に入っていたらテンションが上がるおかずは？',
-  '自分の「ここだけは直したい！」と思うクセは？',
-  '異世界転生したらどんな職業・スキルを選びたい？',
-  '夜更かししている時についやってしまうことは？',
-  '今まで観た中で一番泣けた映画・アニメ・本は？',
-  '今日このあと予定していることや食べたいご飯は？'
-];
-const TOPIC_COOLDOWN_MS = 4000;
-
-// --- デイリークエスト設定（毎日0時 JST リセット） ---
-const DAILY_QUESTS = [
-  { id: 'match_1', title: '今日1回マッチング', type: 'matches', target: 1, reward: 30 },
-  { id: 'topic_1', title: 'お題ボタンを1回使う', type: 'topics', target: 1, reward: 20 },
-  { id: 'match_3', title: '今日3回マッチング', type: 'matches', target: 3, reward: 80 }
+const TOPICS = [
+  '最近ハマっているゲームやアプリは？', '人生で一番笑った出来事は？', '休日の理想の過ごし方は？',
+  '好きな食べ物ベスト3は？', 'タイムマシンがあったら過去と未来どっちに行く？', '最近観て面白かった映画・アニメ・YouTubeは？',
+  '朝型？夜型？一番元気な時間帯は？', '宝くじで1億円当たったら最初に何をする？', '今までで一番美味しかった旅行先のご飯は？',
+  'インドア派？アウトドア派？', 'カラオケの十八番（おはこ）は？', '無人島に1つだけ持っていくなら何？',
+  '最近買ってよかったものは？', '子どもの頃の将来の夢は何だった？', '苦手な食べ物・克服した食べ物は？',
+  '学生時代の一番の思い出は？', '猫派？犬派？それとも他の動物派？', 'ストレス解消法は何？',
+  '今一番行きたい場所・国は？', 'コンビニでつい買ってしまう商品は？', '超能力が1つ使えるなら何が欲しい？',
+  '好きな季節とその理由は？', '最近びっくりしたニュースや出来事は？', '自分の性格を一言で表すと？',
+  '寝る前のルーティンはある？', '一番好きな漫画・小説は？', 'ラーメンは何味派？（醤油・味噌・塩・豚骨）',
+  '今までで一番緊張した瞬間は？', '実は密かに自慢できる特技は？', 'スマホの待ち受け画面は何にしてる？',
+  '夏祭りといえば何が一番楽しみ？', '好きな音楽のジャンルやアーティストは？', '朝ごはんはパン派？ごはん派？',
+  'もし1日だけ動物になれるなら何になる？', '最近観た夢で印象に残っているものは？', '友達に勧めたい作品は？',
+  'お寿司で絶対に頼むネタは？', '雨が降った日の過ごし方は？', '運動は得意？好きなスポーツは？',
+  '一番長く続けている趣味は？', '今一番欲しいスキル・資格は？', '好きなアイス・スイーツは？',
+  '夜更かしするときは何をしてる？', '今までで一番感動した作品は？', '旅行は計画きっちり派？行き当たりばったり派？',
+  '好きな色とその理由は？', '最近挑戦してみたことはある？', '10年後の自分はどうなっていたい？',
+  '理想のルームシェア相手はどんな人？', '今日あったちょっとした良いことは？'
 ];
 
-// --- 年代・性別オプション（非公開対応） ---
-const AGE_GROUP_LABELS = {
-  private: '非公開',
-  '10s': '10代',
-  '20s': '20代',
-  '30s': '30代',
-  '40s_plus': '40代以上'
-};
+const OX_QUESTIONS = [
+  { category: '科学・宇宙の難問', statement: '金星は太陽系で最も太陽に近い惑星ではないが、表面温度は水星よりも高い。', answer: 'O', explanation: '金星は厚い二酸化炭素の大気による温室効果で平均約460℃に達し、水星より高温です。' },
+  { category: '日本地理の難問', statement: '日本の都道府県で、面積が最も小さいのは香川県ではなく大阪府である。', answer: 'X', explanation: '最小は香川県（約1,877㎢）、2番目が大阪府（約1,905㎢）です。' },
+  { category: '生物の難問', statement: 'タコの心臓は1つだが、脳は全部で9つある。', answer: 'X', explanation: 'タコは心臓が3つ、脳が9つ（中央の脳1つ＋8本の腕に神経節）あります。' },
+  { category: '世界史の難問', statement: 'エッフェル塔は夏の暑さによる金属の熱膨張で、冬よりも最大約15cm高くなる。', answer: 'O', explanation: '鉄の熱膨張により夏季は高さが約15cmほど伸びます。' },
+  { category: '雑学・言葉の難問', statement: '「ししゃも」としてスーパーで安価に売られている魚の多くは、実は別の魚「カペリン（カラフトシシャモ）」である。', answer: 'O', explanation: '本物のシシャモは北海道太平洋岸固有種で希少であり、多くは輸入のカペリンです。' }
+];
 
-const GENDER_LABELS = {
-  private: '非公開',
-  male: '男性',
-  female: '女性',
-  other: 'その他'
-};
+const ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' }
+];
 
-function sanitizeAgeGroup(val) {
-  return typeof val === 'string' && Object.prototype.hasOwnProperty.call(AGE_GROUP_LABELS, val)
-    ? val
-    : 'private';
+// ==========================================
+// 3. インメモリ状態＆永続化（PostgreSQL対応＋高速メモリキャッシュ）
+// ==========================================
+const users = new Map();         // usernameLower -> userObj
+const sessions = new Map();      // token -> usernameLower
+const onlineUsers = new Map();   // usernameLower -> socketId
+const socketMeta = new Map();    // socketId -> meta
+const waitingText = [];          // socketId[]
+const waitingVoice = [];         // socketId[]
+const rooms = new Map();         // roomId -> roomObj
+const reportsLog = [];
+const inquiriesLog = [];
+const ngWordsSet = new Set(['死ね', '殺す', 'バカ', 'アホ', '詐欺', '違法']);
+
+let onlineBoost = 0;
+let activePoll = null;           // { pollId, question, mode, allowFreeComment, responses: Map }
+let oxGameState = null;          // 進行中クイズ状態
+
+let pool = null;
+if (DATABASE_URL && Pool) {
+  pool = new Pool({
+    connectionString: DATABASE_URL,
+    ssl: DATABASE_URL.includes('localhost') ? false : { rejectUnauthorized: false },
+    max: 10
+  });
 }
 
-function sanitizeGender(val) {
-  return typeof val === 'string' && Object.prototype.hasOwnProperty.call(GENDER_LABELS, val)
-    ? val
-    : 'private';
-}
-
-function buildPublicProfileItems(ageGroup, gender) {
-  const items = [];
-  if (ageGroup && ageGroup !== 'private' && AGE_GROUP_LABELS[ageGroup]) {
-    items.push(AGE_GROUP_LABELS[ageGroup]);
-  }
-  if (gender && gender !== 'private' && GENDER_LABELS[gender]) {
-    items.push(GENDER_LABELS[gender]);
-  }
-  return items;
-}
-
-function getTodayJstString() {
-  const jst = new Date(Date.now() + 9 * 60 * 60 * 1000);
-  return jst.toISOString().slice(0, 10);
-}
-
-function ensureDailyProgress(user) {
-  const today = getTodayJstString();
-  if (
-    user.dailyDate !== today ||
-    !user.dailyProgress ||
-    typeof user.dailyProgress !== 'object'
-  ) {
-    user.dailyDate = today;
-    user.dailyProgress = { matches: 0, topics: 0, claimed: [] };
-    return true;
-  }
-  if (typeof user.dailyProgress.matches !== 'number') user.dailyProgress.matches = 0;
-  if (typeof user.dailyProgress.topics !== 'number') user.dailyProgress.topics = 0;
-  if (!Array.isArray(user.dailyProgress.claimed)) user.dailyProgress.claimed = [];
-  return false;
-}
-
-function buildDailyStatus(user) {
-  ensureDailyProgress(user);
-  const progress = user.dailyProgress;
-  return {
-    date: user.dailyDate,
-    quests: DAILY_QUESTS.map(q => {
-      const current = Math.min(q.target, progress[q.type] || 0);
-      const completed = (progress[q.type] || 0) >= q.target;
-      const claimed = progress.claimed.includes(q.id);
-      return {
-        id: q.id,
-        title: q.title,
-        current,
-        target: q.target,
-        reward: q.reward,
-        completed,
-        claimed
-      };
-    })
-  };
-}
-
-// --- 安全対策設定 ---
-const DEFAULT_NG_WORDS = ['死ね', '殺す', 'バカ', 'アホ', 'http://', 'https://'];
-let dynamicNgWords = [...DEFAULT_NG_WORDS];
-
-function normalizeForNgCheck(str) {
-  return String(str || '')
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[\s\u3000・、。.,!！?？\-_―ー~〜]/g, '')
-    .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
-}
-const ALLOWED_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '👏'];
-const REPORT_THRESHOLD = 3;
-const BAN_DURATION_MS = 30 * 60 * 1000;
-const MIN_MSG_INTERVAL_MS = 500;
-const TAG_MATCH_TIMEOUT_MS = 5000;
-
-const OWNER_SECRET = (process.env.OWNER_KEY || 'secret-owner-2026').trim();
-
-// --- データ永続化層 ---
-const LOCAL_DB_PATH = path.join(__dirname, 'local-db.json');
-let pgPool = null;
-
-function readLocalDb() {
+async function initDb() {
+  if (!pool) return;
   try {
-    if (fs.existsSync(LOCAL_DB_PATH)) {
-      return JSON.parse(fs.readFileSync(LOCAL_DB_PATH, 'utf8'));
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS rt_kv (
+        k TEXT PRIMARY KEY,
+        v JSONB NOT NULL
+      );
+    `);
+    const res = await pool.query('SELECT k, v FROM rt_kv');
+    for (const row of res.rows) {
+      if (row.k === 'users' && typeof row.v === 'object' && row.v) {
+        for (const [uKey, uVal] of Object.entries(row.v)) {
+          users.set(uKey, uVal);
+        }
+      } else if (row.k === 'ngWords' && Array.isArray(row.v)) {
+        ngWordsSet.clear();
+        row.v.forEach(w => ngWordsSet.add(w));
+      } else if (row.k === 'reports' && Array.isArray(row.v)) {
+        reportsLog.push(...row.v.slice(0, 100));
+      } else if (row.k === 'inquiries' && Array.isArray(row.v)) {
+        inquiriesLog.push(...row.v.slice(0, 100));
+      }
     }
-  } catch (e) {
-    console.error('local-db read error:', e);
-  }
-  return { users: {}, reports: [], bans: {}, ngWords: [...DEFAULT_NG_WORDS], inquiries: [] };
-}
-
-function writeLocalDb(data) {
-  try {
-    fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(data, null, 2), 'utf8');
-  } catch (e) {
-    console.error('local-db write error:', e);
+    console.log('[DB] Loaded state from PostgreSQL');
+  } catch (err) {
+    console.error('[DB] Init skipped/error:', err.message);
   }
 }
 
-async function initStorage() {
-  if (process.env.DATABASE_URL) {
-    const { Pool } = require('pg');
-    pgPool = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: { rejectUnauthorized: false }
-    });
-    await pgPool.query(`
-      CREATE TABLE IF NOT EXISTS app_users (
-        username TEXT PRIMARY KEY,
-        password_hash TEXT NOT NULL,
-        salt TEXT NOT NULL,
-        coins INTEGER NOT NULL DEFAULT 50,
-        name_color TEXT NOT NULL DEFAULT 'default',
-        unlocked_colors JSONB NOT NULL DEFAULT '["default"]'::jsonb,
-        unlocked_stamps JSONB NOT NULL DEFAULT '["hello","lol"]'::jsonb,
-        friends JSONB NOT NULL DEFAULT '[]'::jsonb,
-        friend_requests JSONB NOT NULL DEFAULT '[]'::jsonb,
-        created_at BIGINT NOT NULL
+let saveTimer = null;
+function schedulePersist() {
+  if (!pool || saveTimer) return;
+  saveTimer = setTimeout(async () => {
+    saveTimer = null;
+    try {
+      const usersObj = Object.fromEntries(users.entries());
+      await pool.query(
+        `INSERT INTO rt_kv (k, v) VALUES ('users', $1::jsonb), ('ngWords', $2::jsonb), ('reports', $3::jsonb), ('inquiries', $4::jsonb)
+         ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`,
+        [
+          JSON.stringify(usersObj),
+          JSON.stringify(Array.from(ngWordsSet)),
+          JSON.stringify(reportsLog.slice(0, 100)),
+          JSON.stringify(inquiriesLog.slice(0, 100))
+        ]
       );
-    `);
-    // Neon（PostgreSQL）既存テーブル破壊防止の自動カラム追加マイグレーション
-    await pgPool.query(`
-      ALTER TABLE app_users
-        ADD COLUMN IF NOT EXISTS talk_count INTEGER NOT NULL DEFAULT 0,
-        ADD COLUMN IF NOT EXISTS daily_date TEXT NOT NULL DEFAULT '',
-        ADD COLUMN IF NOT EXISTS daily_progress JSONB NOT NULL DEFAULT '{"matches":0,"topics":0,"claimed":[]}'::jsonb,
-        ADD COLUMN IF NOT EXISTS age_group TEXT NOT NULL DEFAULT 'private',
-        ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT 'private';
-    `);
-    await pgPool.query(`
-      CREATE TABLE IF NOT EXISTS app_reports (
-        id SERIAL PRIMARY KEY,
-        target_ip TEXT NOT NULL,
-        target_name TEXT NOT NULL,
-        created_at BIGINT NOT NULL
-      );
-    `);
-    await pgPool.query(`
-      CREATE TABLE IF NOT EXISTS app_bans (
-        ip TEXT PRIMARY KEY,
-        unblock_at BIGINT NOT NULL
-      );
-    `);
-    await pgPool.query(`
-      CREATE TABLE IF NOT EXISTS app_settings (
-        key TEXT PRIMARY KEY,
-        value JSONB NOT NULL
-      );
-    `);
-    await pgPool.query(`
-      CREATE TABLE IF NOT EXISTS app_inquiries (
-        id SERIAL PRIMARY KEY,
-        sender_name TEXT NOT NULL,
-        sender_account TEXT,
-        sender_ip TEXT NOT NULL,
-        category TEXT NOT NULL,
-        message TEXT NOT NULL,
-        created_at BIGINT NOT NULL
-      );
-    `);
-    await loadDynamicNgWords();
-    console.log('[Storage] PostgreSQL (DATABASE_URL) に接続し、マイグレーションを完了しました');
-  } else {
-    if (!fs.existsSync(LOCAL_DB_PATH)) {
-      writeLocalDb({ users: {}, reports: [], bans: {}, ngWords: [...DEFAULT_NG_WORDS], inquiries: [] });
+    } catch (err) {
+      console.error('[DB] Persist error:', err.message);
     }
-    await loadDynamicNgWords();
-    console.log('[Storage] ローカル保存モード (local-db.json) で起動しました');
-  }
+  }, 3000);
 }
 
-async function getUser(username) {
-  const key = username.toLowerCase();
-  if (pgPool) {
-    const res = await pgPool.query('SELECT * FROM app_users WHERE username = $1', [key]);
-    if (res.rows.length === 0) return null;
-    const r = res.rows[0];
-    const user = {
-      username: r.username,
-      displayName: r.username,
-      passwordHash: r.password_hash,
-      salt: r.salt,
-      coins: r.coins,
-      nameColor: r.name_color,
-      unlockedColors: r.unlocked_colors || ['default'],
-      unlockedStamps: r.unlocked_stamps || ['hello', 'lol'],
-      friends: r.friends || [],
-      friendRequests: r.friend_requests || [],
-      talkCount: Number(r.talk_count || 0),
-      dailyDate: r.daily_date || '',
-      dailyProgress: r.daily_progress || { matches: 0, topics: 0, claimed: [] },
-      ageGroup: sanitizeAgeGroup(r.age_group),
-      gender: sanitizeGender(r.gender),
-      createdAt: Number(r.created_at)
+// ==========================================
+// 4. ヘルパー関数
+// ==========================================
+function getTodayKey() {
+  const now = new Date(Date.now() + 9 * 3600 * 1000);
+  return now.toISOString().slice(0, 10);
+}
+
+function ensureDailyState(user) {
+  const today = getTodayKey();
+  if (!user.daily || user.daily.date !== today) {
+    user.daily = {
+      date: today,
+      quests: [
+        { id: 'login', title: '本日ログインする', target: 1, current: 1, reward: 15, completed: true, claimed: false },
+        { id: 'talk1', title: '1回会話・通話を成立させる', target: 1, current: 0, reward: 25, completed: false, claimed: false },
+        { id: 'talk3', title: '3回会話・通話を成立させる', target: 3, current: 0, reward: 50, completed: false, claimed: false },
+        { id: 'topic1', title: '会話中に「お題」を引く', target: 1, current: 0, reward: 15, completed: false, claimed: false }
+      ]
     };
-    ensureDailyProgress(user);
-    return user;
-  } else {
-    const db = readLocalDb();
-    const u = db.users[key];
-    if (!u) return null;
-    u.talkCount = Number(u.talkCount || 0);
-    u.ageGroup = sanitizeAgeGroup(u.ageGroup);
-    u.gender = sanitizeGender(u.gender);
-    ensureDailyProgress(u);
-    return u;
+  }
+  return user.daily;
+}
+
+function incrementDailyQuest(user, questId, delta = 1) {
+  if (!user) return;
+  const daily = ensureDailyState(user);
+  const q = daily.quests.find(x => x.id === questId);
+  if (q && !q.completed) {
+    q.current = Math.min(q.target, (q.current || 0) + delta);
+    if (q.current >= q.target) q.completed = true;
+    schedulePersist();
   }
 }
 
-async function saveUser(user) {
-  const key = user.username.toLowerCase();
-  ensureDailyProgress(user);
-  user.talkCount = Number(user.talkCount || 0);
-  user.ageGroup = sanitizeAgeGroup(user.ageGroup);
-  user.gender = sanitizeGender(user.gender);
-
-  if (pgPool) {
-    await pgPool.query(`
-      INSERT INTO app_users (
-        username, password_hash, salt, coins, name_color,
-        unlocked_colors, unlocked_stamps, friends, friend_requests,
-        talk_count, daily_date, daily_progress, age_group, gender, created_at
-      )
-      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12::jsonb, $13, $14, $15)
-      ON CONFLICT (username) DO UPDATE SET
-        coins = EXCLUDED.coins,
-        name_color = EXCLUDED.name_color,
-        unlocked_colors = EXCLUDED.unlocked_colors,
-        unlocked_stamps = EXCLUDED.unlocked_stamps,
-        friends = EXCLUDED.friends,
-        friend_requests = EXCLUDED.friend_requests,
-        talk_count = EXCLUDED.talk_count,
-        daily_date = EXCLUDED.daily_date,
-        daily_progress = EXCLUDED.daily_progress,
-        age_group = EXCLUDED.age_group,
-        gender = EXCLUDED.gender
-    `, [
-      key,
-      user.passwordHash,
-      user.salt,
-      user.coins,
-      user.nameColor,
-      JSON.stringify(user.unlockedColors),
-      JSON.stringify(user.unlockedStamps),
-      JSON.stringify(user.friends),
-      JSON.stringify(user.friendRequests),
-      user.talkCount,
-      user.dailyDate,
-      JSON.stringify(user.dailyProgress),
-      user.ageGroup,
-      user.gender,
-      user.createdAt
-    ]);
-  } else {
-    const db = readLocalDb();
-    db.users[key] = user;
-    writeLocalDb(db);
-  }
-}
-
-async function getTalkRanking(myUsername = null) {
-  if (pgPool) {
-    const topRes = await pgPool.query(`
-      SELECT username, talk_count, name_color
-      FROM app_users
-      ORDER BY talk_count DESC, created_at ASC
-      LIMIT 15
-    `);
-    const top15 = topRes.rows.map((r, idx) => ({
-      rank: idx + 1,
-      username: r.username,
-      talkCount: Number(r.talk_count || 0),
-      nameColor: r.name_color || 'default'
-    }));
-
-    let myRank = null;
-    if (myUsername) {
-      const me = await getUser(myUsername);
-      if (me) {
-        const rankRes = await pgPool.query(
-          `SELECT COUNT(*) + 1 AS rank FROM app_users WHERE talk_count > $1 OR (talk_count = $1 AND created_at < $2)`,
-          [me.talkCount, me.createdAt]
-        );
-        myRank = {
-          rank: Number(rankRes.rows[0].rank),
-          username: me.displayName || me.username,
-          talkCount: me.talkCount,
-          nameColor: me.nameColor || 'default'
-        };
-      }
-    }
-    return { top15, myRank };
-  } else {
-    const db = readLocalDb();
-    const sorted = Object.values(db.users)
-      .map(u => ({
-        username: u.displayName || u.username,
-        key: u.username.toLowerCase(),
-        talkCount: Number(u.talkCount || 0),
-        nameColor: u.nameColor || 'default',
-        createdAt: Number(u.createdAt || 0)
-      }))
-      .sort((a, b) => (b.talkCount - a.talkCount) || (a.createdAt - b.createdAt));
-
-    const top15 = sorted.slice(0, 15).map((u, idx) => ({
-      rank: idx + 1,
-      username: u.username,
-      talkCount: u.talkCount,
-      nameColor: u.nameColor
-    }));
-
-    let myRank = null;
-    if (myUsername) {
-      const idx = sorted.findIndex(u => u.key === myUsername.toLowerCase());
-      if (idx !== -1) {
-        myRank = {
-          rank: idx + 1,
-          username: sorted[idx].username,
-          talkCount: sorted[idx].talkCount,
-          nameColor: sorted[idx].nameColor
-        };
-      }
-    }
-    return { top15, myRank };
-  }
-}
-
-async function addReportAndCheckBan(ip, targetName) {
-  const now = Date.now();
-  if (pgPool) {
-    await pgPool.query('INSERT INTO app_reports (target_ip, target_name, created_at) VALUES ($1, $2, $3)', [ip, targetName, now]);
-    const res = await pgPool.query('SELECT COUNT(*) FROM app_reports WHERE target_ip = $1 AND created_at > $2', [ip, now - 24 * 60 * 60 * 1000]);
-    const count = Number(res.rows[0].count);
-    if (count >= REPORT_THRESHOLD) {
-      await pgPool.query(`
-        INSERT INTO app_bans (ip, unblock_at) VALUES ($1, $2)
-        ON CONFLICT (ip) DO UPDATE SET unblock_at = EXCLUDED.unblock_at
-      `, [ip, now + BAN_DURATION_MS]);
-      return { count, banned: true };
-    }
-    return { count, banned: false };
-  } else {
-    const db = readLocalDb();
-    db.reports.push({ targetIp: ip, targetName, createdAt: now });
-    const recent = db.reports.filter(r => r.targetIp === ip && r.createdAt > now - 24 * 60 * 60 * 1000);
-    let banned = false;
-    if (recent.length >= REPORT_THRESHOLD) {
-      db.bans[ip] = now + BAN_DURATION_MS;
-      banned = true;
-    }
-    writeLocalDb(db);
-    return { count: recent.length, banned };
-  }
-}
-
-async function getRecentReports() {
-  if (pgPool) {
-    const res = await pgPool.query('SELECT target_ip, target_name, created_at FROM app_reports ORDER BY id DESC LIMIT 20');
-    return res.rows.map(r => ({ targetIp: r.target_ip, targetName: r.target_name, createdAt: Number(r.created_at) }));
-  } else {
-    const db = readLocalDb();
-    return db.reports.slice(-20).reverse();
-  }
-}
-
-async function isIpBanned(ip) {
-  const now = Date.now();
-  if (pgPool) {
-    const res = await pgPool.query('SELECT unblock_at FROM app_bans WHERE ip = $1', [ip]);
-    if (res.rows.length === 0) return false;
-    const unblockAt = Number(res.rows[0].unblock_at);
-    if (now > unblockAt) {
-      await pgPool.query('DELETE FROM app_bans WHERE ip = $1', [ip]);
-      return false;
-    }
-    return true;
-  } else {
-    const db = readLocalDb();
-    const unblockAt = db.bans[ip];
-    if (!unblockAt) return false;
-    if (now > unblockAt) {
-      delete db.bans[ip];
-      writeLocalDb(db);
-      return false;
-    }
-    return true;
-  }
-}
-
-// --- 認証ヘルパー ---
-const activeTokens = new Map();
-const onlineUserSockets = new Map();
-
-function hashPassword(password, salt) {
-  return crypto.scryptSync(password, salt, 64).toString('hex');
-}
-
-function sanitizeUserForClient(user) {
+function sanitizeUser(user) {
+  ensureDailyState(user);
   return {
-    username: user.displayName || user.username,
+    username: user.username,
     coins: user.coins,
-    nameColor: user.nameColor,
-    unlockedColors: user.unlockedColors,
-    unlockedStamps: user.unlockedStamps,
-    friends: user.friends,
-    friendRequests: user.friendRequests,
+    nameColor: user.nameColor || 'default',
+    unlockedColors: user.unlockedColors || ['default'],
+    unlockedStamps: user.unlockedStamps || ['hello', 'lol'],
     talkCount: user.talkCount || 0,
     ageGroup: user.ageGroup || 'private',
     gender: user.gender || 'private',
-    daily: buildDailyStatus(user)
+    daily: user.daily
   };
 }
 
-function isUserOnline(username) {
-  const set = onlineUserSockets.get(username.toLowerCase());
-  return Boolean(set && set.size > 0);
-}
-
-async function buildFriendStatusList(user) {
-  const friendsWithStatus = (user.friends || []).map(f => ({
-    username: f,
-    online: isUserOnline(f)
-  }));
-  return {
-    friends: friendsWithStatus,
-    friendRequests: user.friendRequests || []
-  };
-}
-
-async function searchUsersForFriend(queryRaw, currentUser) {
-  const q = String(queryRaw || '').trim().toLowerCase();
-  if (!q) return [];
-
-  let candidateUsers = [];
-  if (pgPool) {
-    const res = await pgPool.query(
-      `SELECT username, name_color
-       FROM app_users
-       WHERE username ILIKE $1
-       ORDER BY CASE WHEN username = $2 THEN 0 ELSE 1 END, username ASC
-       LIMIT 10`,
-      [`%${q}%`, q]
-    );
-    candidateUsers = res.rows.map(r => ({
-      username: r.username,
-      displayName: r.username,
-      nameColor: r.name_color || 'default'
-    }));
-  } else {
-    const db = readLocalDb();
-    candidateUsers = Object.values(db.users || {})
-      .filter(u => u && typeof u.username === 'string' && u.username.toLowerCase().includes(q))
-      .sort((a, b) => {
-        const aExact = a.username.toLowerCase() === q ? 0 : 1;
-        const bExact = b.username.toLowerCase() === q ? 0 : 1;
-        return (aExact - bExact) || a.username.localeCompare(b.username);
-      })
-      .slice(0, 10)
-      .map(u => ({
-        username: u.username.toLowerCase(),
-        displayName: u.displayName || u.username,
-        nameColor: u.nameColor || 'default'
-      }));
-  }
-
-  const myFriendsLower = new Set((currentUser.friends || []).map(f => String(f).toLowerCase()));
-  const myIncomingLower = new Set((currentUser.friendRequests || []).map(r => String(r).toLowerCase()));
-
-  return candidateUsers.map(u => {
-    const isSelf = u.username === currentUser.username.toLowerCase();
-    const isFriend = myFriendsLower.has(u.username);
-    const hasIncomingRequest = myIncomingLower.has(u.username);
-    return {
-      username: u.displayName,
-      nameColor: u.nameColor,
-      online: isUserOnline(u.username),
-      isSelf,
-      isFriend,
-      hasIncomingRequest
-    };
-  });
-}
-
-// --- リアルタイムマッチング状態 ---
-const queues = { text: [], voice: [] };
-const userState = new Map();
-const rooms = new Map();
-const lastPartnerMap = new Map();
-const lastMsgTime = new Map();
-
-let ownerOnlineBoost = 0;
-
-function getDisplayedOnlineCount() {
-  return io.engine.clientsCount + ownerOnlineBoost;
-}
-
-function broadcastOnlineCount() {
-  io.emit('online-count', getDisplayedOnlineCount());
-}
-
-function getClientIp(socket) {
-  const forwarded = socket.handshake.headers['x-forwarded-for'];
-  if (forwarded) return forwarded.split(',')[0].trim();
-  return socket.handshake.address;
-}
-
-
-async function loadDynamicNgWords() {
-  try {
-    if (pgPool) {
-      const res = await pgPool.query('SELECT value FROM app_settings WHERE key = $1', ['ng_words']);
-      if (res.rows.length > 0 && Array.isArray(res.rows[0].value)) {
-        dynamicNgWords = res.rows[0].value.filter(w => typeof w === 'string' && w.trim());
-      } else {
-        dynamicNgWords = [...DEFAULT_NG_WORDS];
-        await pgPool.query(
-          'INSERT INTO app_settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value',
-          ['ng_words', JSON.stringify(dynamicNgWords)]
-        );
-      }
-    } else {
-      const db = readLocalDb();
-      if (Array.isArray(db.ngWords)) {
-        dynamicNgWords = db.ngWords.filter(w => typeof w === 'string' && w.trim());
-      } else {
-        db.ngWords = [...DEFAULT_NG_WORDS];
-        dynamicNgWords = [...DEFAULT_NG_WORDS];
-        writeLocalDb(db);
-      }
-    }
-  } catch (e) {
-    console.error('loadDynamicNgWords error:', e);
-    dynamicNgWords = [...DEFAULT_NG_WORDS];
-  }
-}
-
-async function saveDynamicNgWords(words) {
-  const unique = [];
-  for (const w of words) {
-    const clean = String(w || '').trim().slice(0, 40);
-    if (clean && !unique.some(u => u.toLowerCase() === clean.toLowerCase())) {
-      unique.push(clean);
-    }
-  }
-  dynamicNgWords = unique;
-  if (pgPool) {
-    await pgPool.query(
-      'INSERT INTO app_settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value',
-      ['ng_words', JSON.stringify(dynamicNgWords)]
-    );
-  } else {
-    const db = readLocalDb();
-    db.ngWords = dynamicNgWords;
-    writeLocalDb(db);
-  }
-  return dynamicNgWords;
-}
-
-async function addAdminInquiry({ senderName, senderAccount, senderIp, category, message }) {
-  const createdAt = Date.now();
-  if (pgPool) {
-    await pgPool.query(
-      'INSERT INTO app_inquiries (sender_name, sender_account, sender_ip, category, message, created_at) VALUES ($1, $2, $3, $4, $5, $6)',
-      [senderName, senderAccount || null, senderIp, category, message, createdAt]
-    );
-  } else {
-    const db = readLocalDb();
-    if (!Array.isArray(db.inquiries)) db.inquiries = [];
-    db.inquiries.push({
-      id: Date.now() + Math.floor(Math.random() * 1000),
-      senderName,
-      senderAccount: senderAccount || null,
-      senderIp,
-      category,
-      message,
-      createdAt
-    });
-    if (db.inquiries.length > 200) {
-      db.inquiries = db.inquiries.slice(-200);
-    }
-    writeLocalDb(db);
-  }
-}
-
-async function getRecentInquiries() {
-  if (pgPool) {
-    const res = await pgPool.query(
-      'SELECT id, sender_name, sender_account, sender_ip, category, message, created_at FROM app_inquiries ORDER BY id DESC LIMIT 40'
-    );
-    return res.rows.map(r => ({
-      id: r.id,
-      senderName: r.sender_name,
-      senderAccount: r.sender_account,
-      senderIp: r.sender_ip,
-      category: r.category,
-      message: r.message,
-      createdAt: Number(r.created_at)
-    }));
-  }
-  const db = readLocalDb();
-  return Array.isArray(db.inquiries) ? db.inquiries.slice(-40).reverse() : [];
+function normalizeForNgCheck(text) {
+  return String(text || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s\u3000・。、,.\-_!！?？]/g, '')
+    .replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
 }
 
 function containsNgWord(text) {
-  const rawLower = String(text || '').toLowerCase();
-  const normalized = normalizeForNgCheck(text);
-  return dynamicNgWords.some(word => {
-    const wLower = word.toLowerCase();
-    if (rawLower.includes(wLower)) return true;
-    const wNorm = normalizeForNgCheck(word);
-    return wNorm.length > 0 && normalized.includes(wNorm);
+  const norm = normalizeForNgCheck(text);
+  if (!norm) return false;
+  for (const w of ngWordsSet) {
+    const nw = normalizeForNgCheck(w);
+    if (nw && norm.includes(nw)) return true;
+  }
+  return false;
+}
+
+function maskNgWords(text) {
+  let out = String(text || '');
+  if (!containsNgWord(out)) return out;
+  for (const w of ngWordsSet) {
+    if (!w) continue;
+    const escaped = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(new RegExp(escaped, 'gi'), '***');
+  }
+  if (containsNgWord(out)) return '（不適切な表現が含まれていたため伏せ字になりました）';
+  return out;
+}
+
+function getClientIp(socket) {
+  const fwd = socket.handshake.headers['x-forwarded-for'];
+  if (fwd) return String(fwd).split(',')[0].trim();
+  return socket.handshake.address || '0.0.0.0';
+}
+
+function formatProfileLabels(ageGroup, gender) {
+  const ageMap = { '10s': '10代', '20s': '20代', '30s': '30代', '40s_plus': '40代以上' };
+  const genMap = { male: '男性', female: '女性', other: 'その他' };
+  const arr = [];
+  if (ageMap[ageGroup]) arr.push(ageMap[ageGroup]);
+  if (genMap[gender]) arr.push(genMap[gender]);
+  return arr;
+}
+
+// オンライン人数配信（間引き・デバウンスで無駄な全配信を防止）
+let onlineBroadcastTimer = null;
+function scheduleBroadcastOnlineCount() {
+  if (onlineBroadcastTimer) return;
+  onlineBroadcastTimer = setTimeout(() => {
+    onlineBroadcastTimer = null;
+    const total = io.engine.clientsCount + onlineBoost;
+    io.emit('online-count', total);
+  }, 500);
+}
+
+function getUserFromSocket(socket) {
+  const meta = socketMeta.get(socket.id);
+  if (!meta || !meta.usernameLower) return null;
+  return users.get(meta.usernameLower) || null;
+}
+
+function buildFriendsPayload(user) {
+  const friends = (user.friends || []).map(fLower => {
+    const fu = users.get(fLower);
+    return {
+      username: fu ? fu.username : fLower,
+      online: onlineUsers.has(fLower)
+    };
   });
+  const friendRequests = (user.friendRequests || []).map(rLower => {
+    const ru = users.get(rLower);
+    return ru ? ru.username : rLower;
+  });
+  return { friends, friendRequests };
 }
 
-function verifyOwnerKey(candidateKey) {
-  if (!OWNER_SECRET || typeof candidateKey !== 'string') return false;
-  return candidateKey.trim() === OWNER_SECRET;
+function removeFromQueues(socketId) {
+  const i1 = waitingText.indexOf(socketId);
+  if (i1 !== -1) waitingText.splice(i1, 1);
+  const i2 = waitingVoice.indexOf(socketId);
+  if (i2 !== -1) waitingVoice.splice(i2, 1);
 }
 
-function sanitizeNicknameAndOwner(rawNickname, ownerKey) {
-  let isOwner = verifyOwnerKey(ownerKey);
-  let nameStr = typeof rawNickname === 'string' ? rawNickname.trim() : '';
-
-  const hashIdx = nameStr.lastIndexOf('#');
-  if (hashIdx !== -1) {
-    const tripKey = nameStr.slice(hashIdx + 1);
-    if (verifyOwnerKey(tripKey)) {
-      isOwner = true;
-      nameStr = nameStr.slice(0, hashIdx).trim();
-    }
-  }
-
-  nameStr = nameStr.slice(0, 15);
-  if (!nameStr || (!isOwner && containsNgWord(nameStr))) {
-    nameStr = isOwner ? '管理人' : '名無しさん';
-  }
-  return { nickname: nameStr, isOwner };
-}
-
-function sanitizeTags(rawTags) {
-  if (!Array.isArray(rawTags)) return [];
-  const cleaned = [];
-  for (const t of rawTags) {
-    if (typeof t !== 'string') continue;
-    const tag = t.trim().replace(/^#/, '').slice(0, 15);
-    if (tag && !containsNgWord(tag) && !cleaned.includes(tag)) cleaned.push(tag);
-    if (cleaned.length >= 5) break;
-  }
-  return cleaned;
-}
-
-function getIceServers() {
-  const servers = [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' }
-  ];
-  if (process.env.TURN_URL && process.env.TURN_USERNAME && process.env.TURN_CREDENTIAL) {
-    servers.push({
-      urls: process.env.TURN_URL,
-      username: process.env.TURN_USERNAME,
-      credential: process.env.TURN_CREDENTIAL
-    });
-  }
-  return servers;
-}
-
-function removeFromQueue(socketId, mode) {
-  if (!mode || !queues[mode]) return;
-  const idx = queues[mode].findIndex(item => item.socketId === socketId);
-  if (idx !== -1) {
-    const [removed] = queues[mode].splice(idx, 1);
-    if (removed && removed.fallbackTimer) clearTimeout(removed.fallbackTimer);
-  }
-}
-
-function leaveCurrentRoom(socket) {
-  const state = userState.get(socket.id);
-  if (!state) return;
-
-  removeFromQueue(socket.id, state.mode);
-
-  if (state.roomId) {
-    const room = rooms.get(state.roomId);
-    if (room && room.voiceTimer) {
-      clearTimeout(room.voiceTimer);
-    }
-    rooms.delete(state.roomId);
-    socket.to(state.roomId).emit('partner-left');
-    socket.leave(state.roomId);
-  }
-
-  userState.delete(socket.id);
-}
-
-async function grantRoomCoins(roomId, amount, reasonText) {
+function leaveCurrentRoom(socket, notifyPartner = true) {
+  const meta = socketMeta.get(socket.id);
+  if (!meta || !meta.roomId) return;
+  const roomId = meta.roomId;
   const room = rooms.get(roomId);
-  if (!room || room.rewarded) return;
-  room.rewarded = true;
+  meta.roomId = null;
+  socket.leave(roomId);
 
-  for (const sid of room.users) {
-    const st = userState.get(sid);
-    const targetSocket = io.sockets.sockets.get(sid);
-    if (!st || !targetSocket) continue;
+  if (room) {
+    if (room.voiceTimer) {
+      clearTimeout(room.voiceTimer);
+      room.voiceTimer = null;
+    }
+    const partnerId = room.p1 === socket.id ? room.p2 : room.p1;
+    const pMeta = socketMeta.get(partnerId);
+    if (pMeta && pMeta.roomId === roomId) {
+      pMeta.roomId = null;
+      const pSock = io.sockets.sockets.get(partnerId);
+      if (pSock) {
+        pSock.leave(roomId);
+        if (notifyPartner) pSock.emit('partner-left');
+      }
+    }
+    rooms.delete(roomId);
+  }
+}
 
-    if (st.isOwner) {
-      targetSocket.emit('system-notice', `👑 ${reasonText}（管理者は無制限コイン所持中 ∞）`);
+function tryMatch(socket, mode) {
+  const meta = socketMeta.get(socket.id);
+  if (!meta) return;
+
+  const queue = mode === 'voice' ? waitingVoice : waitingText;
+  removeFromQueues(socket.id);
+
+  let bestIdx = -1;
+  let bestShared = [];
+
+  for (let i = 0; i < queue.length; i++) {
+    const candId = queue[i];
+    if (candId === socket.id) continue;
+    const candMeta = socketMeta.get(candId);
+    if (!candMeta || candMeta.roomId) {
+      queue.splice(i, 1);
+      i--;
       continue;
     }
+    // ブロックチェック（相互）
+    if (meta.blockedIds.has(candId) || candMeta.blockedIds.has(socket.id)) continue;
+    if (candMeta.usernameLower && meta.blockedAccounts.has(candMeta.usernameLower)) continue;
+    if (meta.usernameLower && candMeta.blockedAccounts.has(meta.usernameLower)) continue;
 
-    if (st.accountUsername) {
-      const user = await getUser(st.accountUsername);
-      if (user) {
-        user.coins += amount;
-        await saveUser(user);
-        targetSocket.emit('coins-updated', {
-          coins: user.coins,
-          earned: amount,
-          reason: reasonText
-        });
-      }
-    } else {
-      targetSocket.emit('system-notice', `💡 会員登録してログインすると、今の会話で +${amount} コイン獲得できます！`);
+    const shared = (meta.tags || []).filter(t => (candMeta.tags || []).includes(t));
+    if (bestIdx === -1 || shared.length > bestShared.length) {
+      bestIdx = i;
+      bestShared = shared;
+      if (shared.length > 0) break;
     }
   }
-}
 
-async function recordMatchStatsForUser(accountUsername, targetSocket) {
-  if (!accountUsername) return;
-  const user = await getUser(accountUsername);
-  if (!user) return;
-  user.talkCount = (user.talkCount || 0) + 1;
-  ensureDailyProgress(user);
-  user.dailyProgress.matches = (user.dailyProgress.matches || 0) + 1;
-  await saveUser(user);
-  if (targetSocket) {
-    targetSocket.emit('daily-updated', {
-      daily: buildDailyStatus(user),
-      talkCount: user.talkCount
+  if (bestIdx === -1) {
+    queue.push(socket.id);
+    socket.emit('waiting', {
+      tagSearching: (meta.tags || []).length > 0,
+      tags: meta.tags || []
     });
+    return;
   }
+
+  const partnerId = queue.splice(bestIdx, 1)[0];
+  createMatchedRoom(socket.id, partnerId, mode, bestShared);
 }
 
-async function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
-  removeFromQueue(socketA.id, mode);
-  removeFromQueue(socketB.id, mode);
+function createMatchedRoom(id1, id2, mode, sharedTags = []) {
+  const s1 = io.sockets.sockets.get(id1);
+  const s2 = io.sockets.sockets.get(id2);
+  const m1 = socketMeta.get(id1);
+  const m2 = socketMeta.get(id2);
+  if (!s1 || !s2 || !m1 || !m2) return;
 
-  const roomId = `room_${socketA.id}_${socketB.id}_${Date.now()}`;
-  socketA.join(roomId);
-  socketB.join(roomId);
+  const roomId = `room_${crypto.randomBytes(6).toString('hex')}`;
+  m1.roomId = roomId;
+  m2.roomId = roomId;
+  s1.join(roomId);
+  s2.join(roomId);
 
-  userState.set(socketA.id, {
-    mode,
+  const room = {
     roomId,
-    nickname: infoA.nickname,
-    isOwner: infoA.isOwner,
-    accountUsername: infoA.accountUsername,
-    nameColor: infoA.nameColor,
-    ageGroup: sanitizeAgeGroup(infoA.ageGroup),
-    gender: sanitizeGender(infoA.gender)
-  });
-  userState.set(socketB.id, {
     mode,
-    roomId,
-    nickname: infoB.nickname,
-    isOwner: infoB.isOwner,
-    accountUsername: infoB.accountUsername,
-    nameColor: infoB.nameColor,
-    ageGroup: sanitizeAgeGroup(infoB.ageGroup),
-    gender: sanitizeGender(infoB.gender)
-  });
-
-  const roomData = {
-    mode,
-    users: [socketA.id, socketB.id],
-    msgCounts: { [socketA.id]: 0, [socketB.id]: 0 },
-    rewarded: false,
-    voiceTimer: null,
-    usedTopicIndices: new Set(),
-    lastTopicIndex: -1,
-    lastTopicAt: 0
+    p1: id1,
+    p2: id2,
+    p1Turns: 0,
+    p2Turns: 0,
+    lastSender: null,
+    rewardGranted: false,
+    lastTopicAt: 0,
+    voiceTimer: null
   };
+  rooms.set(roomId, room);
 
-  if (mode === 'voice') {
-    roomData.voiceTimer = setTimeout(() => {
-      grantRoomCoins(roomId, VOICE_REWARD_COINS, `${VOICE_REWARD_SECONDS}秒以上の通話達成ボーナス！`);
-    }, VOICE_REWARD_SECONDS * 1000);
+  const u1 = m1.usernameLower ? users.get(m1.usernameLower) : null;
+  const u2 = m2.usernameLower ? users.get(m2.usernameLower) : null;
+
+  if (u1) {
+    u1.talkCount = (u1.talkCount || 0) + 1;
+    incrementDailyQuest(u1, 'talk1', 1);
+    incrementDailyQuest(u1, 'talk3', 1);
+    s1.emit('daily-updated', { daily: u1.daily, talkCount: u1.talkCount });
   }
-  rooms.set(roomId, roomData);
+  if (u2) {
+    u2.talkCount = (u2.talkCount || 0) + 1;
+    incrementDailyQuest(u2, 'talk1', 1);
+    incrementDailyQuest(u2, 'talk3', 1);
+    s2.emit('daily-updated', { daily: u2.daily, talkCount: u2.talkCount });
+  }
+  if (u1 || u2) schedulePersist();
 
-  // 累計会話回数とデイリーマッチング進捗を更新
-  await recordMatchStatsForUser(infoA.accountUsername, socketA);
-  await recordMatchStatsForUser(infoB.accountUsername, socketB);
-
-  const ipA = getClientIp(socketA);
-  const ipB = getClientIp(socketB);
-  lastPartnerMap.set(socketA.id, {
-    ip: ipB,
-    socketId: socketB.id,
-    nickname: infoB.nickname,
-    reported: false,
-    isOwner: infoB.isOwner,
-    accountUsername: infoB.accountUsername
-  });
-  lastPartnerMap.set(socketB.id, {
-    ip: ipA,
-    socketId: socketA.id,
-    nickname: infoA.nickname,
-    reported: false,
-    isOwner: infoA.isOwner,
-    accountUsername: infoA.accountUsername
-  });
-
-  const iceServers = getIceServers();
-  const canFriend = Boolean(infoA.accountUsername && infoB.accountUsername && infoA.accountUsername.toLowerCase() !== infoB.accountUsername.toLowerCase());
-
-  const partnerProfileForA = buildPublicProfileItems(infoB.ageGroup, infoB.gender);
-  const partnerProfileForB = buildPublicProfileItems(infoA.ageGroup, infoA.gender);
-
-  socketA.emit('matched', {
+  s1.emit('matched', {
     mode,
     initiator: true,
-    iceServers,
-    partnerNickname: infoB.nickname,
-    partnerIsOwner: infoB.isOwner,
-    partnerColor: infoB.nameColor,
-    partnerAccount: canFriend ? infoB.accountUsername : null,
-    partnerCanReceiveGift: Boolean(infoB.accountUsername),
-    partnerProfile: partnerProfileForA,
+    iceServers: ICE_SERVERS,
+    partnerNickname: m2.nickname,
+    partnerIsOwner: m2.isOwner,
+    partnerColor: u2 ? (u2.nameColor || 'default') : 'default',
+    partnerAccount: u2 ? u2.username : null,
+    partnerCanReceiveGift: Boolean(u2),
+    partnerProfile: formatProfileLabels(m2.ageGroup, m2.gender),
     sharedTags
   });
 
-  socketB.emit('matched', {
+  s2.emit('matched', {
     mode,
     initiator: false,
-    iceServers,
-    partnerNickname: infoA.nickname,
-    partnerIsOwner: infoA.isOwner,
-    partnerColor: infoA.nameColor,
-    partnerAccount: canFriend ? infoA.accountUsername : null,
-    partnerCanReceiveGift: Boolean(infoA.accountUsername),
-    partnerProfile: partnerProfileForB,
+    iceServers: ICE_SERVERS,
+    partnerNickname: m1.nickname,
+    partnerIsOwner: m1.isOwner,
+    partnerColor: u1 ? (u1.nameColor || 'default') : 'default',
+    partnerAccount: u1 ? u1.username : null,
+    partnerCanReceiveGift: Boolean(u1),
+    partnerProfile: formatProfileLabels(m1.ageGroup, m1.gender),
     sharedTags
   });
+
+  if (mode === 'voice') {
+    room.voiceTimer = setTimeout(() => {
+      grantRoomConversationReward(room, '20秒以上の音声通話達成！');
+    }, 20000);
+  }
 }
 
-async function findAndMatchPartner(socket, mode, myInfo, allowAny) {
-  const queue = queues[mode];
-  for (let i = queue.length - 1; i >= 0; i--) {
-    if (!io.sockets.sockets.get(queue[i].socketId)) {
-      clearTimeout(queue[i].fallbackTimer);
-      queue.splice(i, 1);
+function grantRoomConversationReward(room, reason) {
+  if (!room || room.rewardGranted) return;
+  room.rewardGranted = true;
+
+  [room.p1, room.p2].forEach(sid => {
+    const m = socketMeta.get(sid);
+    if (!m || !m.usernameLower) return;
+    const u = users.get(m.usernameLower);
+    if (!u) return;
+    u.coins = (u.coins || 0) + 20;
+    const sock = io.sockets.sockets.get(sid);
+    if (sock) {
+      sock.emit('coins-updated', { coins: u.coins, earned: 20, reason });
     }
-  }
-
-  if (myInfo.tags.length > 0) {
-    for (let i = 0; i < queue.length; i++) {
-      const candidate = queue[i];
-      if (candidate.socketId === socket.id) continue;
-      if (isPairBlocked(socket.id, candidate.socketId)) continue;
-      const sharedTags = myInfo.tags.filter(t => candidate.tags.includes(t));
-      if (sharedTags.length > 0) {
-        const partnerSocket = io.sockets.sockets.get(candidate.socketId);
-        if (partnerSocket) {
-          await createMatch(partnerSocket, candidate, socket, myInfo, mode, sharedTags);
-          return true;
-        }
-      }
-    }
-  }
-
-  if (allowAny || myInfo.tags.length === 0) {
-    for (let i = 0; i < queue.length; i++) {
-      const candidate = queue[i];
-      if (candidate.socketId === socket.id) continue;
-      if (isPairBlocked(socket.id, candidate.socketId)) continue;
-      const partnerSocket = io.sockets.sockets.get(candidate.socketId);
-      if (partnerSocket) {
-        const sharedTags = myInfo.tags.filter(t => candidate.tags.includes(t));
-        await createMatch(partnerSocket, candidate, socket, myInfo, mode, sharedTags);
-        return true;
-      }
-    }
-  }
-
-  return false;
-}
-
-
-const OX_DIFFICULT_QUESTIONS = [
-  {
-    category: '理科・宇宙難問',
-    statement: '金星は太陽系の惑星の中で、自転の向きが地球と逆（東から西へ回る）である。',
-    answer: 'O',
-    explanation: '金星はほぼ逆回転（東から西へ自転）します'
-  },
-  {
-    category: '地理・世界難問',
-    statement: 'オーストラリアの首都はシドニーである。',
-    answer: 'X',
-    explanation: 'オーストラリアの首都はキャンベラです'
-  },
-  {
-    category: '歴史・文化難問',
-    statement: '日本で初めて「円」という通貨単位が法定通貨として採用されたのは明治時代である。',
-    answer: 'O',
-    explanation: '1871年（明治4年）の新貨条例で「円」が採用されました'
-  },
-  {
-    category: '数学・雑学難問',
-    statement: '0（ゼロ）は偶数である。',
-    answer: 'O',
-    explanation: '2で割り切れる整数（0 = 2×0）なので0は偶数です'
-  },
-  {
-    category: '生物・自然難問',
-    statement: 'タコの心臓は1つしかない。',
-    answer: 'X',
-    explanation: 'タコには全身に送る心臓1つとエラに送る心臓2つの計3つがあります'
-  },
-  {
-    category: '地理・日本難問',
-    statement: '日本国内で最も面積が大きい湖は琵琶湖だが、最も水深が深い湖は田沢湖である。',
-    answer: 'O',
-    explanation: '田沢湖の最深部は423.4mで日本一深い湖です'
-  },
-  {
-    category: '化学・元素難問',
-    statement: '元素記号「Au」は銀を表す。',
-    answer: 'X',
-    explanation: 'Auは金（Gold）、銀はAgです'
-  },
-  {
-    category: '文学・言語難問',
-    statement: '「うなぎ文（僕はうなぎだ）」のような省略構文は日本語学で「うなぎ文」と呼ばれる。',
-    answer: 'O',
-    explanation: '奥津敬一郎らが提唱した「うなぎ文」として知られています'
-  }
-];
-
-const OX_TOTAL_QUESTIONS = 5;
-const OX_ROUND_SECONDS = 15;
-const OX_WIN_TEAM_COINS = 500;
-const OX_DRAW_ALL_COINS = 250;
-const OX_ALLOWED_REACTIONS = ['🔥', '👏', '😂', '😮', '❤️', '🎉'];
-
-let activeOxGame = null;
-
-function pickOxFiveQuestions() {
-  const pool = [...OX_DIFFICULT_QUESTIONS];
-  for (let i = pool.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return pool.slice(0, OX_TOTAL_QUESTIONS);
-}
-
-function assignHalfTeams(socketIds) {
-  const shuffled = [...socketIds];
-  for (let i = shuffled.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  const half = Math.ceil(shuffled.length / 2);
-  const teamMap = new Map();
-  shuffled.forEach((sid, idx) => {
-    teamMap.set(sid, idx < half ? 'red' : 'blue');
   });
-  return teamMap;
+  schedulePersist();
 }
 
-function getOxPlayerLabel(socketId) {
-  const st = userState.get(socketId);
-  if (st && st.nickname) return st.nickname;
-  const s = io.sockets.sockets.get(socketId);
-  if (s && s.data && s.data.nickname) return s.data.nickname;
-  return `プレイヤー${socketId.slice(0, 4)}`;
+function getPollSummary(poll) {
+  if (!poll) return null;
+  let yesCount = 0;
+  let noCount = 0;
+  for (const r of poll.responses.values()) {
+    if (r.choice === 'yes') yesCount++;
+    else if (r.choice === 'no') noCount++;
+  }
+  return {
+    pollId: poll.pollId,
+    mode: poll.mode,
+    allowFreeComment: poll.allowFreeComment,
+    yesCount,
+    noCount,
+    totalCount: poll.responses.size
+  };
 }
 
-function clearOxTimers() {
-  if (!activeOxGame) return;
-  if (activeOxGame.roundTimer) {
-    clearTimeout(activeOxGame.roundTimer);
-    activeOxGame.roundTimer = null;
-  }
-  if (activeOxGame.nextRoundTimer) {
-    clearTimeout(activeOxGame.nextRoundTimer);
-    activeOxGame.nextRoundTimer = null;
-  }
-}
-
-async function rewardOxParticipants(targetSocketIds, coinAmount, reasonLabel) {
-  for (const sid of targetSocketIds) {
-    const clientSocket = io.sockets.sockets.get(sid);
-    if (!clientSocket) continue;
-    const st = userState.get(sid);
-    if (st && st.isOwner) {
-      clientSocket.emit('system-notice', `👑 ${reasonLabel}（管理者は無制限コイン所持中 ∞）`);
-      continue;
-    }
-    const accName = st && st.accountUsername ? st.accountUsername : null;
-    if (accName) {
-      const user = await getUser(accName);
-      if (user) {
-        user.coins += coinAmount;
-        await saveUser(user);
-        clientSocket.emit('coins-updated', {
-          coins: user.coins,
-          earned: coinAmount,
-          reason: reasonLabel
-        });
-      }
-    } else {
-      clientSocket.emit('system-notice', `💡 ${reasonLabel}！ログインすると +${coinAmount} コインをアカウント保存できます。`);
-    }
-  }
-}
-
-async function finishOxGame(reason = '全5問終了') {
-  if (!activeOxGame) return;
-  clearOxTimers();
-  const game = activeOxGame;
-  activeOxGame = null;
-
-  const redTotal = game.teamScores.red;
-  const blueTotal = game.teamScores.blue;
-  let winner = 'none';
-  let rewardPerWinner = 0;
-
-  if (reason !== '管理者により終了') {
-    if (redTotal > blueTotal) {
-      winner = 'red';
-      rewardPerWinner = OX_WIN_TEAM_COINS;
-    } else if (blueTotal > redTotal) {
-      winner = 'blue';
-      rewardPerWinner = OX_WIN_TEAM_COINS;
-    } else {
-      winner = 'draw';
-      rewardPerWinner = OX_DRAW_ALL_COINS;
-    }
-  }
-
-  io.emit('ox-game-ended', {
-    teamScores: { red: redTotal, blue: blueTotal },
-    winner,
-    rewardPerWinner,
-    reason
-  });
-
-  if (winner === 'red' || winner === 'blue') {
-    const winners = [];
-    for (const [sid, team] of game.teams.entries()) {
-      if (team === winner) winners.push(sid);
-    }
-    const teamName = winner === 'red' ? '赤組' : '青組';
-    await rewardOxParticipants(winners, rewardPerWinner, `${teamName}優勝ボーナス（5問正解者数合計 ${Math.max(redTotal, blueTotal)}人）`);
-  } else if (winner === 'draw') {
-    const allParticipants = Array.from(game.teams.keys());
-    await rewardOxParticipants(allParticipants, rewardPerWinner, `同点引き分けボーナス（両チーム ${redTotal}人）`);
-  }
-}
-
-function finalizeOxRound(roundIndex) {
-  if (!activeOxGame || activeOxGame.roundIndex !== roundIndex) return;
-  const q = activeOxGame.questions[roundIndex];
-  if (!q) return;
-
-  let redAdded = 0;
-  let blueAdded = 0;
-
-  for (const [sid, ans] of activeOxGame.answers.entries()) {
-    if (ans === q.answer) {
-      const team = activeOxGame.teams.get(sid);
-      if (team === 'red') {
-        redAdded += 1;
-        activeOxGame.teamScores.red += 1;
-      } else if (team === 'blue') {
-        blueAdded += 1;
-        activeOxGame.teamScores.blue += 1;
-      }
-    }
-  }
-
-  io.emit('ox-game-round-summary', {
-    roundIndex,
-    correctAnswer: q.answer,
-    redAdded,
-    blueAdded,
-    teamScores: { ...activeOxGame.teamScores },
-    explanation: q.explanation
-  });
-
-  const nextIdx = roundIndex + 1;
-  if (nextIdx >= activeOxGame.questions.length) {
-    activeOxGame.nextRoundTimer = setTimeout(() => {
-      finishOxGame('全5問終了');
-    }, 3200);
-  } else {
-    activeOxGame.nextRoundTimer = setTimeout(() => {
-      if (!activeOxGame) return;
-      activeOxGame.roundIndex = nextIdx;
-      emitOxRound(false);
-    }, 3200);
-  }
-}
-
-function emitOxRound(isFirstRound = false) {
-  if (!activeOxGame) return;
-  const q = activeOxGame.questions[activeOxGame.roundIndex];
-  if (!q) {
-    finishOxGame('全5問終了');
+function emitOwnerPollResults(targetSocket) {
+  if (!activePoll) {
+    targetSocket.emit('owner-poll-results', null);
     return;
   }
+  const summary = getPollSummary(activePoll);
+  targetSocket.emit('owner-poll-results', {
+    ...summary,
+    question: activePoll.question,
+    responses: Array.from(activePoll.responses.values()).slice(-100).reverse()
+  });
+}
 
-  activeOxGame.answers = new Map();
-  const durationMs = OX_ROUND_SECONDS * 1000;
-  activeOxGame.endsAt = Date.now() + durationMs;
-  const currentRoundIdx = activeOxGame.roundIndex;
+// ==========================================
+// 5. 管理者向けリアルタイム負荷確認 API (/api/admin/load)
+// ==========================================
+app.get('/api/admin/load', (req, res) => {
+  const key = String(req.query.owner || req.headers['x-owner-key'] || '').trim();
+  if (!OWNER_KEY || key !== OWNER_KEY) {
+    return res.status(403).json({ ok: false, error: 'Forbidden: Invalid owner key' });
+  }
 
-  for (const [sid, clientSocket] of io.sockets.sockets) {
-    const myTeam = activeOxGame.teams.get(sid) || 'spectator';
-    clientSocket.emit(isFirstRound ? 'ox-game-started' : 'ox-game-round', {
-      gameId: activeOxGame.gameId,
-      roundIndex: currentRoundIdx,
-      totalQuestions: OX_TOTAL_QUESTIONS,
-      roundSeconds: OX_ROUND_SECONDS,
-      endsAt: activeOxGame.endsAt,
-      myTeam,
-      teamScores: { ...activeOxGame.teamScores },
-      question: {
-        category: q.category,
-        statement: q.statement
-      }
+  const mem = process.memoryUsage();
+  const lats = loadMetrics.recentLatencyMs;
+  const avgLatencyMs = lats.length > 0
+    ? Number((lats.reduce((a, b) => a + b, 0) / lats.length).toFixed(2))
+    : 0;
+
+  res.json({
+    ok: true,
+    timestamp: new Date().toISOString(),
+    uptimeSec: Math.floor((Date.now() - loadMetrics.startedAt) / 1000),
+    connections: {
+      actualSockets: io.engine.clientsCount,
+      displayedOnline: io.engine.clientsCount + onlineBoost,
+      onlineBoost,
+      peakSockets: loadMetrics.peakSockets,
+      waitingText: waitingText.length,
+      waitingVoice: waitingVoice.length,
+      activeRooms: rooms.size
+    },
+    memoryMB: {
+      rss: Number((mem.rss / 1024 / 1024).toFixed(1)),
+      heapUsed: Number((mem.heapUsed / 1024 / 1024).toFixed(1)),
+      heapTotal: Number((mem.heapTotal / 1024 / 1024).toFixed(1))
+    },
+    traffic: {
+      httpRequests: loadMetrics.httpRequests,
+      wsEventsIn: loadMetrics.wsEventsIn,
+      avgHttpLatencyMs: avgLatencyMs
+    },
+    database: {
+      connected: Boolean(pool),
+      registeredUsers: users.size
+    }
+  });
+});
+
+// ==========================================
+// 6. Socket.IO イベントハンドラ（全機能・全イベント完全対応）
+// ==========================================
+io.on('connection', (socket) => {
+  const realCount = io.engine.clientsCount;
+  if (realCount > loadMetrics.peakSockets) loadMetrics.peakSockets = realCount;
+
+  socketMeta.set(socket.id, {
+    id: socket.id,
+    ip: getClientIp(socket),
+    isOwner: false,
+    usernameLower: null,
+    nickname: '名無しさん',
+    tags: [],
+    ageGroup: 'private',
+    gender: 'private',
+    roomId: null,
+    blockedIds: new Set(),
+    blockedAccounts: new Set(),
+    lastChatAt: 0,
+    lastAllChatAt: 0
+  });
+
+  socket.use((packet, next) => {
+    loadMetrics.wsEventsIn++;
+    next();
+  });
+
+  socket.emit('shop-catalog', SHOP_CATALOG);
+  scheduleBroadcastOnlineCount();
+
+  if (activePoll) {
+    socket.emit('owner-global-notice', {
+      message: activePoll.question,
+      poll: getPollSummary(activePoll)
     });
   }
 
-  activeOxGame.roundTimer = setTimeout(() => {
-    finalizeOxRound(currentRoundIdx);
-  }, durationMs);
-}
-
-
-
-// --- 管理者アンケート管理 ---
-let activeGlobalPoll = null;
-let globalPollCloseTimer = null;
-
-function closeActiveGlobalPoll(reason = 'closed') {
-  if (globalPollCloseTimer) {
-    clearTimeout(globalPollCloseTimer);
-    globalPollCloseTimer = null;
-  }
-  if (!activeGlobalPoll) return;
-  activeGlobalPoll = null;
-  io.emit('global-poll-closed', { reason });
-  for (const [sid, s] of io.sockets.sockets) {
-    const sState = userState.get(sid);
-    if (sState && sState.isOwner) {
-      s.emit('owner-poll-results', null);
-    }
-  }
-}
-
-// --- ブロック管理（IP / ユーザーID / セッション単位） ---
-const blockedIpsBySocket = new Map();
-const blockedAccountsBySocket = new Map();
-const lastInquiryTimeByIp = new Map();
-
-function getSocketAccountLower(socketId) {
-  const st = userState.get(socketId);
-  if (st && st.accountUsername) return st.accountUsername.toLowerCase();
-  return null;
-}
-
-function isSocketBlockedBy(blockerSocketId, targetSocketId) {
-  const targetSock = io.sockets.sockets.get(targetSocketId);
-  if (!targetSock) return false;
-  const targetIp = getClientIp(targetSock);
-  const ipSet = blockedIpsBySocket.get(blockerSocketId);
-  if (ipSet && targetIp && ipSet.has(targetIp)) return true;
-
-  const targetAcc = getSocketAccountLower(targetSocketId);
-  const accSet = blockedAccountsBySocket.get(blockerSocketId);
-  if (accSet && targetAcc && accSet.has(targetAcc)) return true;
-  return false;
-}
-
-function isPairBlocked(socketIdA, socketIdB) {
-  return isSocketBlockedBy(socketIdA, socketIdB) || isSocketBlockedBy(socketIdB, socketIdA);
-}
-
-io.on('connection', async (socket) => {
-  const clientIp = getClientIp(socket);
-  broadcastOnlineCount();
-
-  if (await isIpBanned(clientIp)) {
-    socket.emit('banned', '通報が規定回数に達したため、一時的に利用が制限されています。');
-    socket.disconnect(true);
-    return;
-  }
-
-  let loggedInUsername = null;
-  let socketIsOwner = false;
-
-  function bindSocketToAccount(username) {
-    const key = username.toLowerCase();
-    loggedInUsername = key;
-    if (!onlineUserSockets.has(key)) onlineUserSockets.set(key, new Set());
-    onlineUserSockets.get(key).add(socket.id);
-  }
-
-  function unbindSocketFromAccount() {
-    if (!loggedInUsername) return;
-    const set = onlineUserSockets.get(loggedInUsername);
-    if (set) {
-      set.delete(socket.id);
-      if (set.size === 0) onlineUserSockets.delete(loggedInUsername);
-    }
-    loggedInUsername = null;
-  }
-
-  socket.emit('shop-catalog', { colors: NAME_COLORS, stamps: STAMPS });
-
-  socket.on('verify-owner', (ownerKey) => {
-    const valid = verifyOwnerKey(ownerKey);
-    if (valid) {
-      socketIsOwner = true;
-      socket.emit('owner-online-boost-updated', { boost: ownerOnlineBoost });
-    }
+  // --- オーナー認証 ---
+  socket.on('verify-owner', (key) => {
+    const meta = socketMeta.get(socket.id);
+    if (!meta) return;
+    const valid = Boolean(OWNER_KEY && String(key || '').trim() === OWNER_KEY);
+    meta.isOwner = valid;
     socket.emit('owner-verified', valid);
-  });
-
-  // --- アカウント登録 ---
-  socket.on('auth-register', async ({ username, password }) => {
-    try {
-      if (typeof username !== 'string' || typeof password !== 'string') return;
-      const cleanName = username.trim();
-      if (!/^[a-zA-Z0-9_]{3,16}$/.test(cleanName)) {
-        socket.emit('auth-error', 'ユーザーIDは3〜16文字の半角英数字（_可）で入力してください。');
-        return;
-      }
-      if (password.length < 4 || password.length > 50) {
-        socket.emit('auth-error', 'パスワードは4文字以上で設定してください。');
-        return;
-      }
-      if (containsNgWord(cleanName)) {
-        socket.emit('auth-error', '使用できない文字列が含まれています。');
-        return;
-      }
-
-      const existing = await getUser(cleanName);
-      if (existing) {
-        socket.emit('auth-error', 'そのユーザーIDはすでに使われています。');
-        return;
-      }
-
-      const salt = crypto.randomBytes(16).toString('hex');
-      const passwordHash = hashPassword(password, salt);
-      const newUser = {
-        username: cleanName.toLowerCase(),
-        displayName: cleanName,
-        passwordHash,
-        salt,
-        coins: INITIAL_COINS,
-        nameColor: 'default',
-        unlockedColors: ['default'],
-        unlockedStamps: ['hello', 'lol'],
-        friends: [],
-        friendRequests: [],
-        talkCount: 0,
-        dailyDate: getTodayJstString(),
-        dailyProgress: { matches: 0, topics: 0, claimed: [] },
-        ageGroup: 'private',
-        gender: 'private',
-        createdAt: Date.now()
-      };
-      await saveUser(newUser);
-
-      const token = crypto.randomBytes(24).toString('hex');
-      activeTokens.set(token, newUser.username);
-      bindSocketToAccount(newUser.username);
-
-      const friendData = await buildFriendStatusList(newUser);
-      socket.emit('auth-success', {
-        token,
-        user: sanitizeUserForClient(newUser),
-        ...friendData,
-        isNew: true
-      });
-    } catch (err) {
-      console.error('register error:', err);
-      socket.emit('auth-error', '登録処理中にエラーが発生しました。');
+    if (valid) {
+      socket.join('owners');
+      socket.emit('owner-online-boost-updated', { boost: onlineBoost });
+      emitOwnerPollResults(socket);
     }
   });
 
-  // --- ログイン ---
-  socket.on('auth-login', async ({ username, password }) => {
-    try {
-      if (typeof username !== 'string' || typeof password !== 'string') return;
-      const user = await getUser(username.trim());
-      if (!user) {
-        socket.emit('auth-error', 'ユーザーIDまたはパスワードが違います。');
-        return;
-      }
-      const attemptHash = hashPassword(password, user.salt);
-      if (attemptHash !== user.passwordHash) {
-        socket.emit('auth-error', 'ユーザーIDまたはパスワードが違います。');
-        return;
-      }
-
-      if (ensureDailyProgress(user)) {
-        await saveUser(user);
-      }
-
-      const token = crypto.randomBytes(24).toString('hex');
-      activeTokens.set(token, user.username);
-      bindSocketToAccount(user.username);
-
-      const friendData = await buildFriendStatusList(user);
-      socket.emit('auth-success', {
-        token,
-        user: sanitizeUserForClient(user),
-        ...friendData,
-        isNew: false
-      });
-    } catch (err) {
-      console.error('login error:', err);
-      socket.emit('auth-error', 'ログイン中にエラーが発生しました。');
+  // --- アカウント新規登録・ログイン・トークン復元 ---
+  socket.on('auth-register', ({ username, password }) => {
+    const cleanUser = String(username || '').trim();
+    const cleanPass = String(password || '');
+    if (!/^[a-zA-Z0-9_]{3,16}$/.test(cleanUser)) {
+      return socket.emit('auth-error', 'ユーザーIDは半角英数字3〜16文字で入力してください。');
     }
-  });
+    if (containsNgWord(cleanUser)) {
+      return socket.emit('auth-error', '使用できない単語が含まれています。');
+    }
+    if (cleanPass.length < 4 || cleanPass.length > 50) {
+      return socket.emit('auth-error', 'パスワードは4〜50文字で入力してください。');
+    }
+    const lower = cleanUser.toLowerCase();
+    if (users.has(lower)) {
+      return socket.emit('auth-error', 'このユーザーIDは既に使われています。');
+    }
 
-  // --- 自動トークンログイン ---
-  socket.on('auth-token', async (token) => {
-    if (typeof token !== 'string') return;
-    const uname = activeTokens.get(token);
-    if (!uname) {
-      socket.emit('auth-token-invalid');
-      return;
+    const salt = crypto.randomBytes(8).toString('hex');
+    const passHash = crypto.scryptSync(cleanPass, salt, 32).toString('hex');
+    const userObj = {
+      username: cleanUser,
+      salt,
+      passHash,
+      coins: 50,
+      nameColor: 'default',
+      unlockedColors: ['default'],
+      unlockedStamps: ['hello', 'lol'],
+      friends: [],
+      friendRequests: [],
+      talkCount: 0,
+      ageGroup: 'private',
+      gender: 'private',
+      daily: null
+    };
+    ensureDailyState(userObj);
+    users.set(lower, userObj);
+
+    const token = crypto.randomBytes(24).toString('hex');
+    sessions.set(token, lower);
+    onlineUsers.set(lower, socket.id);
+
+    const meta = socketMeta.get(socket.id);
+    if (meta) {
+      meta.usernameLower = lower;
+      if (meta.nickname === '名無しさん') meta.nickname = cleanUser;
     }
-    const user = await getUser(uname);
-    if (!user) {
-      socket.emit('auth-token-invalid');
-      return;
-    }
-    if (ensureDailyProgress(user)) {
-      await saveUser(user);
-    }
-    bindSocketToAccount(user.username);
-    const friendData = await buildFriendStatusList(user);
+    schedulePersist();
+
     socket.emit('auth-success', {
       token,
-      user: sanitizeUserForClient(user),
-      ...friendData,
+      user: sanitizeUser(userObj),
+      ...buildFriendsPayload(userObj),
+      isNew: true
+    });
+  });
+
+  socket.on('auth-login', ({ username, password }) => {
+    const lower = String(username || '').trim().toLowerCase();
+    const cleanPass = String(password || '');
+    const userObj = users.get(lower);
+    if (!userObj) {
+      return socket.emit('auth-error', 'ユーザーIDまたはパスワードが違います。');
+    }
+    const hash = crypto.scryptSync(cleanPass, userObj.salt, 32).toString('hex');
+    if (hash !== userObj.passHash) {
+      return socket.emit('auth-error', 'ユーザーIDまたはパスワードが違います。');
+    }
+
+    const token = crypto.randomBytes(24).toString('hex');
+    sessions.set(token, lower);
+    onlineUsers.set(lower, socket.id);
+
+    const meta = socketMeta.get(socket.id);
+    if (meta) {
+      meta.usernameLower = lower;
+      if (meta.nickname === '名無しさん') meta.nickname = userObj.username;
+    }
+    ensureDailyState(userObj);
+    schedulePersist();
+
+    socket.emit('auth-success', {
+      token,
+      user: sanitizeUser(userObj),
+      ...buildFriendsPayload(userObj),
+      isNew: false
+    });
+  });
+
+  socket.on('auth-token', (token) => {
+    const lower = sessions.get(String(token || ''));
+    const userObj = lower ? users.get(lower) : null;
+    if (!userObj) {
+      return socket.emit('auth-token-invalid');
+    }
+    onlineUsers.set(lower, socket.id);
+    const meta = socketMeta.get(socket.id);
+    if (meta) {
+      meta.usernameLower = lower;
+      if (meta.nickname === '名無しさん') meta.nickname = userObj.username;
+    }
+    ensureDailyState(userObj);
+    socket.emit('auth-success', {
+      token,
+      user: sanitizeUser(userObj),
+      ...buildFriendsPayload(userObj),
       isNew: false
     });
   });
 
   socket.on('auth-logout', (token) => {
-    if (typeof token === 'string') activeTokens.delete(token);
-    unbindSocketFromAccount();
+    if (token) sessions.delete(String(token));
+    const meta = socketMeta.get(socket.id);
+    if (meta && meta.usernameLower) {
+      onlineUsers.delete(meta.usernameLower);
+      meta.usernameLower = null;
+    }
   });
 
-  // --- デイリークエスト一覧取得＆報酬受取 ---
-  socket.on('get-daily', async () => {
-    if (!loggedInUsername) return;
-    const user = await getUser(loggedInUsername);
+  // --- デイリー＆ランキング ---
+  socket.on('get-daily', () => {
+    const user = getUserFromSocket(socket);
     if (!user) return;
-    if (ensureDailyProgress(user)) {
-      await saveUser(user);
-    }
-    socket.emit('daily-updated', {
-      daily: buildDailyStatus(user),
-      talkCount: user.talkCount || 0
+    ensureDailyState(user);
+    socket.emit('daily-updated', { daily: user.daily, talkCount: user.talkCount || 0 });
+  });
+
+  socket.on('claim-daily-quest', (questId) => {
+    const user = getUserFromSocket(socket);
+    if (!user) return;
+    const daily = ensureDailyState(user);
+    const q = daily.quests.find(x => x.id === questId);
+    if (!q || !q.completed || q.claimed) return;
+    q.claimed = true;
+    user.coins = (user.coins || 0) + q.reward;
+    schedulePersist();
+    socket.emit('daily-claimed', {
+      title: q.title,
+      reward: q.reward,
+      coins: user.coins,
+      daily: user.daily
     });
   });
 
-  socket.on('claim-daily-quest', async (questId) => {
-    try {
-      if (!loggedInUsername || typeof questId !== 'string') return;
-      const quest = DAILY_QUESTS.find(q => q.id === questId);
-      if (!quest) return;
+  socket.on('get-ranking', () => {
+    const sorted = Array.from(users.values())
+      .map(u => ({
+        username: u.username,
+        nameColor: u.nameColor || 'default',
+        talkCount: u.talkCount || 0
+      }))
+      .sort((a, b) => b.talkCount - a.talkCount);
 
-      const user = await getUser(loggedInUsername);
-      if (!user) return;
-      ensureDailyProgress(user);
+    const top15 = sorted.slice(0, 15).map((item, idx) => ({
+      rank: idx + 1,
+      ...item
+    }));
 
-      const currentVal = user.dailyProgress[quest.type] || 0;
-      if (currentVal < quest.target) {
-        socket.emit('system-notice', 'まだクエスト条件を達成していません。');
-        return;
+    const me = getUserFromSocket(socket);
+    let myRank = null;
+    if (me) {
+      const idx = sorted.findIndex(x => x.username.toLowerCase() === me.username.toLowerCase());
+      if (idx !== -1) {
+        myRank = { rank: idx + 1, ...sorted[idx] };
       }
-      if (user.dailyProgress.claimed.includes(quest.id)) {
-        socket.emit('system-notice', '本日の報酬はすでに受け取り済みです。');
-        return;
-      }
-
-      user.dailyProgress.claimed.push(quest.id);
-      user.coins += quest.reward;
-      await saveUser(user);
-
-      socket.emit('daily-claimed', {
-        questId: quest.id,
-        title: quest.title,
-        reward: quest.reward,
-        coins: user.coins,
-        daily: buildDailyStatus(user)
-      });
-    } catch (err) {
-      console.error('claim-daily-quest error:', err);
     }
+    socket.emit('ranking-data', { top15, myRank });
   });
 
-  // --- 累計会話回数ランキング（TOP 15） ---
-  socket.on('get-ranking', async () => {
-    try {
-      const data = await getTalkRanking(loggedInUsername);
-      socket.emit('ranking-data', data);
-    } catch (err) {
-      console.error('get-ranking error:', err);
+  // --- ショップ購入・装備 ---
+  socket.on('shop-action', ({ type, itemId, ownerKey }) => {
+    const meta = socketMeta.get(socket.id);
+    const isOwner = Boolean(meta && meta.isOwner) || Boolean(OWNER_KEY && ownerKey === OWNER_KEY);
+    const user = getUserFromSocket(socket);
+    if (!user && !isOwner) {
+      return socket.emit('shop-error', '購入するにはログインしてください。');
     }
-  });
-
-  // --- お題ボタン（全50種類・連続重複防止・連打クールダウン付き） ---
-  socket.on('draw-topic', async () => {
-    try {
-      const state = userState.get(socket.id);
-      if (!state || !state.roomId) return;
-
-      const room = rooms.get(state.roomId);
-      if (!room) return;
-
-      const now = Date.now();
-      const elapsed = now - (room.lastTopicAt || 0);
-      if (elapsed < TOPIC_COOLDOWN_MS) {
-        const remainSec = Math.ceil((TOPIC_COOLDOWN_MS - elapsed) / 1000);
-        socket.emit('topic-cooldown', { remainingMs: TOPIC_COOLDOWN_MS - elapsed, remainSec });
-        return;
-      }
-      room.lastTopicAt = now;
-
-      if (!(room.usedTopicIndices instanceof Set)) {
-        room.usedTopicIndices = new Set();
-      }
-      if (room.usedTopicIndices.size >= TALK_TOPICS.length) {
-        room.usedTopicIndices.clear();
-      }
-
-      const candidates = [];
-      for (let i = 0; i < TALK_TOPICS.length; i++) {
-        if (!room.usedTopicIndices.has(i) && i !== room.lastTopicIndex) {
-          candidates.push(i);
-        }
-      }
-      if (candidates.length === 0) {
-        for (let i = 0; i < TALK_TOPICS.length; i++) {
-          if (i !== room.lastTopicIndex) candidates.push(i);
-        }
-      }
-
-      const chosenIndex = candidates[Math.floor(Math.random() * candidates.length)];
-      room.usedTopicIndices.add(chosenIndex);
-      room.lastTopicIndex = chosenIndex;
-
-      const topicText = TALK_TOPICS[chosenIndex];
-
-      // 押したユーザーのデイリークエスト「お題ボタンを1回使う」を進捗更新
-      if (loggedInUsername) {
-        const user = await getUser(loggedInUsername);
-        if (user) {
-          ensureDailyProgress(user);
-          user.dailyProgress.topics = (user.dailyProgress.topics || 0) + 1;
-          await saveUser(user);
-          socket.emit('daily-updated', {
-            daily: buildDailyStatus(user),
-            talkCount: user.talkCount || 0
-          });
-        }
-      }
-
-      io.to(state.roomId).emit('topic-drawn', {
-        topic: topicText,
-        number: chosenIndex + 1,
-        total: TALK_TOPICS.length,
-        drawnBy: state.nickname,
-        cooldownMs: TOPIC_COOLDOWN_MS
-      });
-    } catch (err) {
-      console.error('draw-topic error:', err);
-    }
-  });
-
-  // --- ショップ購入・装備（管理者はコイン消費なしで全解放） ---
-  socket.on('shop-action', async ({ type, itemId, ownerKey }) => {
-    const isOwner = socketIsOwner || verifyOwnerKey(ownerKey);
-    if (!loggedInUsername && !isOwner) {
-      socket.emit('system-notice', 'ショップを利用するにはログインが必要です。');
-      return;
-    }
-    if (!loggedInUsername && isOwner) {
-      socket.emit('shop-error', '色の保存にはログインが必要です（スタンプはログインなしでも全種類使えます！）。');
-      return;
-    }
-
-    const user = await getUser(loggedInUsername);
-    if (!user) return;
 
     if (type === 'color') {
-      const colorInfo = NAME_COLORS[itemId];
-      if (!colorInfo) return;
-
-      if (user.unlockedColors.includes(itemId) || isOwner) {
-        if (!user.unlockedColors.includes(itemId)) user.unlockedColors.push(itemId);
-        user.nameColor = itemId;
-        await saveUser(user);
-        socket.emit('user-updated', sanitizeUserForClient(user));
-        return;
+      const item = SHOP_CATALOG.colors[itemId];
+      if (!item) return;
+      if (!user) return;
+      if (!user.unlockedColors.includes(itemId)) {
+        if (!isOwner && (user.coins || 0) < item.price) {
+          return socket.emit('shop-error', 'コインが足りません！');
+        }
+        if (!isOwner) user.coins -= item.price;
+        user.unlockedColors.push(itemId);
       }
-
-      if (user.coins < colorInfo.price) {
-        socket.emit('shop-error', 'コインが足りません！会話してコインを貯めましょう。');
-        return;
-      }
-
-      user.coins -= colorInfo.price;
-      user.unlockedColors.push(itemId);
       user.nameColor = itemId;
-      await saveUser(user);
-      socket.emit('user-updated', sanitizeUserForClient(user));
+      schedulePersist();
+      socket.emit('user-updated', sanitizeUser(user));
     } else if (type === 'stamp') {
-      const stampInfo = STAMPS[itemId];
-      if (!stampInfo) return;
-      if (stampInfo.ownerOnly && !isOwner) {
-        socket.emit('shop-error', 'このスタンプは管理者（OWNER）専用です。');
-        return;
+      const item = SHOP_CATALOG.stamps[itemId];
+      if (!item) return;
+      if (item.ownerOnly && !isOwner) {
+        return socket.emit('shop-error', 'このスタンプは管理者限定です。');
       }
-      if (user.unlockedStamps.includes(itemId)) return;
-
-      if (!isOwner) {
-        if (user.coins < stampInfo.price) {
-          socket.emit('shop-error', 'コインが足りません！');
-          return;
+      if (!user) return;
+      if (!user.unlockedStamps.includes(itemId)) {
+        if (!isOwner && (user.coins || 0) < item.price) {
+          return socket.emit('shop-error', 'コインが足りません！');
         }
-        user.coins -= stampInfo.price;
+        if (!isOwner) user.coins -= item.price;
+        user.unlockedStamps.push(itemId);
       }
-      user.unlockedStamps.push(itemId);
-      await saveUser(user);
-      socket.emit('user-updated', sanitizeUserForClient(user));
+      schedulePersist();
+      socket.emit('user-updated', sanitizeUser(user));
     }
   });
 
-  // --- コインギフト送信（会話中の相手へプレゼント） ---
-  socket.on('gift-coins', async ({ amount, ownerKey }) => {
-    try {
-      const state = userState.get(socket.id);
-      if (!state || !state.roomId) {
-        socket.emit('system-notice', '会話中のみコインを贈ることができます。');
-        return;
-      }
-
-      const room = rooms.get(state.roomId);
-      if (!room) return;
-
-      const partnerSocketId = room.users.find(id => id !== socket.id);
-      const partnerState = partnerSocketId ? userState.get(partnerSocketId) : null;
-      const partnerSocket = partnerSocketId ? io.sockets.sockets.get(partnerSocketId) : null;
-
-      if (!partnerState || !partnerSocket) {
-        socket.emit('system-notice', '相手が見つかりませんでした。');
-        return;
-      }
-
-      const isOwner = state.isOwner || socketIsOwner || verifyOwnerKey(ownerKey);
-      const allowedAmounts = isOwner ? [10, 50, 100, 500, 1000] : [10, 50, 100, 500];
-      const giftAmount = Number(amount);
-
-      if (!allowedAmounts.includes(giftAmount)) {
-        socket.emit('system-notice', '指定されたコイン数は贈れません。');
-        return;
-      }
-
-      if (!loggedInUsername && !isOwner) {
-        socket.emit('system-notice', 'コインを贈るにはログインが必要です。');
-        return;
-      }
-
-      if (!partnerState.accountUsername) {
-        socket.emit('system-notice', '相手はゲスト利用中のためコインを受け取れません（相手にログインしてもらうと贈れます）。');
-        return;
-      }
-
-      if (loggedInUsername && loggedInUsername === partnerState.accountUsername.toLowerCase()) {
-        socket.emit('system-notice', '自分自身のアカウントには贈れません。');
-        return;
-      }
-
-      const receiver = await getUser(partnerState.accountUsername);
-      if (!receiver) {
-        socket.emit('system-notice', '相手のアカウント情報が見つかりませんでした。');
-        return;
-      }
-
-      let senderRemainingCoins = null;
-      if (!isOwner) {
-        const sender = await getUser(loggedInUsername);
-        if (!sender) return;
-        if (sender.coins < giftAmount) {
-          socket.emit('system-notice', `コインが足りません（現在の所持コイン: ${sender.coins}枚）`);
-          return;
-        }
-        sender.coins -= giftAmount;
-        await saveUser(sender);
-        senderRemainingCoins = sender.coins;
-      } else if (loggedInUsername) {
-        const sender = await getUser(loggedInUsername);
-        if (sender) senderRemainingCoins = sender.coins;
-      }
-
-      receiver.coins += giftAmount;
-      await saveUser(receiver);
-
-      socket.emit('gift-sent', {
-        amount: giftAmount,
-        toNickname: partnerState.nickname,
-        remainingCoins: senderRemainingCoins,
-        isOwner
-      });
-
-      partnerSocket.emit('gift-received', {
-        amount: giftAmount,
-        fromNickname: state.nickname,
-        fromIsOwner: isOwner,
-        newCoins: receiver.coins
-      });
-    } catch (err) {
-      console.error('gift-coins error:', err);
-      socket.emit('system-notice', 'コインギフトの処理中にエラーが発生しました。');
-    }
-  });
-
-  // --- フレンド検索・申請・承認・一覧更新 ---
-  socket.on('friend-search', async (query) => {
-    try {
-      if (!loggedInUsername) {
-        socket.emit('friend-search-results', { query: '', results: [], error: 'フレンド検索にはログインが必要です。' });
-        return;
-      }
-      const me = await getUser(loggedInUsername);
-      if (!me) return;
-
-      const cleanQuery = typeof query === 'string' ? query.trim().slice(0, 20) : '';
-      if (!cleanQuery) {
-        socket.emit('friend-search-results', { query: '', results: [] });
-        return;
-      }
-
-      const results = await searchUsersForFriend(cleanQuery, me);
-      socket.emit('friend-search-results', { query: cleanQuery, results });
-    } catch (err) {
-      console.error('friend-search error:', err);
-      socket.emit('friend-search-results', { query: '', results: [], error: '検索中にエラーが発生しました。' });
-    }
-  });
-
-  socket.on('refresh-friends', async () => {
-    if (!loggedInUsername) return;
-    const user = await getUser(loggedInUsername);
+  // --- フレンド機能 ---
+  socket.on('refresh-friends', () => {
+    const user = getUserFromSocket(socket);
     if (!user) return;
-    const friendData = await buildFriendStatusList(user);
-    socket.emit('friends-updated', friendData);
+    socket.emit('friends-updated', buildFriendsPayload(user));
   });
 
-  socket.on('friend-request', async (targetUsername) => {
-    if (!loggedInUsername || typeof targetUsername !== 'string') return;
-    const sender = await getUser(loggedInUsername);
-    const target = await getUser(targetUsername);
-    if (!sender || !target || sender.username === target.username) return;
+  socket.on('friend-search', (rawQuery) => {
+    const user = getUserFromSocket(socket);
+    if (!user) return;
+    const query = String(rawQuery || '').trim();
+    if (!query) return socket.emit('friend-search-results', { query: '', results: [] });
 
-    const senderDisplay = sender.displayName || sender.username;
-    const targetDisplay = target.displayName || target.username;
+    const qLower = query.toLowerCase();
+    const myLower = user.username.toLowerCase();
+    const results = [];
 
-    if (sender.friends.some(f => f.toLowerCase() === target.username)) {
-      socket.emit('system-notice', 'すでにフレンド登録されています。');
-      return;
+    for (const [uLower, uObj] of users.entries()) {
+      if (uLower.includes(qLower)) {
+        results.push({
+          username: uObj.username,
+          nameColor: uObj.nameColor || 'default',
+          online: onlineUsers.has(uLower),
+          isSelf: uLower === myLower,
+          isFriend: (user.friends || []).includes(uLower),
+          hasIncomingRequest: (user.friendRequests || []).includes(uLower)
+        });
+        if (results.length >= 15) break;
+      }
+    }
+    socket.emit('friend-search-results', { query, results });
+  });
+
+  socket.on('friend-request', (targetUsername) => {
+    const user = getUserFromSocket(socket);
+    if (!user) return;
+    const targetLower = String(targetUsername || '').trim().toLowerCase();
+    const myLower = user.username.toLowerCase();
+    const targetUser = users.get(targetLower);
+    if (!targetUser || targetLower === myLower) return;
+
+    if ((user.friends || []).includes(targetLower)) return;
+    if (!targetUser.friendRequests) targetUser.friendRequests = [];
+    if (!targetUser.friendRequests.includes(myLower)) {
+      targetUser.friendRequests.push(myLower);
+      schedulePersist();
     }
 
-    if (sender.friendRequests.some(r => r.toLowerCase() === target.username)) {
-      sender.friendRequests = sender.friendRequests.filter(r => r.toLowerCase() !== target.username);
-      if (!sender.friends.includes(targetDisplay)) sender.friends.push(targetDisplay);
-      if (!target.friends.includes(senderDisplay)) target.friends.push(senderDisplay);
-      await saveUser(sender);
-      await saveUser(target);
-      socket.emit('friends-updated', await buildFriendStatusList(sender));
-      socket.emit('system-notice', `🎉 ${targetDisplay} さんと相互フレンドになりました！`);
-      return;
+    const targetSockId = onlineUsers.get(targetLower);
+    if (targetSockId) {
+      const tSock = io.sockets.sockets.get(targetSockId);
+      if (tSock) {
+        tSock.emit('friends-updated', buildFriendsPayload(targetUser));
+        tSock.emit('invite-notice', `💌 ${user.username} さんからフレンド申請が届きました！`);
+      }
     }
+    socket.emit('invite-notice', `🤝 ${targetUser.username} さんにフレンド申請を送りました！`);
+  });
 
-    if (!target.friendRequests.some(r => r.toLowerCase() === sender.username)) {
-      target.friendRequests.push(senderDisplay);
-      await saveUser(target);
-    }
+  socket.on('friend-accept', (requesterUsername) => {
+    const user = getUserFromSocket(socket);
+    if (!user) return;
+    const reqLower = String(requesterUsername || '').trim().toLowerCase();
+    const myLower = user.username.toLowerCase();
+    const reqUser = users.get(reqLower);
+    if (!reqUser) return;
 
-    socket.emit('system-notice', `🤝 ${targetDisplay} さんにフレンド申請を送りました！`);
+    user.friendRequests = (user.friendRequests || []).filter(x => x !== reqLower);
+    if (!user.friends) user.friends = [];
+    if (!reqUser.friends) reqUser.friends = [];
+    if (!user.friends.includes(reqLower)) user.friends.push(reqLower);
+    if (!reqUser.friends.includes(myLower)) reqUser.friends.push(myLower);
+    schedulePersist();
 
-    const targetSockets = onlineUserSockets.get(target.username);
-    if (targetSockets) {
-      const targetFriendData = await buildFriendStatusList(target);
-      for (const sid of targetSockets) {
-        io.to(sid).emit('friends-updated', targetFriendData);
-        io.to(sid).emit('system-notice', `💌 ${senderDisplay} さんからフレンド申請が届きました！`);
+    socket.emit('friends-updated', buildFriendsPayload(user));
+    const reqSockId = onlineUsers.get(reqLower);
+    if (reqSockId) {
+      const rSock = io.sockets.sockets.get(reqSockId);
+      if (rSock) {
+        rSock.emit('friends-updated', buildFriendsPayload(reqUser));
+        rSock.emit('invite-notice', `🎉 ${user.username} さんがフレンド申請を承認しました！`);
       }
     }
   });
 
-  socket.on('friend-accept', async (requesterUsername) => {
-    if (!loggedInUsername || typeof requesterUsername !== 'string') return;
-    const me = await getUser(loggedInUsername);
-    const requester = await getUser(requesterUsername);
-    if (!me || !requester) return;
-
-    const meDisplay = me.displayName || me.username;
-    const reqDisplay = requester.displayName || requester.username;
-
-    me.friendRequests = me.friendRequests.filter(r => r.toLowerCase() !== requester.username);
-    if (!me.friends.some(f => f.toLowerCase() === requester.username)) me.friends.push(reqDisplay);
-    if (!requester.friends.some(f => f.toLowerCase() === me.username)) requester.friends.push(meDisplay);
-
-    await saveUser(me);
-    await saveUser(requester);
-
-    socket.emit('friends-updated', await buildFriendStatusList(me));
-
-    const reqSockets = onlineUserSockets.get(requester.username);
-    if (reqSockets) {
-      const reqFriendData = await buildFriendStatusList(requester);
-      for (const sid of reqSockets) {
-        io.to(sid).emit('friends-updated', reqFriendData);
-      }
+  socket.on('friend-invite', ({ targetUsername, mode }) => {
+    const user = getUserFromSocket(socket);
+    if (!user) return;
+    const targetLower = String(targetUsername || '').trim().toLowerCase();
+    const targetSockId = onlineUsers.get(targetLower);
+    if (!targetSockId) {
+      return socket.emit('invite-notice', '相手は現在オフラインです。');
     }
-  });
-
-  // --- フレンドへの直接招待 ---
-  socket.on('friend-invite', async ({ targetUsername, mode }) => {
-    if (!loggedInUsername || typeof targetUsername !== 'string') return;
-    if (mode !== 'text' && mode !== 'voice') return;
-    const me = await getUser(loggedInUsername);
-    if (!me) return;
-    if (!me.friends.some(f => f.toLowerCase() === targetUsername.toLowerCase())) return;
-
-    const targetSockets = onlineUserSockets.get(targetUsername.toLowerCase());
-    if (!targetSockets || targetSockets.size === 0) {
-      socket.emit('invite-notice', '相手は現在オフラインです。');
-      return;
-    }
-
-    const fromDisplay = me.displayName || me.username;
-    for (const sid of targetSockets) {
-      io.to(sid).emit('friend-invite-received', {
-        fromUsername: fromDisplay,
+    const tSock = io.sockets.sockets.get(targetSockId);
+    if (tSock) {
+      tSock.emit('friend-invite-received', {
+        fromUsername: user.username,
         fromSocketId: socket.id,
-        mode
+        mode: mode === 'voice' ? 'voice' : 'text'
       });
-    }
-    socket.emit('invite-notice', `${targetUsername} さんに${mode === 'voice' ? '音声通話' : 'チャット'}の招待を送りました！`);
-  });
-
-  socket.on('friend-invite-accept', async ({ fromSocketId, mode }) => {
-    if (!loggedInUsername) return;
-    const inviterSocket = io.sockets.sockets.get(fromSocketId);
-    if (!inviterSocket) {
-      socket.emit('invite-notice', '相手の接続が切れています。');
-      return;
-    }
-
-    const me = await getUser(loggedInUsername);
-    const inviterState = userState.get(fromSocketId);
-    const inviterAccountName = inviterState && inviterState.accountUsername ? inviterState.accountUsername : null;
-    const inviterUser = inviterAccountName ? await getUser(inviterAccountName) : null;
-
-    leaveCurrentRoom(inviterSocket);
-    leaveCurrentRoom(socket);
-
-    const infoA = {
-      nickname: inviterUser ? (inviterUser.displayName || inviterUser.username) : 'フレンド',
-      isOwner: Boolean(inviterState && inviterState.isOwner),
-      accountUsername: inviterUser ? inviterUser.username : null,
-      nameColor: inviterUser ? inviterUser.nameColor : 'default',
-      ageGroup: inviterUser ? inviterUser.ageGroup : 'private',
-      gender: inviterUser ? inviterUser.gender : 'private'
-    };
-    const infoB = {
-      nickname: me ? (me.displayName || me.username) : 'フレンド',
-      isOwner: socketIsOwner,
-      accountUsername: me ? me.username : null,
-      nameColor: me ? me.nameColor : 'default',
-      ageGroup: me ? me.ageGroup : 'private',
-      gender: me ? me.gender : 'private'
-    };
-
-    await createMatch(inviterSocket, infoA, socket, infoB, mode, ['フレンド招待']);
-  });
-
-  // --- マッチング待機キュー参加 ---
-  socket.on('join-queue', async (payload) => {
-    if (await isIpBanned(clientIp)) {
-      socket.emit('banned', '利用が制限されています。');
-      return;
-    }
-
-    const mode = payload && payload.mode;
-    if (mode !== 'text' && mode !== 'voice') return;
-
-    leaveCurrentRoom(socket);
-    lastPartnerMap.delete(socket.id);
-
-    const { nickname, isOwner } = sanitizeNicknameAndOwner(payload.nickname, payload.ownerKey);
-    if (isOwner) socketIsOwner = true;
-    const tags = sanitizeTags(payload.tags);
-    const ageGroup = sanitizeAgeGroup(payload.ageGroup);
-    const gender = sanitizeGender(payload.gender);
-
-    let nameColor = 'default';
-    let finalNickname = nickname;
-    if (loggedInUsername) {
-      const user = await getUser(loggedInUsername);
-      if (user) {
-        nameColor = user.nameColor || 'default';
-        if (!payload.nickname || !payload.nickname.trim()) {
-          finalNickname = user.displayName || user.username;
-        }
-        user.ageGroup = ageGroup;
-        user.gender = gender;
-        await saveUser(user);
-      }
-    }
-
-    const myInfo = {
-      socketId: socket.id,
-      nickname: finalNickname,
-      tags,
-      isOwner,
-      accountUsername: loggedInUsername,
-      nameColor,
-      ageGroup,
-      gender,
-      fallbackTimer: null
-    };
-
-    if (isOwner) socket.emit('owner-verified', true);
-
-    const matched = await findAndMatchPartner(socket, mode, myInfo, tags.length === 0);
-    if (matched) return;
-
-    userState.set(socket.id, {
-      mode,
-      roomId: null,
-      nickname: finalNickname,
-      isOwner,
-      accountUsername: loggedInUsername,
-      nameColor,
-      ageGroup,
-      gender
-    });
-    queues[mode].push(myInfo);
-
-    if (tags.length > 0) {
-      socket.emit('waiting', { tagSearching: true, tags });
-      myInfo.fallbackTimer = setTimeout(async () => {
-        const stillWaiting = queues[mode].some(item => item.socketId === socket.id);
-        if (!stillWaiting) return;
-        socket.emit('waiting', { tagSearching: false, tags });
-        await findAndMatchPartner(socket, mode, myInfo, true);
-      }, TAG_MATCH_TIMEOUT_MS);
-    } else {
-      socket.emit('waiting', { tagSearching: false, tags: [] });
+      socket.emit('invite-notice', `📨 ${targetUsername} さんに招待を送信しました！`);
     }
   });
 
-  // --- チャットメッセージ＆スタンプ送信 ---
-  socket.on('chat-message', async (payload) => {
-    const state = userState.get(socket.id);
-    if (!state || !state.roomId || state.mode !== 'text') return;
+  socket.on('friend-invite-accept', ({ fromSocketId, mode }) => {
+    const inviterSock = io.sockets.sockets.get(fromSocketId);
+    if (!inviterSock) {
+      return socket.emit('invite-notice', '招待元のユーザーがオフラインになりました。');
+    }
+    leaveCurrentRoom(socket, true);
+    leaveCurrentRoom(inviterSock, true);
+    removeFromQueues(socket.id);
+    removeFromQueues(fromSocketId);
+    createMatchedRoom(fromSocketId, socket.id, mode === 'voice' ? 'voice' : 'text', ['フレンド招待']);
+  });
+
+  // --- マッチング待機・退出 ---
+  socket.on('join-queue', ({ mode, nickname, tags, ageGroup, gender, ownerKey }) => {
+    const meta = socketMeta.get(socket.id);
+    if (!meta) return;
+
+    leaveCurrentRoom(socket, true);
+    removeFromQueues(socket.id);
+
+    if (OWNER_KEY && ownerKey === OWNER_KEY) {
+      meta.isOwner = true;
+      socket.join('owners');
+    }
+
+    const user = getUserFromSocket(socket);
+    const cleanNick = maskNgWords(String(nickname || '').trim()).slice(0, 40);
+    meta.nickname = cleanNick || (user ? user.username : '名無しさん');
+    meta.tags = Array.isArray(tags)
+      ? tags.map(t => maskNgWords(String(t).trim()).slice(0, 20)).filter(Boolean).slice(0, 5)
+      : [];
+    meta.ageGroup = ['private', '10s', '20s', '30s', '40s_plus'].includes(ageGroup) ? ageGroup : 'private';
+    meta.gender = ['private', 'male', 'female', 'other'].includes(gender) ? gender : 'private';
+
+    if (user) {
+      user.ageGroup = meta.ageGroup;
+      user.gender = meta.gender;
+      schedulePersist();
+    }
+
+    tryMatch(socket, mode === 'voice' ? 'voice' : 'text');
+  });
+
+  socket.on('leave', () => {
+    removeFromQueues(socket.id);
+    leaveCurrentRoom(socket, true);
+  });
+
+  // --- お題ボタン ---
+  socket.on('draw-topic', () => {
+    const meta = socketMeta.get(socket.id);
+    if (!meta || !meta.roomId) return;
+    const room = rooms.get(meta.roomId);
+    if (!room) return;
 
     const now = Date.now();
-    const prevTime = lastMsgTime.get(socket.id) || 0;
-    if (now - prevTime < MIN_MSG_INTERVAL_MS) {
-      socket.emit('system-notice', '送信間隔が短すぎます。少し待ってから送信してください。');
-      return;
+    const cooldownMs = 4000;
+    if (now - room.lastTopicAt < cooldownMs) {
+      return socket.emit('topic-cooldown', { remainingMs: cooldownMs - (now - room.lastTopicAt) });
     }
-    lastMsgTime.set(socket.id, now);
+    room.lastTopicAt = now;
 
-    let text = '';
-    let stampId = null;
-    let stampEmoji = null;
-    let isPremiumStamp = false;
-    let isVipStamp = false;
-    let isOwnerStamp = false;
+    const idx = Math.floor(Math.random() * TOPICS.length);
+    const user = getUserFromSocket(socket);
+    if (user) {
+      incrementDailyQuest(user, 'topic1', 1);
+      socket.emit('daily-updated', { daily: user.daily, talkCount: user.talkCount || 0 });
+    }
+
+    io.to(room.roomId).emit('topic-drawn', {
+      topic: TOPICS[idx],
+      number: idx + 1,
+      total: TOPICS.length,
+      drawnBy: meta.nickname,
+      cooldownMs
+    });
+  });
+
+  // --- コインギフト ---
+  socket.on('gift-coins', ({ amount, ownerKey }) => {
+    const meta = socketMeta.get(socket.id);
+    if (!meta || !meta.roomId) return;
+    const room = rooms.get(meta.roomId);
+    if (!room) return;
+
+    const isOwner = meta.isOwner || Boolean(OWNER_KEY && ownerKey === OWNER_KEY);
+    const senderUser = getUserFromSocket(socket);
+    if (!senderUser && !isOwner) return;
+
+    const amt = Math.floor(Number(amount) || 0);
+    if (![10, 50, 100, 500, 1000].includes(amt)) return;
+
+    const partnerId = room.p1 === socket.id ? room.p2 : room.p1;
+    const partnerMeta = socketMeta.get(partnerId);
+    const partnerUser = partnerMeta && partnerMeta.usernameLower ? users.get(partnerMeta.usernameLower) : null;
+    if (!partnerUser) return;
+
+    if (!isOwner) {
+      if ((senderUser.coins || 0) < amt) return;
+      senderUser.coins -= amt;
+    }
+    partnerUser.coins = (partnerUser.coins || 0) + amt;
+    schedulePersist();
+
+    socket.emit('gift-sent', {
+      amount: amt,
+      toNickname: partnerMeta.nickname,
+      remainingCoins: senderUser ? senderUser.coins : null,
+      isOwner
+    });
+
+    const pSock = io.sockets.sockets.get(partnerId);
+    if (pSock) {
+      pSock.emit('gift-received', {
+        amount: amt,
+        fromNickname: meta.nickname,
+        fromIsOwner: isOwner,
+        newCoins: partnerUser.coins
+      });
+    }
+  });
+
+  // --- チャットメッセージ＆スタンプ＆リアクション ---
+  socket.on('chat-message', (payload) => {
+    const meta = socketMeta.get(socket.id);
+    if (!meta || !meta.roomId) return;
+    const room = rooms.get(meta.roomId);
+    if (!room) return;
+
+    const now = Date.now();
+    if (now - meta.lastChatAt < 250) return;
+    meta.lastChatAt = now;
+
+    const user = getUserFromSocket(socket);
+    const nameColor = user ? (user.nameColor || 'default') : 'default';
+    const msgId = `m_${crypto.randomBytes(5).toString('hex')}`;
+    const partnerId = room.p1 === socket.id ? room.p2 : room.p1;
+    const pSock = io.sockets.sockets.get(partnerId);
+
+    // 2往復カウント判定
+    if (room.lastSender !== socket.id) {
+      room.lastSender = socket.id;
+      if (room.p1 === socket.id) room.p1Turns++;
+      else room.p2Turns++;
+      if (room.p1Turns >= 2 && room.p2Turns >= 2) {
+        grantRoomConversationReward(room, 'チャット2往復達成！');
+      }
+    }
 
     if (payload && typeof payload === 'object' && payload.stampId) {
-      const stamp = STAMPS[payload.stampId];
-      if (!stamp) return;
+      const stampInfo = SHOP_CATALOG.stamps[payload.stampId];
+      if (!stampInfo) return;
+      if (stampInfo.ownerOnly && !meta.isOwner) return;
+      const unlocked = user ? (user.unlockedStamps || []) : ['hello', 'lol'];
+      if (!meta.isOwner && !unlocked.includes(payload.stampId)) return;
 
-      if (stamp.ownerOnly && !state.isOwner) {
-        socket.emit('system-notice', 'この超派手スタンプは管理者（OWNER）専用です！');
-        return;
-      }
-
-      if (stamp.price > 0 && !state.isOwner) {
-        if (!state.accountUsername) return;
-        const user = await getUser(state.accountUsername);
-        if (!user || !user.unlockedStamps.includes(payload.stampId)) return;
-      }
-      stampId = payload.stampId;
-      stampEmoji = stamp.emoji;
-      isPremiumStamp = Boolean(stamp.premium);
-      isVipStamp = Boolean(stamp.vip);
-      isOwnerStamp = Boolean(stamp.ownerOnly);
-      text = stamp.label;
-    } else {
-      const rawText = typeof payload === 'string' ? payload : (payload && payload.text);
-      if (typeof rawText !== 'string') return;
-      text = rawText.trim().slice(0, 500);
-      if (!text) return;
-      if (!state.isOwner && containsNgWord(text)) {
-        socket.emit('system-notice', '不適切な表現またはURLが含まれているため送信できませんでした。');
-        return;
-      }
+      const out = {
+        msgId,
+        text: stampInfo.label,
+        stampId: payload.stampId,
+        stampEmoji: stampInfo.emoji,
+        isPremiumStamp: Boolean(stampInfo.premium),
+        isVipStamp: Boolean(stampInfo.vip),
+        isOwnerStamp: Boolean(stampInfo.ownerOnly),
+        nickname: meta.nickname,
+        isOwner: meta.isOwner,
+        nameColor
+      };
+      socket.emit('chat-message-sent', out);
+      if (pSock) pSock.emit('chat-message', out);
+      return;
     }
 
-    const msgId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    socket.emit('chat-message-sent', {
-      msgId,
-      text,
-      stampId,
-      stampEmoji,
-      isPremiumStamp,
-      isVipStamp,
-      isOwnerStamp,
-      isOwner: state.isOwner,
-      nameColor: state.nameColor
-    });
-    socket.to(state.roomId).emit('chat-message', {
-      msgId,
-      text,
-      stampId,
-      stampEmoji,
-      isPremiumStamp,
-      isVipStamp,
-      isOwnerStamp,
-      nickname: state.nickname,
-      isOwner: state.isOwner,
-      nameColor: state.nameColor
-    });
+    const rawText = String(payload || '').trim().slice(0, 500);
+    if (!rawText) return;
+    const cleanText = maskNgWords(rawText);
 
-    const room = rooms.get(state.roomId);
-    if (room && !room.rewarded) {
-      room.msgCounts[socket.id] = (room.msgCounts[socket.id] || 0) + 1;
-      const counts = Object.values(room.msgCounts);
-      if (counts.length === 2 && counts[0] >= CHAT_REWARD_TURNS && counts[1] >= CHAT_REWARD_TURNS) {
-        await grantRoomCoins(state.roomId, CHAT_REWARD_COINS, `${CHAT_REWARD_TURNS}往復チャット達成ボーナス！`);
-      }
-    }
+    const out = {
+      msgId,
+      text: cleanText,
+      nickname: meta.nickname,
+      isOwner: meta.isOwner,
+      nameColor
+    };
+    socket.emit('chat-message-sent', out);
+    if (pSock) pSock.emit('chat-message', out);
   });
 
   socket.on('message-reaction', ({ msgId, emoji }) => {
-    const state = userState.get(socket.id);
-    if (!state || !state.roomId || state.mode !== 'text') return;
-    if (typeof msgId !== 'string' || !ALLOWED_EMOJIS.includes(emoji)) return;
-    socket.to(state.roomId).emit('partner-reaction', { msgId, emoji });
+    const meta = socketMeta.get(socket.id);
+    if (!meta || !meta.roomId) return;
+    const room = rooms.get(meta.roomId);
+    if (!room) return;
+    const partnerId = room.p1 === socket.id ? room.p2 : room.p1;
+    const pSock = io.sockets.sockets.get(partnerId);
+    if (pSock) pSock.emit('partner-reaction', { msgId, emoji });
   });
 
+  // --- WebRTC シグナリング ---
   socket.on('signal', (data) => {
-    const state = userState.get(socket.id);
-    if (state && state.roomId && state.mode === 'voice') {
-      socket.to(state.roomId).emit('signal', data);
-    }
+    const meta = socketMeta.get(socket.id);
+    if (!meta || !meta.roomId) return;
+    const room = rooms.get(meta.roomId);
+    if (!room) return;
+    const partnerId = room.p1 === socket.id ? room.p2 : room.p1;
+    const pSock = io.sockets.sockets.get(partnerId);
+    if (pSock) pSock.emit('signal', data);
   });
 
-  // --- 通報処理 ---
-  socket.on('report-partner', async () => {
-    const target = lastPartnerMap.get(socket.id);
-    if (!target || target.reported) {
-      socket.emit('system-notice', '通報対象の相手がいないか、既に通報済みです。');
-      return;
-    }
+  // --- 通報＆ブロック ---
+  socket.on('report-partner', () => {
+    const meta = socketMeta.get(socket.id);
+    if (!meta || !meta.roomId) return;
+    const room = rooms.get(meta.roomId);
+    if (!room) return;
+    const partnerId = room.p1 === socket.id ? room.p2 : room.p1;
+    const pMeta = socketMeta.get(partnerId);
 
-    target.reported = true;
-    if (!target.isOwner) {
-      const result = await addReportAndCheckBan(target.ip, target.nickname);
-      console.log(`[REPORT] IP: ${target.ip} (${target.nickname}) 累計: ${result.count}回`);
+    reportsLog.unshift({
+      createdAt: Date.now(),
+      reporterName: meta.nickname,
+      targetName: pMeta ? pMeta.nickname : '不明',
+      targetIp: pMeta ? pMeta.ip : '0.0.0.0'
+    });
+    if (reportsLog.length > 100) reportsLog.pop();
+    schedulePersist();
 
-      if (result.banned) {
-        const targetSocket = io.sockets.sockets.get(target.socketId);
-        if (targetSocket) {
-          targetSocket.emit('banned', '複数のユーザーから通報されたため、一時的に接続を制限しました。');
-          targetSocket.disconnect(true);
-        }
-      }
-    }
-
-    leaveCurrentRoom(socket);
+    leaveCurrentRoom(socket, true);
     socket.emit('reported-done');
   });
 
-  socket.on('owner-broadcast-notice', (payload) => {
-    const msgText = typeof payload === 'string' ? payload : (payload && payload.message);
-    const key = typeof payload === 'object' && payload ? payload.ownerKey : undefined;
-    const pollConfig = typeof payload === 'object' && payload && payload.poll ? payload.poll : null;
-    const valid = socketIsOwner || verifyOwnerKey(key);
-    if (!valid) return;
-    if (typeof msgText !== 'string') return;
-    const cleanMsg = msgText.trim().slice(0, 240);
-    if (!cleanMsg) return;
-    if (verifyOwnerKey(key)) socketIsOwner = true;
+  socket.on('block-partner', () => {
+    const meta = socketMeta.get(socket.id);
+    if (!meta || !meta.roomId) return;
+    const room = rooms.get(meta.roomId);
+    if (!room) return;
+    const partnerId = room.p1 === socket.id ? room.p2 : room.p1;
+    const pMeta = socketMeta.get(partnerId);
 
-    let pollPublic = null;
-    if (pollConfig && pollConfig.enabled) {
-      if (globalPollCloseTimer) {
-        clearTimeout(globalPollCloseTimer);
-        globalPollCloseTimer = null;
-      }
-      const mode = pollConfig.mode === 'free' ? 'free' : 'yesno';
-      const allowFreeComment = mode === 'free' || Boolean(pollConfig.allowFreeComment);
-      const rawMins = Number(pollConfig.durationMinutes);
-      const durationMinutes = Number.isFinite(rawMins) && rawMins >= 0
-        ? Math.min(120, Math.floor(rawMins))
-        : 3;
-      const now = Date.now();
-      const expiresAt = durationMinutes > 0 ? now + durationMinutes * 60 * 1000 : null;
-      const pollId = 'poll_' + now.toString(36) + Math.random().toString(36).slice(2, 5);
-
-      activeGlobalPoll = {
-        pollId,
-        question: cleanMsg,
-        mode, // 'yesno' (はい/いいえ + 任意自由コメント) | 'free' (自由記述のみ)
-        allowFreeComment,
-        durationMinutes,
-        expiresAt,
-        createdAt: now,
-        yesCount: 0,
-        noCount: 0,
-        respondedIds: new Set(),
-        responses: []
-      };
-      pollPublic = {
-        pollId,
-        question: cleanMsg,
-        mode,
-        allowFreeComment,
-        durationMinutes,
-        expiresAt,
-        yesCount: 0,
-        noCount: 0,
-        totalCount: 0
-      };
-
-      if (expiresAt) {
-        globalPollCloseTimer = setTimeout(() => {
-          closeActiveGlobalPoll('timeout');
-        }, durationMinutes * 60 * 1000);
-      }
+    meta.blockedIds.add(partnerId);
+    if (pMeta && pMeta.usernameLower) {
+      meta.blockedAccounts.add(pMeta.usernameLower);
     }
 
-    io.emit('owner-global-notice', {
-      message: cleanMsg,
-      sentAt: Date.now(),
-      poll: pollPublic
+    leaveCurrentRoom(socket, true);
+    socket.emit('blocked-done', {
+      nickname: pMeta ? pMeta.nickname : '相手',
+      accountUsername: pMeta && pMeta.usernameLower ? pMeta.usernameLower : null
     });
+  });
 
-    if (activeGlobalPoll) {
-      socket.emit('owner-poll-results', {
-        pollId: activeGlobalPoll.pollId,
-        question: activeGlobalPoll.question,
-        mode: activeGlobalPoll.mode,
-        allowFreeComment: activeGlobalPoll.allowFreeComment,
-        durationMinutes: activeGlobalPoll.durationMinutes,
-        expiresAt: activeGlobalPoll.expiresAt,
-        yesCount: 0,
-        noCount: 0,
-        totalCount: 0,
+  // --- 全員共通チャット ---
+  socket.on('all-chat-message', ({ text }) => {
+    const meta = socketMeta.get(socket.id);
+    if (!meta) return;
+    const now = Date.now();
+    if (now - meta.lastAllChatAt < 500) return;
+    meta.lastAllChatAt = now;
+
+    const clean = maskNgWords(String(text || '').trim()).slice(0, 160);
+    if (!clean) return;
+
+    io.emit('all-chat-message', {
+      senderName: meta.nickname,
+      isOwnerMsg: meta.isOwner,
+      text: clean
+    });
+  });
+
+  // --- 問い合わせ送信 ---
+  socket.on('send-admin-inquiry', ({ category, message }) => {
+    const meta = socketMeta.get(socket.id);
+    const cleanMsg = String(message || '').trim().slice(0, 500);
+    if (cleanMsg.length < 3) {
+      return socket.emit('inquiry-submit-result', { ok: false, message: '3文字以上入力してください。' });
+    }
+    const item = {
+      createdAt: Date.now(),
+      category: String(category || 'その他').slice(0, 40),
+      senderName: meta ? meta.nickname : '名無しさん',
+      senderAccount: meta ? meta.usernameLower : null,
+      senderIp: meta ? meta.ip : '0.0.0.0',
+      message: cleanMsg
+    };
+    inquiriesLog.unshift(item);
+    if (inquiriesLog.length > 100) inquiriesLog.pop();
+    schedulePersist();
+
+    io.to('owners').emit('owner-new-inquiry-alert', {
+      senderName: item.senderName,
+      category: item.category
+    });
+    socket.emit('inquiry-submit-result', { ok: true, message: '管理者へ送信しました。ありがとうございます！' });
+  });
+
+  // --- オーナー専用管理コマンド群 ---
+  socket.on('owner-get-reports', (key) => {
+    const meta = socketMeta.get(socket.id);
+    if (!(meta && meta.isOwner) && !(OWNER_KEY && key === OWNER_KEY)) return;
+    socket.emit('owner-reports-list', reportsLog);
+  });
+
+  socket.on('owner-get-inquiries', (key) => {
+    const meta = socketMeta.get(socket.id);
+    if (!(meta && meta.isOwner) && !(OWNER_KEY && key === OWNER_KEY)) return;
+    socket.emit('owner-inquiries-list', inquiriesLog);
+  });
+
+  socket.on('owner-get-ng-words', (key) => {
+    const meta = socketMeta.get(socket.id);
+    if (!(meta && meta.isOwner) && !(OWNER_KEY && key === OWNER_KEY)) return;
+    socket.emit('owner-ng-words-updated', { words: Array.from(ngWordsSet) });
+  });
+
+  socket.on('owner-add-ng-word', ({ ownerKey, word }) => {
+    const meta = socketMeta.get(socket.id);
+    if (!(meta && meta.isOwner) && !(OWNER_KEY && ownerKey === OWNER_KEY)) return;
+    String(word || '').split(/[,、\s]+/).map(w => w.trim()).filter(Boolean).forEach(w => ngWordsSet.add(w));
+    schedulePersist();
+    io.to('owners').emit('owner-ng-words-updated', { words: Array.from(ngWordsSet) });
+  });
+
+  socket.on('owner-remove-ng-word', ({ ownerKey, word }) => {
+    const meta = socketMeta.get(socket.id);
+    if (!(meta && meta.isOwner) && !(OWNER_KEY && ownerKey === OWNER_KEY)) return;
+    ngWordsSet.delete(String(word || ''));
+    schedulePersist();
+    io.to('owners').emit('owner-ng-words-updated', { words: Array.from(ngWordsSet) });
+  });
+
+  socket.on('owner-get-online-boost', (key) => {
+    const meta = socketMeta.get(socket.id);
+    if (!(meta && meta.isOwner) && !(OWNER_KEY && key === OWNER_KEY)) return;
+    socket.emit('owner-online-boost-updated', { boost: onlineBoost });
+  });
+
+  socket.on('owner-set-online-boost', ({ boost, ownerKey }) => {
+    const meta = socketMeta.get(socket.id);
+    if (!(meta && meta.isOwner) && !(OWNER_KEY && ownerKey === OWNER_KEY)) return;
+    const val = Math.max(0, Math.min(5000, Math.floor(Number(boost) || 0)));
+    onlineBoost = val;
+    io.to('owners').emit('owner-online-boost-updated', { boost: onlineBoost });
+    scheduleBroadcastOnlineCount();
+  });
+
+  // --- 全員お知らせ＆アンケート ---
+  socket.on('owner-broadcast-notice', ({ message, ownerKey, poll }) => {
+    const meta = socketMeta.get(socket.id);
+    if (!(meta && meta.isOwner) && !(OWNER_KEY && ownerKey === OWNER_KEY)) return;
+    const cleanMsg = String(message || '').trim().slice(0, 240);
+    if (!cleanMsg) return;
+
+    if (poll && poll.enabled) {
+      activePoll = {
+        pollId: `poll_${Date.now()}`,
+        question: cleanMsg,
+        mode: poll.mode === 'free' ? 'free' : 'yesno',
+        allowFreeComment: Boolean(poll.allowFreeComment),
+        responses: new Map()
+      };
+      io.emit('owner-global-notice', {
+        message: cleanMsg,
+        poll: getPollSummary(activePoll)
+      });
+      io.to('owners').emit('owner-poll-results', {
+        ...getPollSummary(activePoll),
+        question: activePoll.question,
         responses: []
       });
-    }
-  });
-
-  socket.on('submit-global-poll', (payload) => {
-    if (!activeGlobalPoll || !payload || payload.pollId !== activeGlobalPoll.pollId) {
-      socket.emit('poll-submit-result', { ok: false, message: 'このアンケートはすでに終了しています。' });
-      return;
-    }
-    if (activeGlobalPoll.expiresAt && Date.now() >= activeGlobalPoll.expiresAt) {
-      closeActiveGlobalPoll('timeout');
-      socket.emit('poll-submit-result', { ok: false, message: '受付時間が終了したため回答できません。' });
-      return;
-    }
-
-    const voterKey = loggedInUsername ? `acc:${loggedInUsername.toLowerCase()}` : `ip:${clientIp}`;
-    if (activeGlobalPoll.respondedIds.has(voterKey) && !socketIsOwner) {
-      socket.emit('poll-submit-result', { ok: false, message: 'このアンケートにはすでに回答済みです。' });
-      return;
-    }
-
-    const choice = payload.choice === 'yes' || payload.choice === 'no' ? payload.choice : null;
-    const rawFree = typeof payload.freeText === 'string' ? payload.freeText.trim().slice(0, 200) : '';
-
-    if (activeGlobalPoll.mode === 'yesno') {
-      if (!choice) {
-        socket.emit('poll-submit-result', { ok: false, message: '「はい」または「いいえ」を選択してください。' });
-        return;
-      }
     } else {
-      if (!rawFree) {
-        socket.emit('poll-submit-result', { ok: false, message: '自由回答のメッセージを入力してください。' });
-        return;
-      }
+      io.emit('owner-global-notice', { message: cleanMsg, poll: null });
+    }
+  });
+
+  socket.on('owner-get-poll-results', (key) => {
+    const meta = socketMeta.get(socket.id);
+    if (!(meta && meta.isOwner) && !(OWNER_KEY && key === OWNER_KEY)) return;
+    emitOwnerPollResults(socket);
+  });
+
+  socket.on('owner-close-poll', (key) => {
+    const meta = socketMeta.get(socket.id);
+    if (!(meta && meta.isOwner) && !(OWNER_KEY && key === OWNER_KEY)) return;
+    activePoll = null;
+    io.emit('global-poll-closed');
+    io.to('owners').emit('owner-poll-results', null);
+  });
+
+  socket.on('submit-global-poll', ({ pollId, choice, freeText }) => {
+    if (!activePoll || activePoll.pollId !== pollId) {
+      return socket.emit('poll-submit-result', { ok: false, message: 'このアンケートは既に終了しています。' });
+    }
+    const meta = socketMeta.get(socket.id);
+    const voterKey = (meta && meta.usernameLower) ? `u:${meta.usernameLower}` : `ip:${meta ? meta.ip : socket.id}`;
+    if (activePoll.responses.has(voterKey) && !(meta && meta.isOwner)) {
+      return socket.emit('poll-submit-result', { ok: false, message: '既に回答済みです。' });
     }
 
-    if (rawFree && !socketIsOwner && containsNgWord(rawFree)) {
-      socket.emit('poll-submit-result', { ok: false, message: 'NGワードまたはURLが含まれているため送信できませんでした。' });
-      return;
-    }
+    const cleanChoice = (choice === 'yes' || choice === 'no') ? choice : null;
+    const cleanFree = maskNgWords(String(freeText || '').trim()).slice(0, 200);
 
-    activeGlobalPoll.respondedIds.add(voterKey);
-    if (choice === 'yes') activeGlobalPoll.yesCount += 1;
-    if (choice === 'no') activeGlobalPoll.noCount += 1;
-
-    const st = userState.get(socket.id);
-    const senderName =
-      (st && st.nickname) ||
-      (socket.data && socket.data.nickname) ||
-      loggedInUsername ||
-      `ゲスト(${socket.id.slice(0, 4)})`;
-
-    activeGlobalPoll.responses.unshift({
-      senderName,
-      choice,
-      freeText: rawFree,
-      createdAt: Date.now()
-    });
-    if (activeGlobalPoll.responses.length > 150) {
-      activeGlobalPoll.responses = activeGlobalPoll.responses.slice(0, 150);
-    }
-
-    const summary = {
-      pollId: activeGlobalPoll.pollId,
-      question: activeGlobalPoll.question,
-      mode: activeGlobalPoll.mode,
-      allowFreeComment: activeGlobalPoll.allowFreeComment,
-      durationMinutes: activeGlobalPoll.durationMinutes,
-      expiresAt: activeGlobalPoll.expiresAt,
-      yesCount: activeGlobalPoll.yesCount,
-      noCount: activeGlobalPoll.noCount,
-      totalCount: activeGlobalPoll.responses.length
-    };
-
-    socket.emit('poll-submit-result', {
-      ok: true,
-      message: 'アンケートへのご回答ありがとうございました！',
-      summary
+    activePoll.responses.set(voterKey, {
+      senderName: meta ? meta.nickname : '名無しさん',
+      choice: cleanChoice,
+      freeText: cleanFree,
+      answeredAt: Date.now()
     });
 
+    const summary = getPollSummary(activePoll);
+    socket.emit('poll-submit-result', { ok: true, message: '回答を送信しました！', summary });
     io.emit('global-poll-counts', summary);
-
-    const fullAdminPayload = {
-      ...summary,
-      responses: activeGlobalPoll.responses
-    };
-    for (const [sid, s] of io.sockets.sockets) {
-      const sState = userState.get(sid);
-      if (sState && sState.isOwner) {
-        s.emit('owner-poll-results', fullAdminPayload);
-      }
-    }
-  });
-
-  socket.on('owner-get-poll-results', (ownerKey) => {
-    if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
-    if (activeGlobalPoll && activeGlobalPoll.expiresAt && Date.now() >= activeGlobalPoll.expiresAt) {
-      closeActiveGlobalPoll('timeout');
-    }
-    if (!activeGlobalPoll) {
-      socket.emit('owner-poll-results', null);
-      return;
-    }
-    socket.emit('owner-poll-results', {
-      pollId: activeGlobalPoll.pollId,
-      question: activeGlobalPoll.question,
-      mode: activeGlobalPoll.mode,
-      allowFreeComment: activeGlobalPoll.allowFreeComment,
-      durationMinutes: activeGlobalPoll.durationMinutes,
-      expiresAt: activeGlobalPoll.expiresAt,
-      yesCount: activeGlobalPoll.yesCount,
-      noCount: activeGlobalPoll.noCount,
-      totalCount: activeGlobalPoll.responses.length,
-      responses: activeGlobalPoll.responses
+    io.sockets.sockets.forEach((s) => {
+      const m = socketMeta.get(s.id);
+      if (m && m.isOwner) emitOwnerPollResults(s);
     });
   });
 
-  socket.on('owner-close-poll', (ownerKey) => {
-    if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
-    closeActiveGlobalPoll('manual');
-  });
+  // --- 2チーム対抗 難問◯✕クイズ（全5問・1問15秒） ---
+  socket.on('owner-start-ox-game', ({ ownerKey, roundSeconds }) => {
+    const meta = socketMeta.get(socket.id);
+    if (!(meta && meta.isOwner) && !(OWNER_KEY && ownerKey === OWNER_KEY)) return;
+    if (oxGameState && oxGameState.timer) clearTimeout(oxGameState.timer);
 
-  socket.on('owner-get-online-boost', (ownerKey) => {
-    if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
-    socket.emit('owner-online-boost-updated', { boost: ownerOnlineBoost });
-  });
-  socket.on('owner-start-ox-game', (payload) => {
-    const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
-    const valid = socketIsOwner || verifyOwnerKey(key);
-    if (!valid) return;
-    if (verifyOwnerKey(key)) socketIsOwner = true;
+    const gameId = `ox_${Date.now()}`;
+    const teams = new Map(); // socketId -> 'red' | 'blue'
+    const allIds = Array.from(io.sockets.sockets.keys());
+    allIds.sort(() => Math.random() - 0.5);
+    allIds.forEach((sid, idx) => {
+      teams.set(sid, idx % 2 === 0 ? 'red' : 'blue');
+    });
 
-    if (activeOxGame) {
-      clearOxTimers();
-      activeOxGame = null;
-    }
-
-    const socketIds = Array.from(io.sockets.sockets.keys());
-    const teams = assignHalfTeams(socketIds);
-    const questions = pickOxFiveQuestions();
-
-    activeOxGame = {
-      gameId: `ox-${Date.now()}`,
-      questions,
-      roundSeconds: OX_ROUND_SECONDS,
+    oxGameState = {
+      gameId,
       roundIndex: 0,
-      endsAt: Date.now() + OX_ROUND_SECONDS * 1000,
+      roundSeconds: Number(roundSeconds) || 15,
       teams,
       teamScores: { red: 0, blue: 0 },
-      answers: new Map(),
-      roundTimer: null,
-      nextRoundTimer: null
+      roundAnswers: new Map(),
+      timer: null
     };
 
-    emitOxRound(true);
+    const runRound = (rIdx) => {
+      if (!oxGameState || oxGameState.gameId !== gameId) return;
+      if (rIdx >= OX_QUESTIONS.length) {
+        const { red, blue } = oxGameState.teamScores;
+        let winner = 'draw';
+        let rewardPerWinner = 250;
+        if (red > blue) { winner = 'red'; rewardPerWinner = 500; }
+        else if (blue > red) { winner = 'blue'; rewardPerWinner = 500; }
+
+        for (const [sid, team] of oxGameState.teams.entries()) {
+          if (winner === 'draw' || team === winner) {
+            const m = socketMeta.get(sid);
+            if (m && m.usernameLower) {
+              const u = users.get(m.usernameLower);
+              if (u) {
+                u.coins = (u.coins || 0) + rewardPerWinner;
+                const s = io.sockets.sockets.get(sid);
+                if (s) s.emit('coins-updated', { coins: u.coins, earned: rewardPerWinner, reason: 'チーム戦◯✕クイズ報酬！' });
+              }
+            }
+          }
+        }
+        schedulePersist();
+
+        io.emit('ox-game-ended', {
+          teamScores: oxGameState.teamScores,
+          winner,
+          rewardPerWinner
+        });
+        oxGameState = null;
+        return;
+      }
+
+      oxGameState.roundIndex = rIdx;
+      oxGameState.roundAnswers.clear();
+      const q = OX_QUESTIONS[rIdx];
+      const endsAt = Date.now() + oxGameState.roundSeconds * 1000;
+
+      io.sockets.sockets.forEach((s) => {
+        const myTeam = oxGameState.teams.get(s.id) || (idx => (idx % 2 === 0 ? 'red' : 'blue'))(Math.floor(Math.random() * 2));
+        oxGameState.teams.set(s.id, myTeam);
+        const eventName = rIdx === 0 ? 'ox-game-started' : 'ox-game-round';
+        s.emit(eventName, {
+          gameId,
+          roundIndex: rIdx,
+          totalQuestions: OX_QUESTIONS.length,
+          endsAt,
+          myTeam,
+          teamScores: oxGameState.teamScores,
+          question: { category: q.category, statement: q.statement }
+        });
+      });
+
+      oxGameState.timer = setTimeout(() => {
+        if (!oxGameState || oxGameState.gameId !== gameId) return;
+        let redAdded = 0;
+        let blueAdded = 0;
+        for (const [sid, choice] of oxGameState.roundAnswers.entries()) {
+          if (choice === q.answer) {
+            const t = oxGameState.teams.get(sid);
+            if (t === 'red') redAdded++;
+            else if (t === 'blue') blueAdded++;
+          }
+        }
+        oxGameState.teamScores.red += redAdded;
+        oxGameState.teamScores.blue += blueAdded;
+
+        io.emit('ox-game-round-summary', {
+          roundIndex: rIdx,
+          correctAnswer: q.answer,
+          redAdded,
+          blueAdded,
+          teamScores: oxGameState.teamScores,
+          explanation: q.explanation
+        });
+
+        oxGameState.timer = setTimeout(() => runRound(rIdx + 1), 4500);
+      }, oxGameState.roundSeconds * 1000);
+    };
+
+    runRound(0);
   });
 
-  socket.on('owner-stop-ox-game', (payload) => {
-    const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
-    const valid = socketIsOwner || verifyOwnerKey(key);
-    if (!valid) return;
-    finishOxGame('管理者により終了');
-  });
-
-  socket.on('ox-game-answer', (payload) => {
-    if (!activeOxGame) return;
-    if (!payload || payload.gameId !== activeOxGame.gameId) return;
-    if (payload.roundIndex !== activeOxGame.roundIndex) return;
-    if (payload.choice !== 'O' && payload.choice !== 'X') return;
-    if (!activeOxGame.teams.has(socket.id)) return;
-    if (activeOxGame.answers.has(socket.id)) return;
-
-    activeOxGame.answers.set(socket.id, payload.choice);
-    socket.emit('ox-game-answer-result', {
-      choice: payload.choice
+  socket.on('owner-stop-ox-game', ({ ownerKey }) => {
+    const meta = socketMeta.get(socket.id);
+    if (!(meta && meta.isOwner) && !(OWNER_KEY && ownerKey === OWNER_KEY)) return;
+    if (!oxGameState) return;
+    if (oxGameState.timer) clearTimeout(oxGameState.timer);
+    const scores = oxGameState.teamScores;
+    oxGameState = null;
+    io.emit('ox-game-ended', {
+      teamScores: scores,
+      winner: 'stopped',
+      rewardPerWinner: 0,
+      reason: '管理者により終了しました'
     });
   });
 
-  socket.on('ox-event-reaction', (payload) => {
-    if (!activeOxGame) return;
-    const emoji = payload && typeof payload === 'object' ? payload.emoji : null;
-    if (!emoji || !OX_ALLOWED_REACTIONS.includes(emoji)) return;
-    const senderName = getOxPlayerLabel(socket.id);
+  socket.on('ox-game-answer', ({ gameId, roundIndex, choice }) => {
+    if (!oxGameState || oxGameState.gameId !== gameId || oxGameState.roundIndex !== roundIndex) return;
+    if (oxGameState.roundAnswers.has(socket.id)) return;
+    if (choice !== 'O' && choice !== 'X') return;
+    oxGameState.roundAnswers.set(socket.id, choice);
+    socket.emit('ox-game-answer-result', { choice });
+  });
+
+  socket.on('ox-event-chat', ({ text }) => {
+    if (!oxGameState) return;
+    const meta = socketMeta.get(socket.id);
+    const clean = maskNgWords(String(text || '').trim()).slice(0, 140);
+    if (!clean) return;
+    const team = oxGameState.teams.get(socket.id) || 'spectator';
+    io.emit('ox-event-chat', {
+      senderName: meta ? meta.nickname : '名無しさん',
+      team,
+      text: clean
+    });
+  });
+
+  socket.on('ox-event-reaction', ({ emoji }) => {
+    if (!oxGameState) return;
+    const allowed = ['🔥', '👏', '😂', '😮', '❤️', '🎉'];
+    if (!allowed.includes(emoji)) return;
+    const meta = socketMeta.get(socket.id);
     io.emit('ox-event-reaction', {
-      senderName,
+      senderName: meta ? meta.nickname : '名無しさん',
       emoji
     });
   });
 
-
-  socket.on('all-chat-message', (payload) => {
-    const rawText = payload && typeof payload === 'object' ? payload.text : '';
-    if (typeof rawText !== 'string') return;
-    const cleanText = rawText.trim().slice(0, 160);
-    if (!cleanText) return;
-    if (!socketIsOwner && typeof containsNgWord === 'function' && containsNgWord(cleanText)) {
-      socket.emit('system-notice', 'NGワードまたはURLが含まれているため全員チャットに送信できませんでした。');
-      return;
-    }
-
-    const st = typeof userState !== 'undefined' ? userState.get(socket.id) : null;
-    const senderName =
-      (st && st.nickname) ||
-      (socket.data && socket.data.nickname) ||
-      `ユーザー${socket.id.slice(0, 4)}`;
-
-    io.emit('all-chat-message', {
-      senderName,
-      isOwnerMsg: Boolean(socketIsOwner || (st && st.isOwner)),
-      text: cleanText
-    });
-  });
-
-  socket.on('ox-event-chat', (payload) => {
-    if (!activeOxGame) return;
-    const rawText = payload && typeof payload === 'object' ? payload.text : '';
-    if (typeof rawText !== 'string') return;
-    const cleanText = rawText.trim().slice(0, 140);
-    if (!cleanText) return;
-    if (!socketIsOwner && containsNgWord(cleanText)) {
-      socket.emit('system-notice', 'NGワードまたはURLが含まれているため送信できませんでした。');
-      return;
-    }
-    const senderName = getOxPlayerLabel(socket.id);
-    const team = activeOxGame.teams.get(socket.id) || 'spectator';
-    io.emit('ox-event-chat', {
-      senderName,
-      team,
-      text: cleanText
-    });
-  });
-
-
-  socket.on('owner-set-online-boost', (payload) => {
-    const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
-    const valid = socketIsOwner || verifyOwnerKey(key);
-    if (!valid) return;
-    if (verifyOwnerKey(key)) socketIsOwner = true;
-
-    const rawBoost = payload && typeof payload === 'object' ? Number(payload.boost) : 0;
-    if (!Number.isInteger(rawBoost) || (rawBoost !== 0 && (rawBoost < 1 || rawBoost > 5000))) {
-      socket.emit('system-notice', '加算人数は 1〜5000人（またはリセットの0人）を指定してください。');
-      return;
-    }
-
-    ownerOnlineBoost = rawBoost;
-    broadcastOnlineCount();
-    socket.emit('owner-online-boost-updated', { boost: ownerOnlineBoost });
-    socket.emit(
-      'system-notice',
-      ownerOnlineBoost > 0
-        ? `👥 オンライン表示人数を +${ownerOnlineBoost}人 増加させました（現在の表示: ${getDisplayedOnlineCount()}人）`
-        : `👥 オンライン人数加算をリセットしました（現在の表示: ${getDisplayedOnlineCount()}人）`
-    );
-  });
-
-  socket.on('owner-get-reports', async (ownerKey) => {
-    if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
-    const reports = await getRecentReports();
-    socket.emit('owner-reports-list', reports);
-  });
-  // --- ブロック処理（相手をブロックして即切断＆今後マッチング除外） ---
-  socket.on('block-partner', () => {
-    const target = lastPartnerMap.get(socket.id);
-    if (!target) {
-      socket.emit('system-notice', 'ブロック対象の相手がいません。');
-      return;
-    }
-    if (target.isOwner) {
-      socket.emit('system-notice', '管理者はブロックできません。');
-      return;
-    }
-
-    if (target.ip) {
-      if (!blockedIpsBySocket.has(socket.id)) blockedIpsBySocket.set(socket.id, new Set());
-      blockedIpsBySocket.get(socket.id).add(target.ip);
-    }
-    if (target.accountUsername) {
-      if (!blockedAccountsBySocket.has(socket.id)) blockedAccountsBySocket.set(socket.id, new Set());
-      blockedAccountsBySocket.get(socket.id).add(target.accountUsername.toLowerCase());
-    }
-
-    leaveCurrentRoom(socket);
-    socket.emit('blocked-done', {
-      nickname: target.nickname,
-      accountUsername: target.accountUsername || null
-    });
-  });
-
-  // --- 管理者への問い合わせ送信 ---
-  socket.on('send-admin-inquiry', async (payload) => {
-    const now = Date.now();
-    const prev = lastInquiryTimeByIp.get(clientIp) || 0;
-    if (now - prev < 15000 && !socketIsOwner) {
-      socket.emit('inquiry-submit-result', {
-        ok: false,
-        message: '連続送信はできません。15秒ほど待ってから再度送信してください。'
-      });
-      return;
-    }
-
-    const rawCat = payload && typeof payload.category === 'string' ? payload.category.trim() : 'ご意見・要望';
-    const allowedCats = ['不具合・バグ報告', '違反・迷惑ユーザーの相談', 'ご意見・要望', 'その他'];
-    const category = allowedCats.includes(rawCat) ? rawCat : 'その他';
-
-    const rawMsg = payload && typeof payload.message === 'string' ? payload.message.trim() : '';
-    const message = rawMsg.slice(0, 500);
-    if (message.length < 3) {
-      socket.emit('inquiry-submit-result', {
-        ok: false,
-        message: '問い合わせ内容は3文字以上で入力してください。'
-      });
-      return;
-    }
-
-    const st = userState.get(socket.id);
-    const senderName =
-      (st && st.nickname) ||
-      (socket.data && socket.data.nickname) ||
-      loggedInUsername ||
-      `ゲスト(${socket.id.slice(0, 4)})`;
-
-    lastInquiryTimeByIp.set(clientIp, now);
-    await addAdminInquiry({
-      senderName,
-      senderAccount: loggedInUsername || null,
-      senderIp: clientIp,
-      category,
-      message
-    });
-
-    socket.emit('inquiry-submit-result', {
-      ok: true,
-      message: '管理者へメッセージを送信しました。ご協力ありがとうございます！'
-    });
-
-    for (const [sid, s] of io.sockets.sockets) {
-      const sState = userState.get(sid);
-      if (sState && sState.isOwner) {
-        s.emit('owner-new-inquiry-alert', { senderName, category });
+  // --- 切断処理 ---
+  socket.on('disconnect', () => {
+    removeFromQueues(socket.id);
+    leaveCurrentRoom(socket, true);
+    const meta = socketMeta.get(socket.id);
+    if (meta && meta.usernameLower) {
+      if (onlineUsers.get(meta.usernameLower) === socket.id) {
+        onlineUsers.delete(meta.usernameLower);
       }
     }
-  });
-
-  // --- オーナー用：問い合わせ一覧取得 ---
-  socket.on('owner-get-inquiries', async (ownerKey) => {
-    if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
-    const list = await getRecentInquiries();
-    socket.emit('owner-inquiries-list', list);
-  });
-
-  // --- オーナー用：NGワード管理（取得・追加・削除） ---
-  socket.on('owner-get-ng-words', (ownerKey) => {
-    if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
-    socket.emit('owner-ng-words-updated', { words: dynamicNgWords });
-  });
-
-  socket.on('owner-add-ng-word', async (payload) => {
-    const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
-    if (!socketIsOwner && !verifyOwnerKey(key)) return;
-    const rawWord = payload && typeof payload.word === 'string' ? payload.word.trim() : '';
-    if (!rawWord) return;
-    const parts = rawWord.split(/[,、\n]+/).map(w => w.trim()).filter(Boolean);
-    const updated = await saveDynamicNgWords([...dynamicNgWords, ...parts]);
-    socket.emit('owner-ng-words-updated', { words: updated });
-    socket.emit('system-notice', `🚫 NGワードを更新しました（現在 ${updated.length}語 登録中）`);
-  });
-
-  socket.on('owner-remove-ng-word', async (payload) => {
-    const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
-    if (!socketIsOwner && !verifyOwnerKey(key)) return;
-    const targetWord = payload && typeof payload.word === 'string' ? payload.word.trim() : '';
-    if (!targetWord) return;
-    const updated = await saveDynamicNgWords(dynamicNgWords.filter(w => w !== targetWord));
-    socket.emit('owner-ng-words-updated', { words: updated });
-    socket.emit('system-notice', `🗑️ NGワード「${targetWord}」を削除しました`);
-  });
-
-
-  socket.on('leave', () => leaveCurrentRoom(socket));
-  socket.on('disconnect', () => {
-    leaveCurrentRoom(socket);
-    unbindSocketFromAccount();
-    lastMsgTime.delete(socket.id);
-    blockedIpsBySocket.delete(socket.id);
-    blockedAccountsBySocket.delete(socket.id);
-    setTimeout(broadcastOnlineCount, 100);
+    socketMeta.delete(socket.id);
+    scheduleBroadcastOnlineCount();
   });
 });
 
-const PORT = process.env.PORT || 3000;
-initStorage().then(() => {
+// ==========================================
+// 7. 起動
+// ==========================================
+initDb().finally(() => {
   server.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+    console.log(`Server listening on port ${PORT}`);
   });
-}).catch(err => {
-  console.error('Failed to start server:', err);
 });
