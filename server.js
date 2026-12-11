@@ -325,7 +325,8 @@ async function initStorage() {
         ADD COLUMN IF NOT EXISTS daily_date TEXT NOT NULL DEFAULT '',
         ADD COLUMN IF NOT EXISTS daily_progress JSONB NOT NULL DEFAULT '{"matches":0,"topics":0,"claimed":[]}'::jsonb,
         ADD COLUMN IF NOT EXISTS age_group TEXT NOT NULL DEFAULT 'private',
-        ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT 'private';
+        ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT 'private',
+        ADD COLUMN IF NOT EXISTS nickname TEXT NOT NULL DEFAULT '';
     `);
     await pgPool.query(`
       CREATE TABLE IF NOT EXISTS app_reports (
@@ -391,6 +392,7 @@ async function getUser(username) {
       dailyProgress: r.daily_progress || { matches: 0, topics: 0, claimed: [] },
       ageGroup: sanitizeAgeGroup(r.age_group),
       gender: sanitizeGender(r.gender),
+      nickname: typeof r.nickname === 'string' ? r.nickname : '',
       createdAt: Number(r.created_at)
     };
     ensureDailyProgress(user);
@@ -402,6 +404,7 @@ async function getUser(username) {
     u.talkCount = Number(u.talkCount || 0);
     u.ageGroup = sanitizeAgeGroup(u.ageGroup);
     u.gender = sanitizeGender(u.gender);
+    if (typeof u.nickname !== 'string') u.nickname = '';
     ensureDailyProgress(u);
     return u;
   }
@@ -413,15 +416,16 @@ async function saveUser(user) {
   user.talkCount = Number(user.talkCount || 0);
   user.ageGroup = sanitizeAgeGroup(user.ageGroup);
   user.gender = sanitizeGender(user.gender);
+  if (typeof user.nickname !== 'string') user.nickname = '';
 
   if (pgPool) {
     await pgPool.query(`
       INSERT INTO app_users (
         username, password_hash, salt, coins, name_color,
         unlocked_colors, unlocked_stamps, friends, friend_requests,
-        talk_count, daily_date, daily_progress, age_group, gender, created_at
+        talk_count, daily_date, daily_progress, age_group, gender, nickname, created_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12::jsonb, $13, $14, $15)
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12::jsonb, $13, $14, $15, $16)
       ON CONFLICT (username) DO UPDATE SET
         coins = EXCLUDED.coins,
         name_color = EXCLUDED.name_color,
@@ -433,7 +437,8 @@ async function saveUser(user) {
         daily_date = EXCLUDED.daily_date,
         daily_progress = EXCLUDED.daily_progress,
         age_group = EXCLUDED.age_group,
-        gender = EXCLUDED.gender
+        gender = EXCLUDED.gender,
+        nickname = EXCLUDED.nickname
     `, [
       key,
       user.passwordHash,
@@ -449,6 +454,7 @@ async function saveUser(user) {
       JSON.stringify(user.dailyProgress),
       user.ageGroup,
       user.gender,
+      user.nickname,
       user.createdAt
     ]);
   } else {
@@ -607,6 +613,7 @@ function sanitizeUserForClient(user) {
     talkCount: user.talkCount || 0,
     ageGroup: user.ageGroup || 'private',
     gender: user.gender || 'private',
+    nickname: user.nickname || '',
     daily: buildDailyStatus(user)
   };
 }
@@ -634,31 +641,40 @@ async function searchUsersForFriend(queryRaw, currentUser) {
   let candidateUsers = [];
   if (pgPool) {
     const res = await pgPool.query(
-      `SELECT username, name_color
+      `SELECT username, nickname, name_color
        FROM app_users
-       WHERE username ILIKE $1
-       ORDER BY CASE WHEN username = $2 THEN 0 ELSE 1 END, username ASC
+       WHERE username ILIKE $1 OR COALESCE(nickname, '') ILIKE $1
+       ORDER BY CASE WHEN username = $2 OR LOWER(COALESCE(nickname, '')) = $2 THEN 0 ELSE 1 END, username ASC
        LIMIT 10`,
       [`%${q}%`, q]
     );
     candidateUsers = res.rows.map(r => ({
       username: r.username,
       displayName: r.username,
+      nickname: typeof r.nickname === 'string' ? r.nickname : '',
       nameColor: r.name_color || 'default'
     }));
   } else {
     const db = readLocalDb();
     candidateUsers = Object.values(db.users || {})
-      .filter(u => u && typeof u.username === 'string' && u.username.toLowerCase().includes(q))
+      .filter(u => {
+        if (!u || typeof u.username !== 'string') return false;
+        const uMatch = u.username.toLowerCase().includes(q);
+        const nMatch = typeof u.nickname === 'string' && u.nickname.toLowerCase().includes(q);
+        return uMatch || nMatch;
+      })
       .sort((a, b) => {
-        const aExact = a.username.toLowerCase() === q ? 0 : 1;
-        const bExact = b.username.toLowerCase() === q ? 0 : 1;
+        const aNick = typeof a.nickname === 'string' ? a.nickname.toLowerCase() : '';
+        const bNick = typeof b.nickname === 'string' ? b.nickname.toLowerCase() : '';
+        const aExact = (a.username.toLowerCase() === q || aNick === q) ? 0 : 1;
+        const bExact = (b.username.toLowerCase() === q || bNick === q) ? 0 : 1;
         return (aExact - bExact) || a.username.localeCompare(b.username);
       })
       .slice(0, 10)
       .map(u => ({
         username: u.username.toLowerCase(),
         displayName: u.displayName || u.username,
+        nickname: typeof u.nickname === 'string' ? u.nickname : '',
         nameColor: u.nameColor || 'default'
       }));
   }
@@ -672,6 +688,7 @@ async function searchUsersForFriend(queryRaw, currentUser) {
     const hasIncomingRequest = myIncomingLower.has(u.username);
     return {
       username: u.displayName,
+      nickname: u.nickname,
       nameColor: u.nameColor,
       online: isUserOnline(u.username),
       isSelf,
@@ -2028,6 +2045,12 @@ io.on('connection', async (socket) => {
         }
         user.ageGroup = ageGroup;
         user.gender = gender;
+        if (typeof payload.nickname === 'string' && payload.nickname.trim()) {
+          const nickClean = payload.nickname.trim().slice(0, 20);
+          if (!isOwner && !containsNgWord(nickClean)) {
+            user.nickname = nickClean;
+          }
+        }
         await saveUser(user);
       }
     }
@@ -2165,6 +2188,39 @@ io.on('connection', async (socket) => {
     if (!state || !state.roomId || state.mode !== 'text') return;
     if (typeof msgId !== 'string' || !ALLOWED_EMOJIS.includes(emoji)) return;
     socket.to(state.roomId).emit('partner-reaction', { msgId, emoji });
+  });
+
+  // 1対1チャット専用の入力中表示（全員チャットには適用しない）
+  socket.on('typing-start', () => {
+    const state = userState.get(socket.id);
+    if (!state || !state.roomId || state.mode !== 'text') return;
+    socket.to(state.roomId).emit('partner-typing', {
+      isTyping: true,
+      nickname: state.nickname
+    });
+  });
+
+  socket.on('typing-stop', () => {
+    const state = userState.get(socket.id);
+    if (!state || !state.roomId || state.mode !== 'text') return;
+    socket.to(state.roomId).emit('partner-typing', {
+      isTyping: false,
+      nickname: state.nickname
+    });
+  });
+
+  // 1対1チャット専用の既読通知（全員チャットには適用しない）
+  socket.on('mark-read', (payload) => {
+    const state = userState.get(socket.id);
+    if (!state || !state.roomId || state.mode !== 'text') return;
+    const msgIds = Array.isArray(payload && payload.msgIds)
+      ? payload.msgIds.filter(id => typeof id === 'string' && id.length > 0).slice(0, 100)
+      : [];
+    if (msgIds.length === 0) return;
+    socket.to(state.roomId).emit('messages-read', {
+      msgIds,
+      readBy: socket.id
+    });
   });
 
   socket.on('signal', (data) => {

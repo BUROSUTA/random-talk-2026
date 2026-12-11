@@ -969,6 +969,22 @@
     .voice-partner-name { font-size: 1.15rem; font-weight: bold; margin-bottom: 8px; color: #198754; }
     .meter-bg { width: 100%; height: 10px; background: #e9ecef; border-radius: 5px; overflow: hidden; margin: 12px 0; }
     #volume-bar { width: 0%; height: 100%; background: #198754; transition: width 0.1s; }
+    .typing-indicator {
+      font-size: 0.78rem;
+      color: #475569;
+      padding: 2px 6px 6px;
+      min-height: 20px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .read-status-label {
+      font-size: 0.7rem;
+      color: #64748b;
+      margin-right: 2px;
+      align-self: flex-end;
+      white-space: nowrap;
+    }
     .controls {
       display: flex;
       justify-content: space-between;
@@ -1087,6 +1103,7 @@
         <button id="open-ranking-btn" type="button" class="btn-mini" onclick="openRankingPanel()">🏆 ランキング</button>
         <button id="open-shop-btn" type="button" class="btn-mini hidden" onclick="togglePanel('shop-panel')">🪙 ショップ</button>
         <button id="open-friends-btn" type="button" class="btn-mini hidden" onclick="openFriendsPanel()">👥 フレンド<span id="req-dot"></span></button>
+        <button id="open-history-btn" type="button" class="btn-mini" onclick="openHistoryPanel()">🕘 履歴</button>
         <button id="open-reports-btn" type="button" class="btn-mini hidden" onclick="openReportsPanel()">🛡️ 通報ログ</button>
         <button id="open-ngwords-btn" type="button" class="btn-mini hidden" onclick="openNgWordsPanel()">🚫 NGワード管理</button>
         <button id="open-owner-inquiries-btn" type="button" class="btn-mini hidden" onclick="openOwnerInquiriesPanel()">📩 受信BOX<span id="inquiry-dot"></span></button>
@@ -1162,12 +1179,29 @@
         <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
       </div>
       <div class="friend-search-row">
-        <input id="friend-search-input" class="text-input" type="text" maxlength="20" placeholder="ユーザーIDで検索..." />
+        <input id="friend-search-input" class="text-input" type="text" maxlength="20" placeholder="ユーザーID・ニックネームで検索..." />
         <button type="button" class="btn-mini accent" onclick="searchFriends()">検索</button>
       </div>
       <div id="friend-search-results" class="friend-search-results"></div>
       <div id="friend-requests-area"></div>
       <div id="friends-list-area" style="font-size:0.85rem; color:#555;">フレンドはまだいません。検索または会話画面の「フレンド申請」から登録できます！</div>
+    </div>
+
+    <!-- マッチング履歴パネル -->
+    <div id="history-panel" class="sub-panel hidden">
+      <div class="sub-panel-header">
+        <span>🕘 マッチング履歴（直近50件）</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="btn-mini" style="background:#fee2e2; color:#991b1b; border-color:#fca5a5;" onclick="clearMatchHistory()">履歴削除</button>
+          <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+        </div>
+      </div>
+      <div style="font-size:0.78rem; color:#64748b; margin-bottom:8px;">
+        これまでにマッチした相手の一覧です。アカウント登録済みの相手にはここからフレンド申請も送れます。
+      </div>
+      <div id="match-history-list" style="max-height:260px; overflow-y:auto; font-size:0.84rem; color:#334155;">
+        まだマッチング履歴はありません。
+      </div>
     </div>
 
     <!-- オーナー用通報ログパネル -->
@@ -1519,6 +1553,7 @@
       <div id="text-ui" class="hidden">
         <div id="messages"></div>
         <div id="stamp-tray" class="stamp-tray hidden"></div>
+        <div id="typing-indicator" class="typing-indicator hidden"></div>
         <div class="input-row">
           <button type="button" class="btn-secondary" style="padding:8px 10px;" onclick="toggleStampTray()" title="スタンプ">🎨</button>
           <input id="msg-input" type="text" maxlength="500" placeholder="メッセージを入力..." />
@@ -1915,7 +1950,44 @@
         .replace(/'/g, '&#39;');
     }
 
-    const socket = io();
+    const socket = io({
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 800,
+      reconnectionDelayMax: 4000,
+      timeout: 20000
+    });
+
+    const unreadPartnerMsgIds = new Set();
+
+    function flushReadReceiptsIfVisible() {
+      if (!isMatched || currentMode !== 'text') return;
+      if (document.hidden) return;
+      if (unreadPartnerMsgIds.size === 0) return;
+      const ids = Array.from(unreadPartnerMsgIds);
+      unreadPartnerMsgIds.clear();
+      socket.emit('mark-read', { msgIds: ids });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        if (socket.disconnected) {
+          socket.connect();
+        }
+        flushReadReceiptsIfVisible();
+      }
+    });
+
+    socket.on('connect', () => {
+      const currentKey = sessionStorage.getItem('ownerKey') || savedOwnerKey || '';
+      if (currentKey) socket.emit('verify-owner', currentKey);
+      const token = localStorage.getItem('rt_auth_token');
+      if (token) socket.emit('auth-token', token);
+      if (!document.getElementById('friends-panel').classList.contains('hidden')) {
+        socket.emit('refresh-friends');
+      }
+      flushReadReceiptsIfVisible();
+    });
     const EMOJI_LIST = ['👍', '❤️', '😂', '😮', '😢', '👏'];
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -2014,7 +2086,7 @@
     }
 
     function closeAllPanels() {
-      ['auth-panel', 'daily-panel', 'ranking-panel', 'shop-panel', 'friends-panel', 'reports-panel', 'ngwords-panel', 'owner-inquiries-panel', 'announce-panel', 'boost-panel', 'ox-game-panel', 'all-chat-panel', 'blocks-panel', 'contact-admin-panel'].forEach(id => {
+      ['auth-panel', 'daily-panel', 'ranking-panel', 'shop-panel', 'friends-panel', 'history-panel', 'reports-panel', 'ngwords-panel', 'owner-inquiries-panel', 'announce-panel', 'boost-panel', 'ox-game-panel', 'all-chat-panel', 'blocks-panel', 'contact-admin-panel'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
     }
@@ -2580,7 +2652,7 @@
         const dot = u.online ? '🟢' : '⚪';
         const nameSpan = document.createElement('span');
         nameSpan.className = `name-color-${u.nameColor || 'default'}`;
-        nameSpan.textContent = u.username;
+        nameSpan.textContent = u.nickname ? `${u.nickname} (@${u.username})` : u.username;
         left.appendChild(document.createTextNode(`${dot} `));
         left.appendChild(nameSpan);
 
@@ -2670,7 +2742,17 @@
         voiceInv.className = 'btn-mini';
         voiceInv.textContent = '📞 通話招待';
         voiceInv.disabled = !f.online;
-        voiceInv.onclick = () => socket.emit('friend-invite', { targetUsername: f.username, mode: 'voice' });
+        voiceInv.onclick = async () => {
+          if (!localStream) {
+            try {
+              localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            } catch (err) {
+              alert('マイクの使用が許可されませんでした。ブラウザの設定を確認してください。');
+              return;
+            }
+          }
+          socket.emit('friend-invite', { targetUsername: f.username, mode: 'voice' });
+        };
 
         btns.appendChild(chatInv);
         btns.appendChild(voiceInv);
@@ -2744,8 +2826,73 @@
       return raw.split(/[,、\s　]+/).map(t => t.trim().replace(/^#/, '')).filter(Boolean).slice(0, 5);
     }
 
+    let typingStopTimeout = null;
+    let lastTypingEmitAt = 0;
+
+    function emitTypingStopNow() {
+      if (typingStopTimeout) {
+        clearTimeout(typingStopTimeout);
+        typingStopTimeout = null;
+      }
+      lastTypingEmitAt = 0;
+      if (isMatched && currentMode === 'text') {
+        socket.emit('typing-stop');
+      }
+    }
+
+    function setPartnerTypingDisplay(isTyping, nickname) {
+      const el = document.getElementById('typing-indicator');
+      if (!el) return;
+      if (isTyping && isMatched && currentMode === 'text') {
+        el.textContent = `✍️ ${nickname || '相手'}さんが入力中...`;
+        el.classList.remove('hidden');
+      } else {
+        el.textContent = '';
+        el.classList.add('hidden');
+      }
+    }
+
+    msgInput.addEventListener('input', () => {
+      if (!isMatched || currentMode !== 'text') return;
+      const now = Date.now();
+      if (msgInput.value.trim().length > 0) {
+        if (now - lastTypingEmitAt > 900) {
+          lastTypingEmitAt = now;
+          socket.emit('typing-start');
+        }
+        if (typingStopTimeout) clearTimeout(typingStopTimeout);
+        typingStopTimeout = setTimeout(() => {
+          emitTypingStopNow();
+        }, 1600);
+      } else {
+        emitTypingStopNow();
+      }
+    });
+
     msgInput.addEventListener('keydown', (e) => {
-      if (!e.isComposing && e.key === 'Enter') sendMessage();
+      if (!e.isComposing && e.key === 'Enter') {
+        emitTypingStopNow();
+        sendMessage();
+      }
+    });
+
+    socket.on('partner-typing', ({ isTyping, nickname }) => {
+      setPartnerTypingDisplay(Boolean(isTyping), nickname);
+    });
+
+    socket.on('messages-read', ({ msgIds }) => {
+      if (!Array.isArray(msgIds)) return;
+      msgIds.forEach(id => {
+        const wrapper = document.querySelector(`.msg-wrapper.me[data-msg-id="${id}"]`);
+        if (!wrapper) return;
+        let readEl = wrapper.querySelector('.read-status-label');
+        if (!readEl) {
+          readEl = document.createElement('span');
+          readEl.className = 'read-status-label';
+          wrapper.insertBefore(readEl, wrapper.firstChild);
+        }
+        readEl.textContent = '既読';
+      });
     });
 
     function resetSpecialEffects() {
@@ -2786,6 +2933,8 @@
       resetTopicUI();
       closeAllPanels();
       isMatched = false;
+      unreadPartnerMsgIds.clear();
+      setPartnerTypingDisplay(false, '');
       currentPartnerAccount = null;
       currentPartnerCanReceiveGift = false;
       messagesEl.innerHTML = '';
@@ -2842,6 +2991,9 @@
       cleanupPeer();
       resetSpecialEffects();
       resetTopicUI();
+      emitTypingStopNow();
+      setPartnerTypingDisplay(false, '');
+      unreadPartnerMsgIds.clear();
       isMatched = false;
       if (localStream) {
         localStream.getTracks().forEach(track => track.stop());
@@ -2863,11 +3015,143 @@
       }
     });
 
+    const MATCH_HISTORY_STORAGE_KEY = 'rt_match_history_v1';
+
+    function getMatchHistoryList() {
+      try {
+        const raw = localStorage.getItem(MATCH_HISTORY_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveMatchHistoryList(list) {
+      try {
+        localStorage.setItem(MATCH_HISTORY_STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function addMatchHistoryEntry({ partnerNickname, partnerIsOwner, partnerColor, partnerAccount, partnerProfile, sharedTags, mode }) {
+      const list = getMatchHistoryList();
+      list.unshift({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        nickname: String(partnerNickname || '名無しさん'),
+        isOwner: Boolean(partnerIsOwner),
+        color: partnerColor || 'default',
+        accountUsername: partnerAccount || null,
+        profile: Array.isArray(partnerProfile) ? partnerProfile : [],
+        sharedTags: Array.isArray(sharedTags) ? sharedTags : [],
+        mode: mode === 'voice' ? 'voice' : 'text',
+        matchedAt: Date.now()
+      });
+      saveMatchHistoryList(list.slice(0, 50));
+    }
+
+    function clearMatchHistory() {
+      if (!confirm('マッチング履歴をすべて削除しますか？')) return;
+      saveMatchHistoryList([]);
+      renderMatchHistoryList();
+    }
+
+    function sendFriendRequestFromHistory(targetUsername, btnEl) {
+      if (!targetUsername || !currentUser) return;
+      socket.emit('friend-request', targetUsername);
+      sentFriendRequests.add(targetUsername.toLowerCase());
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = '申請済み';
+      }
+    }
+
+    function openHistoryPanel() {
+      renderMatchHistoryList();
+      togglePanel('history-panel');
+    }
+
+    function renderMatchHistoryList() {
+      const area = document.getElementById('match-history-list');
+      if (!area) return;
+      const list = getMatchHistoryList();
+      if (list.length === 0) {
+        area.textContent = 'まだマッチング履歴はありません。';
+        return;
+      }
+
+      area.innerHTML = '';
+      const friendSet = new Set((friendListState.friends || []).map(f => String(f.username || '').toLowerCase()));
+
+      list.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'friend-row';
+        row.style.alignItems = 'flex-start';
+
+        const left = document.createElement('div');
+        left.style.flex = '1';
+        left.style.minWidth = '0';
+
+        const topLine = document.createElement('div');
+        const modeBadge = item.mode === 'voice' ? '📞 通話' : '💬 チャット';
+        const nameSpan = document.createElement('span');
+        nameSpan.className = item.isOwner ? 'rainbow-name' : `name-color-${item.color || 'default'}`;
+        nameSpan.textContent = item.nickname;
+
+        topLine.appendChild(document.createTextNode(`${modeBadge}　`));
+        topLine.appendChild(nameSpan);
+        if (item.accountUsername) {
+          const idSpan = document.createElement('span');
+          idSpan.style.fontSize = '0.76rem';
+          idSpan.style.color = '#64748b';
+          idSpan.textContent = ` (@${item.accountUsername})`;
+          topLine.appendChild(idSpan);
+        }
+        left.appendChild(topLine);
+
+        const metaParts = [new Date(item.matchedAt).toLocaleString('ja-JP')];
+        if (item.profile && item.profile.length > 0) metaParts.push(item.profile.join('/'));
+        if (item.sharedTags && item.sharedTags.length > 0) metaParts.push(`共通タグ: ${item.sharedTags.join(', ')}`);
+
+        const metaLine = document.createElement('div');
+        metaLine.style.fontSize = '0.74rem';
+        metaLine.style.color = '#64748b';
+        metaLine.style.marginTop = '2px';
+        metaLine.textContent = metaParts.join(' ｜ ');
+        left.appendChild(metaLine);
+
+        row.appendChild(left);
+
+        if (item.accountUsername && currentUser) {
+          const accLower = String(item.accountUsername).toLowerCase();
+          if (accLower !== String(currentUser.username).toLowerCase()) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-mini';
+            if (friendSet.has(accLower)) {
+              btn.textContent = 'フレンド済';
+              btn.disabled = true;
+            } else if (sentFriendRequests.has(accLower)) {
+              btn.textContent = '申請済み';
+              btn.disabled = true;
+            } else {
+              btn.classList.add('accent');
+              btn.textContent = '🤝 申請';
+              btn.onclick = () => sendFriendRequestFromHistory(item.accountUsername, btn);
+            }
+            row.appendChild(btn);
+          }
+        }
+
+        area.appendChild(row);
+      });
+    }
+
     socket.on('matched', async ({ mode, initiator, iceServers, partnerNickname, partnerIsOwner, partnerColor, partnerAccount, partnerCanReceiveGift, partnerProfile, sharedTags }) => {
       isMatched = true;
       currentMode = mode;
       currentPartnerAccount = partnerAccount;
       currentPartnerCanReceiveGift = Boolean(partnerCanReceiveGift);
+      addMatchHistoryEntry({ partnerNickname, partnerIsOwner, partnerColor, partnerAccount, partnerProfile, sharedTags, mode });
       reportBtn.disabled = false; const blkBtn = document.getElementById('block-btn'); if (blkBtn) blkBtn.disabled = false;
 
       SoundFX.match(Boolean(partnerIsOwner));
@@ -2939,6 +3223,8 @@
 
     socket.on('partner-left', () => {
       isMatched = false;
+      unreadPartnerMsgIds.clear();
+      setPartnerTypingDisplay(false, '');
       resetSpecialEffects();
       openGiftBtn.classList.add('hidden');
       document.getElementById('gift-panel').classList.add('hidden');
@@ -3860,6 +4146,7 @@
       if (!isMatched) return;
       const text = msgInput.value.trim();
       if (!text) return;
+      emitTypingStopNow();
       socket.emit('chat-message', text);
       msgInput.value = '';
     }
@@ -3886,6 +4173,7 @@
     });
 
     socket.on('chat-message', ({ msgId, text, stampId, stampEmoji, isPremiumStamp, isVipStamp, isOwnerStamp, nickname, isOwner, nameColor }) => {
+      setPartnerTypingDisplay(false, '');
       if (stampId) {
         playStampEffects(stampId);
       } else {
@@ -3904,6 +4192,13 @@
         isOwner: Boolean(isOwner),
         nameColor: nameColor || 'default'
       });
+      if (msgId && currentMode === 'text') {
+        if (!document.hidden) {
+          socket.emit('mark-read', { msgIds: [msgId] });
+        } else {
+          unreadPartnerMsgIds.add(msgId);
+        }
+      }
     });
 
     function appendSystemMessage(text) {
@@ -4050,6 +4345,15 @@
 
     // --- 音声通話（WebRTC） ---
     async function setupWebRTC(initiator, iceServers) {
+      if (!localStream) {
+        try {
+          localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        } catch (err) {
+          document.getElementById('voice-state-text').textContent = 'マイクの使用が許可されませんでした';
+          alert('マイクの使用が許可されませんでした。ブラウザの設定を確認してください。');
+          return;
+        }
+      }
       pc = new RTCPeerConnection({ iceServers });
       localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
 
