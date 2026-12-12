@@ -485,11 +485,80 @@
       border-radius: 8px;
       cursor: pointer;
       font-weight: bold;
-      transition: transform 0.08s, opacity 0.2s;
+      position: relative;
+      overflow: hidden;
+      transition:
+        transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.18s ease,
+        opacity 0.2s ease;
     }
-    button:active { transform: scale(0.97); }
-    button:hover { opacity: 0.9; }
+    button:hover:not(:disabled) {
+      opacity: 0.95;
+      transform: translateY(-1.5px);
+      box-shadow: 0 5px 14px rgba(15, 23, 42, 0.14);
+    }
+    button:active:not(:disabled) {
+      transform: translateY(1px) scale(0.95);
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.12);
+      transition-duration: 0.07s;
+    }
     button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary:hover:not(:disabled),
+    .btn-voice:hover:not(:disabled),
+    .btn-gift:hover:not(:disabled),
+    .btn-friend:hover:not(:disabled) {
+      filter: brightness(1.05);
+      box-shadow: 0 6px 16px rgba(0, 102, 204, 0.24);
+    }
+    .btn-primary::after,
+    .btn-voice::after,
+    .btn-gift::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -130%;
+      width: 55%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      transform: skewX(-22deg);
+      pointer-events: none;
+      transition: left 0.55s ease;
+    }
+    .btn-primary:hover:not(:disabled)::after,
+    .btn-voice:hover:not(:disabled)::after,
+    .btn-gift:hover:not(:disabled)::after {
+      left: 150%;
+    }
+    .btn-ripple-wave {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.42);
+      transform: scale(0);
+      animation: btnRippleExpand 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      pointer-events: none;
+    }
+    .btn-secondary .btn-ripple-wave,
+    .btn-mini:not(.accent):not(.gold) .btn-ripple-wave,
+    .tag-chip .btn-ripple-wave {
+      background: rgba(15, 23, 42, 0.14);
+    }
+    @keyframes btnRippleExpand {
+      to {
+        transform: scale(2.6);
+        opacity: 0;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button,
+      .btn-primary::after,
+      .btn-voice::after,
+      .btn-gift::after,
+      .btn-ripple-wave {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
     .btn-primary { background: #0066cc; color: #fff; }
     .btn-voice { background: #198754; color: #fff; }
     .btn-secondary { background: #e9ecef; color: #333; }
@@ -498,6 +567,110 @@
     .btn-gift { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; font-size: 0.8rem; padding: 7px 10px; }
     .btn-topic { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; font-size: 0.8rem; padding: 6px 11px; border-radius: 8px; }
     .hidden { display: none !important; }
+
+    /* 公式マーク（ゴールドバッジ）＆公式ユーザー専用金色背景 */
+    .official-gold-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      margin-left: 5px;
+      padding: 1px 6px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      color: #451a03;
+      background: linear-gradient(135deg, #fef08a 0%, #facc15 45%, #eab308 75%, #fde047 100%);
+      border: 1px solid #ca8a04;
+      border-radius: 999px;
+      box-shadow: 0 1px 6px rgba(234, 179, 8, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      vertical-align: middle;
+      line-height: 1.25;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      position: relative;
+      overflow: hidden;
+    }
+    .official-gold-badge::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+      transform: skewX(-20deg);
+      animation: officialBadgeShine 3.2s infinite;
+    }
+    @keyframes officialBadgeShine {
+      0%, 65% { left: -120%; }
+      100% { left: 160%; }
+    }
+
+    body.official-partner-bg {
+      background: radial-gradient(circle at top, #fef9c3 0%, #fde68a 42%, #f59e0b 100%);
+    }
+    body.official-partner-bg .container {
+      border: 2px solid #eab308;
+      box-shadow: 0 8px 30px rgba(217, 119, 6, 0.28);
+    }
+    body.official-partner-bg #messages {
+      background: linear-gradient(160deg, #fffbeb 0%, #fef3c7 48%, #fde68a 100%);
+      border-color: #eab308;
+      box-shadow: inset 0 0 18px rgba(245, 158, 11, 0.2);
+    }
+    body.official-partner-bg .voice-box {
+      background: linear-gradient(160deg, #fffbeb 0%, #fef3c7 55%, #fde68a 100%);
+      border-color: #eab308;
+    }
+    .official-vip-banner {
+      background: linear-gradient(90deg, #78350f, #b45309, #d97706, #b45309, #78350f);
+      color: #fef9c3;
+      border: 1.5px solid #fde047;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      text-align: center;
+      margin-bottom: 10px;
+      font-weight: bold;
+      box-shadow: 0 3px 12px rgba(217, 119, 6, 0.3);
+    }
+
+    /* 会話終了時 X（Twitter）シェアバー */
+    .x-share-banner {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      animation: xShareSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes xShareSlideIn {
+      0% { opacity: 0; transform: translateY(-6px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .btn-x-share {
+      background: #000000;
+      color: #ffffff;
+      border: 1px solid #475569;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      border-radius: 999px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-x-share:hover {
+      background: #18181b;
+      border-color: #94a3b8;
+    }
+
 
     .owner-announce-banner {
       position: fixed;
@@ -1109,6 +1282,7 @@
         <button id="open-owner-inquiries-btn" type="button" class="btn-mini hidden" onclick="openOwnerInquiriesPanel()">📩 受信BOX<span id="inquiry-dot"></span></button>
         <button id="open-announce-btn" type="button" class="btn-mini hidden" onclick="openAnnouncePanel()">📢 全員お知らせ</button>
         <button id="open-boost-btn" type="button" class="btn-mini hidden" onclick="openBoostPanel()">👥 人数調整</button>
+        <button id="open-official-btn" type="button" class="btn-mini hidden" onclick="openOfficialPanel()">🏅 公式マーク管理</button>
         <button id="open-ox-game-btn" type="button" class="btn-mini hidden" onclick="openOxGamePanel()">⭕ チーム戦クイズ</button>
         <button id="open-all-chat-btn" type="button" class="btn-mini" onclick="openAllChatPanel()">💬 全員チャット</button>
         <button id="open-blocks-btn" type="button" class="btn-mini" onclick="openBlocksPanel()">⛔ ブロック管理</button>
@@ -1168,6 +1342,8 @@
       <div id="shop-msg" style="color:#dc3545; font-size:0.83rem; margin-bottom:8px;"></div>
       <div style="font-weight:bold; font-size:0.85rem; margin-bottom:6px;">🎨 名前の文字カラー変更</div>
       <div id="shop-colors-grid" class="shop-grid"></div>
+      <div style="font-weight:bold; font-size:0.85rem; margin-bottom:6px;">👑 伝説の特権（ログイン全員通知）</div>
+      <div id="shop-perks-grid" class="shop-grid"></div>
       <div style="font-weight:bold; font-size:0.85rem; margin-bottom:6px;">✨ 効果音＆アニメーション付きスタンプ</div>
       <div id="shop-stamps-grid" class="shop-grid"></div>
     </div>
@@ -1441,6 +1617,25 @@
       </div>
     </div>
 
+    <!-- オーナー用 公式マーク管理パネル -->
+    <div id="official-panel" class="sub-panel hidden">
+      <div class="sub-panel-header">
+        <span>🏅 公式マーク（ゴールドバッジ）管理（管理者限定）</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div style="font-size:0.79rem; color:#475569; margin-bottom:8px;">
+        指定したユーザーIDの右に金色公式バッジを付与します。チャットや通話で相手から見ると金色バッジ＋専用金色背景になります。
+      </div>
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <input id="owner-official-username-input" class="text-input" type="text" maxlength="16" placeholder="公式マークを付与するユーザーIDを入力..." style="padding:8px 10px; font-size:0.86rem;" onkeydown="if(!event.isComposing && event.key==='Enter'){event.preventDefault();grantOwnerOfficialUser();}" />
+        <button type="button" class="btn-primary" style="width:auto; padding:8px 14px; font-size:0.85rem;" onclick="grantOwnerOfficialUser()">付与する</button>
+      </div>
+      <div style="font-size:0.78rem; font-weight:bold; color:#92400e; margin-bottom:4px;">✨ 現在の公式マーク付与ユーザー一覧</div>
+      <div id="owner-official-users-list" style="max-height:180px; overflow-y:auto; font-size:0.83rem; color:#334155;">
+        読み込み中...
+      </div>
+    </div>
+
     <!-- オーナー用 オンライン人数増加パネル -->
     <div id="boost-panel" class="sub-panel hidden">
       <div class="sub-panel-header">
@@ -1466,6 +1661,17 @@
 
     <!-- 1. 事前選択画面 -->
     <div id="select-screen">
+      <div id="select-x-share-banner" class="x-share-banner hidden">
+        <div style="font-size:0.84rem; line-height:1.4;">
+          <div style="font-weight:bold; color:#fde047;">🎉 会話お疲れさまでした！</div>
+          <div id="select-x-share-desc" style="color:#cbd5e1; font-size:0.79rem;"></div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="btn-x-share" onclick="shareLastTalkOnX()">𝕏 でシェアする</button>
+          <button type="button" class="btn-mini" onclick="hideSelectXShareBanner()">✕</button>
+        </div>
+      </div>
+
       <div class="rules">
         <strong>コイン獲得＆ギフト：</strong>
         ログインしてチャットで<strong>2往復以上</strong>、または音声通話で<strong>20秒以上</strong>話すと <strong>+20コイン</strong> 獲得！貯めたコインはショップで使うほか、会話中の相手に<strong>ギフト</strong>することもできます。
@@ -1525,6 +1731,9 @@
       <div id="owner-vip-banner" class="owner-vip-banner hidden">
         👑 サイトオーナーとマッチングしました！（特別背景＆レインボーモード）
       </div>
+      <div id="official-vip-banner" class="official-vip-banner hidden">
+        🏅 公式認証ユーザーとマッチングしました！（公式ゴールド背景モード）
+      </div>
       <div id="partner-profile-banner" class="partner-profile-banner hidden"></div>
       <div id="shared-tags-banner" class="shared-tags-banner hidden"></div>
 
@@ -1570,6 +1779,14 @@
           <button id="mute-btn" class="btn-secondary" onclick="toggleMute()">マイクをミュート</button>
           <audio id="remote-audio" autoplay playsinline></audio>
         </div>
+      </div>
+
+      <div id="session-x-share-banner" class="x-share-banner hidden">
+        <div style="font-size:0.83rem; line-height:1.4;">
+          <div style="font-weight:bold; color:#fde047;">会話が終了しました</div>
+          <div id="session-x-share-desc" style="color:#cbd5e1; font-size:0.78rem;"></div>
+        </div>
+        <button type="button" class="btn-x-share" onclick="shareLastTalkOnX()">𝕏 でシェアする</button>
       </div>
 
       <div class="controls">
@@ -2002,7 +2219,7 @@
 
     let isOwnerVerified = false;
     let currentUser = null;
-    let shopCatalog = { colors: {}, stamps: {} };
+    let shopCatalog = { colors: {}, stamps: {}, perks: {} };
     let friendListState = { friends: [], friendRequests: [] };
     let dailyState = null;
     let lastFriendSearchQuery = '';
@@ -2026,6 +2243,143 @@
     const sessionScreen = document.getElementById('session-screen');
     const statusBar = document.getElementById('status-bar');
     const ownerVipBanner = document.getElementById('owner-vip-banner');
+    const officialVipBanner = document.getElementById('official-vip-banner');
+    const SITE_SHARE_URL = 'https://randomtalk2026-4dynqosa.back4.app/';
+    let lastTalkPartnerForShare = null;
+
+    function createOfficialGoldBadgeEl() {
+      const badge = document.createElement('span');
+      badge.className = 'official-gold-badge';
+      badge.textContent = '✔';
+      badge.title = '認証済みユーザー';
+      return badge;
+    }
+
+    function officialBadgeHtml(isOfficial) {
+      return isOfficial ? '<span class="official-gold-badge" title="認証済みユーザー">✔</span>' : '';
+    }
+
+    function openOfficialPanel() {
+      if (!isOwnerVerified) return;
+      socket.emit('owner-get-official-users', savedOwnerKey);
+      togglePanel('official-panel');
+      const inp = document.getElementById('owner-official-username-input');
+      if (inp && !document.getElementById('official-panel').classList.contains('hidden')) {
+        inp.focus();
+      }
+    }
+
+    function grantOwnerOfficialUser() {
+      if (!isOwnerVerified) return;
+      const inp = document.getElementById('owner-official-username-input');
+      if (!inp) return;
+      const username = inp.value.trim();
+      if (!username) return;
+      socket.emit('owner-set-official-user', {
+        username,
+        isOfficial: true,
+        ownerKey: savedOwnerKey
+      });
+      inp.value = '';
+    }
+
+    function revokeOwnerOfficialUser(username) {
+      if (!isOwnerVerified || !username) return;
+      socket.emit('owner-set-official-user', {
+        username,
+        isOfficial: false,
+        ownerKey: savedOwnerKey
+      });
+    }
+
+    socket.on('owner-official-users-updated', ({ users }) => {
+      const area = document.getElementById('owner-official-users-list');
+      if (!area) return;
+      if (!Array.isArray(users) || users.length === 0) {
+        area.textContent = '現在、公式マークが付与されているユーザーはいません。';
+        return;
+      }
+      area.innerHTML = '';
+      users.forEach(u => {
+        const row = document.createElement('div');
+        row.className = 'friend-row';
+        const left = document.createElement('span');
+        const dot = u.online ? '🟢' : '⚪';
+        const nameSpan = document.createElement('span');
+        nameSpan.className = `name-color-${u.nameColor || 'default'}`;
+        nameSpan.textContent = u.nickname ? `${u.nickname} (@${u.username})` : u.username;
+        left.appendChild(document.createTextNode(`${dot} `));
+        left.appendChild(nameSpan);
+        left.appendChild(createOfficialGoldBadgeEl());
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-mini';
+        delBtn.style.background = '#fee2e2';
+        delBtn.style.color = '#991b1b';
+        delBtn.style.borderColor = '#fca5a5';
+        delBtn.textContent = '解除';
+        delBtn.onclick = () => revokeOwnerOfficialUser(u.username);
+
+        row.appendChild(left);
+        row.appendChild(delBtn);
+        area.appendChild(row);
+      });
+    });
+
+    function showSessionXShareBanner(partnerName) {
+      if (!partnerName) return;
+      lastTalkPartnerForShare = partnerName;
+      const box = document.getElementById('session-x-share-banner');
+      const desc = document.getElementById('session-x-share-desc');
+      if (desc) desc.textContent = `「${partnerName}」さんとの会話をXに投稿できます`;
+      if (box) box.classList.remove('hidden');
+    }
+
+    function hideSessionXShareBanner() {
+      const box = document.getElementById('session-x-share-banner');
+      if (box) box.classList.add('hidden');
+    }
+
+    function showSelectXShareBanner(partnerName) {
+      if (!partnerName) return;
+      lastTalkPartnerForShare = partnerName;
+      const box = document.getElementById('select-x-share-banner');
+      const desc = document.getElementById('select-x-share-desc');
+      if (desc) desc.textContent = `さっき話した「${partnerName}」さんとの会話をXにシェアしよう！`;
+      if (box) box.classList.remove('hidden');
+    }
+
+    function hideSelectXShareBanner() {
+      const box = document.getElementById('select-x-share-banner');
+      if (box) box.classList.add('hidden');
+    }
+
+    function shareLastTalkOnX() {
+      const partnerName = lastTalkPartnerForShare || 'だれか';
+      const tweetText = `ランダムトークで「${partnerName}」さんと話しました！ここで話せるよ！
+${SITE_SHARE_URL}`;
+      const intentUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweetText)}`;
+      window.open(intentUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    // ボタン押下時の波紋（リップル）アニメーション
+    document.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.disabled) return;
+      const rect = btn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      if (size <= 0) return;
+      const wave = document.createElement('span');
+      wave.className = 'btn-ripple-wave';
+      wave.style.width = `${size}px`;
+      wave.style.height = `${size}px`;
+      wave.style.left = `${e.clientX - rect.left - size / 2}px`;
+      wave.style.top = `${e.clientY - rect.top - size / 2}px`;
+      btn.appendChild(wave);
+      setTimeout(() => wave.remove(), 600);
+    }, { passive: true });
+
     const partnerProfileBanner = document.getElementById('partner-profile-banner');
     const sharedTagsBanner = document.getElementById('shared-tags-banner');
     const textUi = document.getElementById('text-ui');
@@ -2058,6 +2412,7 @@
         document.getElementById('open-owner-inquiries-btn').classList.remove('hidden');
         document.getElementById('open-announce-btn').classList.remove('hidden');
         document.getElementById('open-boost-btn').classList.remove('hidden');
+        document.getElementById('open-official-btn').classList.remove('hidden');
         document.getElementById('open-ox-game-btn').classList.remove('hidden');
         updateAccountUI();
         renderShop();
@@ -2070,9 +2425,27 @@
     });
 
     socket.on('shop-catalog', (catalog) => {
-      shopCatalog = catalog;
+      shopCatalog = Object.assign({ colors: {}, stamps: {}, perks: {} }, catalog || {});
       renderShop();
       renderStampTray();
+    });
+
+    function playLegendLoginEffects(username, isPurchase) {
+      SoundFX.stamp('owner_crown');
+      triggerScreenOverlay('fx-flash-gold', 1800);
+      launchConfetti(80, true);
+      launchCoinRain(20);
+      const msg = isPurchase
+        ? `👑 【伝説達成】${username} さんが1,000,000コインの「伝説の降臨ログイン通知」を購入しました！`
+        : `👑 【伝説降臨】${username} さんがログインしました！！`;
+      showToast(msg);
+      if (typeof appendSystemMessage === 'function' && sessionScreen && !sessionScreen.classList.contains('hidden')) {
+        appendSystemMessage(msg);
+      }
+    }
+
+    socket.on('legend-login-announce', ({ username, isPurchase }) => {
+      playLegendLoginEffects(username || '伝説のユーザー', Boolean(isPurchase));
     });
 
     function showToast(text, actionButtonsHtml = '') {
@@ -2086,7 +2459,7 @@
     }
 
     function closeAllPanels() {
-      ['auth-panel', 'daily-panel', 'ranking-panel', 'shop-panel', 'friends-panel', 'history-panel', 'reports-panel', 'ngwords-panel', 'owner-inquiries-panel', 'announce-panel', 'boost-panel', 'ox-game-panel', 'all-chat-panel', 'blocks-panel', 'contact-admin-panel'].forEach(id => {
+      ['auth-panel', 'daily-panel', 'ranking-panel', 'shop-panel', 'friends-panel', 'history-panel', 'reports-panel', 'ngwords-panel', 'owner-inquiries-panel', 'announce-panel', 'official-panel', 'boost-panel', 'ox-game-panel', 'all-chat-panel', 'blocks-panel', 'contact-admin-panel'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
     }
@@ -2183,6 +2556,9 @@
         const nameEl = document.getElementById('account-name-display');
         nameEl.textContent = currentUser.username;
         nameEl.className = isOwnerVerified ? 'rainbow-name' : `name-color-${currentUser.nameColor || 'default'}`;
+        if (currentUser.isOfficial) {
+          nameEl.appendChild(createOfficialGoldBadgeEl());
+        }
 
         const coinPill = document.getElementById('coin-pill');
         const coinCountEl = document.getElementById('coin-count');
@@ -2286,7 +2662,7 @@
 
       if (myRank) {
         myBox.classList.remove('hidden');
-        myBox.innerHTML = `<div class="rank-row me-highlight"><span>あなたの順位: <strong>${myRank.rank}位</strong>（<span class="name-color-${myRank.nameColor}">${myRank.username}</span>）</span><span><strong>${myRank.talkCount}回</strong></span></div>`;
+        myBox.innerHTML = `<div class="rank-row me-highlight"><span>あなたの順位: <strong>${myRank.rank}位</strong>（<span class="name-color-${myRank.nameColor}">${escapeHtml(myRank.username)}</span>${officialBadgeHtml(myRank.isOfficial)}）</span><span><strong>${myRank.talkCount}回</strong></span></div>`;
       } else {
         myBox.classList.add('hidden');
       }
@@ -2313,6 +2689,9 @@
         nameSpan.className = `name-color-${item.nameColor || 'default'}`;
         nameSpan.textContent = item.username;
         left.appendChild(nameSpan);
+        if (item.isOfficial) {
+          left.appendChild(createOfficialGoldBadgeEl());
+        }
 
         const right = document.createElement('span');
         right.innerHTML = `<strong>${item.talkCount}回</strong>`;
@@ -2455,8 +2834,69 @@
 
     function renderShop() {
       const colorsGrid = document.getElementById('shop-colors-grid');
+      const perksGrid = document.getElementById('shop-perks-grid');
       const stampsGrid = document.getElementById('shop-stamps-grid');
       if (!colorsGrid || !stampsGrid) return;
+
+      if (perksGrid) {
+        perksGrid.innerHTML = '';
+        Object.entries(shopCatalog.perks || {}).forEach(([id, info]) => {
+          const owned = Boolean(currentUser && id === 'legend_login' && currentUser.hasLegendLogin);
+          const card = document.createElement('div');
+          card.className = 'shop-stamp-card vip-card';
+          card.style.gridColumn = '1 / -1';
+
+          const topRow = document.createElement('div');
+          topRow.style.display = 'flex';
+          topRow.style.justifyContent = 'space-between';
+          topRow.style.alignItems = 'center';
+          topRow.innerHTML = `<span><span style="font-size:1.35rem;">${info.emoji}</span> <strong>${info.label}</strong></span>`;
+
+          const descEl = document.createElement('div');
+          descEl.style.fontSize = '0.74rem';
+          descEl.style.color = '#92400e';
+          descEl.style.fontWeight = 'bold';
+          descEl.textContent = info.desc || '';
+
+          const btnRow = document.createElement('div');
+          btnRow.style.display = 'flex';
+          btnRow.style.gap = '4px';
+          btnRow.style.justifyContent = 'flex-end';
+
+          const tryBtn = document.createElement('button');
+          tryBtn.type = 'button';
+          tryBtn.className = 'btn-mini';
+          tryBtn.textContent = '🔊 演出を試す';
+          tryBtn.onclick = () => {
+            SoundFX.stamp('owner_crown');
+            triggerScreenOverlay('fx-flash-gold', 1500);
+            launchConfetti(60, true);
+            launchCoinRain(15);
+          };
+
+          const buyBtn = document.createElement('button');
+          buyBtn.type = 'button';
+          buyBtn.className = 'btn-mini';
+          if (owned) {
+            buyBtn.textContent = '解放済（ログイン時自動発動）';
+            buyBtn.disabled = true;
+          } else {
+            buyBtn.classList.add('gold');
+            buyBtn.textContent = `${info.price.toLocaleString()}🪙`;
+            buyBtn.onclick = () => {
+              if (!isOwnerVerified && !confirm(`${info.price.toLocaleString()}コインを消費して「${info.label}」を購入しますか？`)) return;
+              socket.emit('shop-action', { type: 'perk', itemId: id, ownerKey: savedOwnerKey });
+            };
+          }
+
+          btnRow.appendChild(tryBtn);
+          btnRow.appendChild(buyBtn);
+          card.appendChild(topRow);
+          card.appendChild(descEl);
+          card.appendChild(btnRow);
+          perksGrid.appendChild(card);
+        });
+      }
 
       colorsGrid.innerHTML = '';
       Object.entries(shopCatalog.colors).forEach(([id, info]) => {
@@ -2655,6 +3095,9 @@
         nameSpan.textContent = u.nickname ? `${u.nickname} (@${u.username})` : u.username;
         left.appendChild(document.createTextNode(`${dot} `));
         left.appendChild(nameSpan);
+        if (u.isOfficial) {
+          left.appendChild(createOfficialGoldBadgeEl());
+        }
 
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -2897,7 +3340,9 @@
 
     function resetSpecialEffects() {
       document.body.classList.remove('owner-special-bg');
+      document.body.classList.remove('official-partner-bg');
       ownerVipBanner.classList.add('hidden');
+      if (officialVipBanner) officialVipBanner.classList.add('hidden');
       partnerProfileBanner.classList.add('hidden');
     }
 
@@ -2931,7 +3376,10 @@
       cleanupPeer();
       resetSpecialEffects();
       resetTopicUI();
+      hideSessionXShareBanner();
+      hideSelectXShareBanner();
       closeAllPanels();
+      lastTalkPartnerForShare = null;
       isMatched = false;
       unreadPartnerMsgIds.clear();
       setPartnerTypingDisplay(false, '');
@@ -2988,9 +3436,11 @@
     }
 
     function stopAll() {
+      const endedPartnerName = lastTalkPartnerForShare;
       cleanupPeer();
       resetSpecialEffects();
       resetTopicUI();
+      hideSessionXShareBanner();
       emitTypingStopNow();
       setPartnerTypingDisplay(false, '');
       unreadPartnerMsgIds.clear();
@@ -3005,6 +3455,9 @@
 
       sessionScreen.classList.add('hidden');
       selectScreen.classList.remove('hidden');
+      if (endedPartnerName) {
+        showSelectXShareBanner(endedPartnerName);
+      }
     }
 
     socket.on('waiting', ({ tagSearching, tags }) => {
@@ -3033,12 +3486,13 @@
       } catch (e) {}
     }
 
-    function addMatchHistoryEntry({ partnerNickname, partnerIsOwner, partnerColor, partnerAccount, partnerProfile, sharedTags, mode }) {
+    function addMatchHistoryEntry({ partnerNickname, partnerIsOwner, partnerIsOfficial, partnerColor, partnerAccount, partnerProfile, sharedTags, mode }) {
       const list = getMatchHistoryList();
       list.unshift({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
         nickname: String(partnerNickname || '名無しさん'),
         isOwner: Boolean(partnerIsOwner),
+        isOfficial: Boolean(partnerIsOfficial),
         color: partnerColor || 'default',
         accountUsername: partnerAccount || null,
         profile: Array.isArray(partnerProfile) ? partnerProfile : [],
@@ -3099,6 +3553,9 @@
 
         topLine.appendChild(document.createTextNode(`${modeBadge}　`));
         topLine.appendChild(nameSpan);
+        if (item.isOfficial) {
+          topLine.appendChild(createOfficialGoldBadgeEl());
+        }
         if (item.accountUsername) {
           const idSpan = document.createElement('span');
           idSpan.style.fontSize = '0.76rem';
@@ -3146,12 +3603,15 @@
       });
     }
 
-    socket.on('matched', async ({ mode, initiator, iceServers, partnerNickname, partnerIsOwner, partnerColor, partnerAccount, partnerCanReceiveGift, partnerProfile, sharedTags }) => {
+    socket.on('matched', async ({ mode, initiator, iceServers, partnerNickname, partnerIsOwner, partnerIsOfficial, partnerColor, partnerAccount, partnerCanReceiveGift, partnerProfile, sharedTags }) => {
       isMatched = true;
       currentMode = mode;
+      lastTalkPartnerForShare = partnerNickname || '名無しさん';
+      hideSessionXShareBanner();
+      hideSelectXShareBanner();
       currentPartnerAccount = partnerAccount;
       currentPartnerCanReceiveGift = Boolean(partnerCanReceiveGift);
-      addMatchHistoryEntry({ partnerNickname, partnerIsOwner, partnerColor, partnerAccount, partnerProfile, sharedTags, mode });
+      addMatchHistoryEntry({ partnerNickname, partnerIsOwner, partnerIsOfficial, partnerColor, partnerAccount, partnerProfile, sharedTags, mode });
       reportBtn.disabled = false; const blkBtn = document.getElementById('block-btn'); if (blkBtn) blkBtn.disabled = false;
 
       SoundFX.match(Boolean(partnerIsOwner));
@@ -3184,15 +3644,22 @@
       statusBar.innerHTML = '';
       const nameSpan = document.createElement('span');
       nameSpan.textContent = `「${partnerNickname}」`;
+      resetSpecialEffects();
       if (partnerIsOwner) {
         nameSpan.className = 'rainbow-name';
         document.body.classList.add('owner-special-bg');
         ownerVipBanner.classList.remove('hidden');
       } else {
         nameSpan.className = `name-color-${partnerColor || 'default'}`;
-        resetSpecialEffects();
+        if (partnerIsOfficial) {
+          document.body.classList.add('official-partner-bg');
+          if (officialVipBanner) officialVipBanner.classList.remove('hidden');
+        }
       }
       statusBar.appendChild(nameSpan);
+      if (partnerIsOfficial) {
+        statusBar.appendChild(createOfficialGoldBadgeEl());
+      }
       statusBar.appendChild(document.createTextNode('さんと繋がりました！'));
 
       if (Array.isArray(partnerProfile) && partnerProfile.length > 0) {
@@ -3216,6 +3683,9 @@
         const voiceNameEl = document.getElementById('voice-partner-name');
         voiceNameEl.textContent = `通話相手: ${partnerNickname}`;
         voiceNameEl.className = partnerIsOwner ? 'voice-partner-name rainbow-name' : `voice-partner-name name-color-${partnerColor || 'default'}`;
+        if (partnerIsOfficial) {
+          voiceNameEl.appendChild(createOfficialGoldBadgeEl());
+        }
         document.getElementById('voice-state-text').textContent = '音声接続中...（20秒通話で+20コイン！）';
         await setupWebRTC(initiator, iceServers);
       }
@@ -3233,6 +3703,9 @@
       statusBar.textContent = '相手が退出しました。「次の相手へ」を押してください';
       document.getElementById('voice-state-text').textContent = '通話終了';
       appendSystemMessage('相手がチャットを退出しました。');
+      if (lastTalkPartnerForShare) {
+        showSessionXShareBanner(lastTalkPartnerForShare);
+      }
       cleanupPeer();
     });
 
@@ -4151,7 +4624,7 @@
       msgInput.value = '';
     }
 
-    socket.on('chat-message-sent', ({ msgId, text, stampId, stampEmoji, isPremiumStamp, isVipStamp, isOwnerStamp, isOwner, nameColor }) => {
+    socket.on('chat-message-sent', ({ msgId, text, stampId, stampEmoji, isPremiumStamp, isVipStamp, isOwnerStamp, isOwner, isOfficial, nameColor }) => {
       if (stampId) {
         playStampEffects(stampId);
       } else {
@@ -4168,11 +4641,12 @@
         isMe: true,
         senderName: isOwner ? 'あなた (OWNER)' : 'あなた',
         isOwner: Boolean(isOwner),
+        isOfficial: Boolean(isOfficial),
         nameColor: nameColor || 'default'
       });
     });
 
-    socket.on('chat-message', ({ msgId, text, stampId, stampEmoji, isPremiumStamp, isVipStamp, isOwnerStamp, nickname, isOwner, nameColor }) => {
+    socket.on('chat-message', ({ msgId, text, stampId, stampEmoji, isPremiumStamp, isVipStamp, isOwnerStamp, nickname, isOwner, isOfficial, nameColor }) => {
       setPartnerTypingDisplay(false, '');
       if (stampId) {
         playStampEffects(stampId);
@@ -4190,6 +4664,7 @@
         isMe: false,
         senderName: nickname || '相手',
         isOwner: Boolean(isOwner),
+        isOfficial: Boolean(isOfficial),
         nameColor: nameColor || 'default'
       });
       if (msgId && currentMode === 'text') {
@@ -4218,7 +4693,7 @@
       return valid.includes(stampId) ? `anim-${stampId}` : 'anim-basic';
     }
 
-    function appendChatMessage({ msgId, text, stampId, stampEmoji, isPremiumStamp, isVipStamp, isOwnerStamp, isMe, senderName, isOwner, nameColor }) {
+    function appendChatMessage({ msgId, text, stampId, stampEmoji, isPremiumStamp, isVipStamp, isOwnerStamp, isMe, senderName, isOwner, isOfficial, nameColor }) {
       messageReactions.set(msgId, {});
 
       const wrapper = document.createElement('div');
@@ -4228,6 +4703,9 @@
       const nameEl = document.createElement('div');
       nameEl.className = isOwner ? 'sender-name rainbow-name' : `sender-name name-color-${nameColor}`;
       nameEl.textContent = senderName;
+      if (isOfficial) {
+        nameEl.appendChild(createOfficialGoldBadgeEl());
+      }
       wrapper.appendChild(nameEl);
 
       const bubbleRow = document.createElement('div');

@@ -110,6 +110,15 @@ const STAMPS = {
   }
 };
 
+const SPECIAL_PERKS = {
+  legend_login: {
+    emoji: '👑',
+    label: '伝説の降臨ログイン通知',
+    price: 1000000,
+    desc: '【100万コイン特権】購入すると、あなたがログインするたびに接続中の全員に黄金通知＆ファンファーレが鳴り響きます！（永続）'
+  }
+};
+
 // --- お題リスト（全50種類） ---
 const TALK_TOPICS = [
   '最近ハマっている趣味やマイブームは？',
@@ -326,7 +335,9 @@ async function initStorage() {
         ADD COLUMN IF NOT EXISTS daily_progress JSONB NOT NULL DEFAULT '{"matches":0,"topics":0,"claimed":[]}'::jsonb,
         ADD COLUMN IF NOT EXISTS age_group TEXT NOT NULL DEFAULT 'private',
         ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT 'private',
-        ADD COLUMN IF NOT EXISTS nickname TEXT NOT NULL DEFAULT '';
+        ADD COLUMN IF NOT EXISTS nickname TEXT NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS is_official BOOLEAN NOT NULL DEFAULT FALSE,
+        ADD COLUMN IF NOT EXISTS has_legend_login BOOLEAN NOT NULL DEFAULT FALSE;
     `);
     await pgPool.query(`
       CREATE TABLE IF NOT EXISTS app_reports (
@@ -393,6 +404,8 @@ async function getUser(username) {
       ageGroup: sanitizeAgeGroup(r.age_group),
       gender: sanitizeGender(r.gender),
       nickname: typeof r.nickname === 'string' ? r.nickname : '',
+      isOfficial: Boolean(r.is_official),
+      hasLegendLogin: Boolean(r.has_legend_login),
       createdAt: Number(r.created_at)
     };
     ensureDailyProgress(user);
@@ -405,6 +418,8 @@ async function getUser(username) {
     u.ageGroup = sanitizeAgeGroup(u.ageGroup);
     u.gender = sanitizeGender(u.gender);
     if (typeof u.nickname !== 'string') u.nickname = '';
+    u.isOfficial = Boolean(u.isOfficial);
+    u.hasLegendLogin = Boolean(u.hasLegendLogin);
     ensureDailyProgress(u);
     return u;
   }
@@ -417,15 +432,17 @@ async function saveUser(user) {
   user.ageGroup = sanitizeAgeGroup(user.ageGroup);
   user.gender = sanitizeGender(user.gender);
   if (typeof user.nickname !== 'string') user.nickname = '';
+  user.isOfficial = Boolean(user.isOfficial);
+  user.hasLegendLogin = Boolean(user.hasLegendLogin);
 
   if (pgPool) {
     await pgPool.query(`
       INSERT INTO app_users (
         username, password_hash, salt, coins, name_color,
         unlocked_colors, unlocked_stamps, friends, friend_requests,
-        talk_count, daily_date, daily_progress, age_group, gender, nickname, created_at
+        talk_count, daily_date, daily_progress, age_group, gender, nickname, is_official, has_legend_login, created_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12::jsonb, $13, $14, $15, $16)
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12::jsonb, $13, $14, $15, $16, $17, $18)
       ON CONFLICT (username) DO UPDATE SET
         coins = EXCLUDED.coins,
         name_color = EXCLUDED.name_color,
@@ -438,7 +455,9 @@ async function saveUser(user) {
         daily_progress = EXCLUDED.daily_progress,
         age_group = EXCLUDED.age_group,
         gender = EXCLUDED.gender,
-        nickname = EXCLUDED.nickname
+        nickname = EXCLUDED.nickname,
+        is_official = EXCLUDED.is_official,
+        has_legend_login = EXCLUDED.has_legend_login
     `, [
       key,
       user.passwordHash,
@@ -455,6 +474,8 @@ async function saveUser(user) {
       user.ageGroup,
       user.gender,
       user.nickname,
+      user.isOfficial,
+      user.hasLegendLogin,
       user.createdAt
     ]);
   } else {
@@ -467,7 +488,7 @@ async function saveUser(user) {
 async function getTalkRanking(myUsername = null) {
   if (pgPool) {
     const topRes = await pgPool.query(`
-      SELECT username, talk_count, name_color
+      SELECT username, talk_count, name_color, COALESCE(is_official, FALSE) AS is_official
       FROM app_users
       ORDER BY talk_count DESC, created_at ASC
       LIMIT 15
@@ -476,7 +497,8 @@ async function getTalkRanking(myUsername = null) {
       rank: idx + 1,
       username: r.username,
       talkCount: Number(r.talk_count || 0),
-      nameColor: r.name_color || 'default'
+      nameColor: r.name_color || 'default',
+      isOfficial: Boolean(r.is_official)
     }));
 
     let myRank = null;
@@ -491,7 +513,8 @@ async function getTalkRanking(myUsername = null) {
           rank: Number(rankRes.rows[0].rank),
           username: me.displayName || me.username,
           talkCount: me.talkCount,
-          nameColor: me.nameColor || 'default'
+          nameColor: me.nameColor || 'default',
+          isOfficial: Boolean(me.isOfficial)
         };
       }
     }
@@ -504,6 +527,7 @@ async function getTalkRanking(myUsername = null) {
         key: u.username.toLowerCase(),
         talkCount: Number(u.talkCount || 0),
         nameColor: u.nameColor || 'default',
+        isOfficial: Boolean(u.isOfficial),
         createdAt: Number(u.createdAt || 0)
       }))
       .sort((a, b) => (b.talkCount - a.talkCount) || (a.createdAt - b.createdAt));
@@ -512,7 +536,8 @@ async function getTalkRanking(myUsername = null) {
       rank: idx + 1,
       username: u.username,
       talkCount: u.talkCount,
-      nameColor: u.nameColor
+      nameColor: u.nameColor,
+      isOfficial: u.isOfficial
     }));
 
     let myRank = null;
@@ -523,7 +548,8 @@ async function getTalkRanking(myUsername = null) {
           rank: idx + 1,
           username: sorted[idx].username,
           talkCount: sorted[idx].talkCount,
-          nameColor: sorted[idx].nameColor
+          nameColor: sorted[idx].nameColor,
+          isOfficial: sorted[idx].isOfficial
         };
       }
     }
@@ -614,8 +640,24 @@ function sanitizeUserForClient(user) {
     ageGroup: user.ageGroup || 'private',
     gender: user.gender || 'private',
     nickname: user.nickname || '',
+    isOfficial: Boolean(user.isOfficial),
+    hasLegendLogin: Boolean(user.hasLegendLogin),
     daily: buildDailyStatus(user)
   };
+}
+
+const lastLegendLoginAt = new Map();
+function notifyLegendUserLogin(user) {
+  if (!user || !user.hasLegendLogin) return;
+  const key = user.username.toLowerCase();
+  const now = Date.now();
+  const prev = lastLegendLoginAt.get(key) || 0;
+  if (now - prev < 60 * 1000) return;
+  lastLegendLoginAt.set(key, now);
+  io.emit('legend-login-announce', {
+    username: user.nickname || user.displayName || user.username,
+    isPurchase: false
+  });
 }
 
 function isUserOnline(username) {
@@ -641,7 +683,7 @@ async function searchUsersForFriend(queryRaw, currentUser) {
   let candidateUsers = [];
   if (pgPool) {
     const res = await pgPool.query(
-      `SELECT username, nickname, name_color
+      `SELECT username, nickname, name_color, COALESCE(is_official, FALSE) AS is_official
        FROM app_users
        WHERE username ILIKE $1 OR COALESCE(nickname, '') ILIKE $1
        ORDER BY CASE WHEN username = $2 OR LOWER(COALESCE(nickname, '')) = $2 THEN 0 ELSE 1 END, username ASC
@@ -652,7 +694,8 @@ async function searchUsersForFriend(queryRaw, currentUser) {
       username: r.username,
       displayName: r.username,
       nickname: typeof r.nickname === 'string' ? r.nickname : '',
-      nameColor: r.name_color || 'default'
+      nameColor: r.name_color || 'default',
+      isOfficial: Boolean(r.is_official)
     }));
   } else {
     const db = readLocalDb();
@@ -675,7 +718,8 @@ async function searchUsersForFriend(queryRaw, currentUser) {
         username: u.username.toLowerCase(),
         displayName: u.displayName || u.username,
         nickname: typeof u.nickname === 'string' ? u.nickname : '',
-        nameColor: u.nameColor || 'default'
+        nameColor: u.nameColor || 'default',
+        isOfficial: Boolean(u.isOfficial)
       }));
   }
 
@@ -690,12 +734,42 @@ async function searchUsersForFriend(queryRaw, currentUser) {
       username: u.displayName,
       nickname: u.nickname,
       nameColor: u.nameColor,
+      isOfficial: Boolean(u.isOfficial),
       online: isUserOnline(u.username),
       isSelf,
       isFriend,
       hasIncomingRequest
     };
   });
+}
+
+
+async function getOfficialUsersList() {
+  if (pgPool) {
+    const res = await pgPool.query(`
+      SELECT username, nickname, name_color
+      FROM app_users
+      WHERE COALESCE(is_official, FALSE) = TRUE
+      ORDER BY username ASC
+    `);
+    return res.rows.map(r => ({
+      username: r.username,
+      nickname: typeof r.nickname === 'string' ? r.nickname : '',
+      nameColor: r.name_color || 'default',
+      online: isUserOnline(r.username)
+    }));
+  } else {
+    const db = readLocalDb();
+    return Object.values(db.users || {})
+      .filter(u => u && Boolean(u.isOfficial))
+      .sort((a, b) => String(a.username || '').localeCompare(String(b.username || '')))
+      .map(u => ({
+        username: u.displayName || u.username,
+        nickname: typeof u.nickname === 'string' ? u.nickname : '',
+        nameColor: u.nameColor || 'default',
+        online: isUserOnline(u.username)
+      }));
+  }
 }
 
 // --- リアルタイムマッチング状態 ---
@@ -970,6 +1044,7 @@ async function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     roomId,
     nickname: infoA.nickname,
     isOwner: infoA.isOwner,
+    isOfficial: Boolean(infoA.isOfficial),
     accountUsername: infoA.accountUsername,
     nameColor: infoA.nameColor,
     ageGroup: sanitizeAgeGroup(infoA.ageGroup),
@@ -980,6 +1055,7 @@ async function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     roomId,
     nickname: infoB.nickname,
     isOwner: infoB.isOwner,
+    isOfficial: Boolean(infoB.isOfficial),
     accountUsername: infoB.accountUsername,
     nameColor: infoB.nameColor,
     ageGroup: sanitizeAgeGroup(infoB.ageGroup),
@@ -1039,6 +1115,7 @@ async function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     iceServers,
     partnerNickname: infoB.nickname,
     partnerIsOwner: infoB.isOwner,
+    partnerIsOfficial: Boolean(infoB.isOfficial),
     partnerColor: infoB.nameColor,
     partnerAccount: canFriend ? infoB.accountUsername : null,
     partnerCanReceiveGift: Boolean(infoB.accountUsername),
@@ -1052,6 +1129,7 @@ async function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     iceServers,
     partnerNickname: infoA.nickname,
     partnerIsOwner: infoA.isOwner,
+    partnerIsOfficial: Boolean(infoA.isOfficial),
     partnerColor: infoA.nameColor,
     partnerAccount: canFriend ? infoA.accountUsername : null,
     partnerCanReceiveGift: Boolean(infoA.accountUsername),
@@ -1435,7 +1513,7 @@ io.on('connection', async (socket) => {
     loggedInUsername = null;
   }
 
-  socket.emit('shop-catalog', { colors: NAME_COLORS, stamps: STAMPS });
+  socket.emit('shop-catalog', { colors: NAME_COLORS, stamps: STAMPS, perks: SPECIAL_PERKS });
 
   socket.on('verify-owner', (ownerKey) => {
     const valid = verifyOwnerKey(ownerKey);
@@ -1488,6 +1566,8 @@ io.on('connection', async (socket) => {
         dailyProgress: { matches: 0, topics: 0, claimed: [] },
         ageGroup: 'private',
         gender: 'private',
+        isOfficial: false,
+        hasLegendLogin: false,
         createdAt: Date.now()
       };
       await saveUser(newUser);
@@ -1539,6 +1619,7 @@ io.on('connection', async (socket) => {
         ...friendData,
         isNew: false
       });
+      notifyLegendUserLogin(user);
     } catch (err) {
       console.error('login error:', err);
       socket.emit('auth-error', 'ログイン中にエラーが発生しました。');
@@ -1569,6 +1650,7 @@ io.on('connection', async (socket) => {
       ...friendData,
       isNew: false
     });
+    notifyLegendUserLogin(user);
   });
 
   socket.on('auth-logout', (token) => {
@@ -1761,6 +1843,27 @@ io.on('connection', async (socket) => {
       user.unlockedStamps.push(itemId);
       await saveUser(user);
       socket.emit('user-updated', sanitizeUserForClient(user));
+    } else if (type === 'perk') {
+      const perkInfo = SPECIAL_PERKS[itemId];
+      if (!perkInfo) return;
+      if (itemId === 'legend_login') {
+        if (user.hasLegendLogin) return;
+        if (!isOwner) {
+          if (user.coins < perkInfo.price) {
+            socket.emit('shop-error', '1,000,000コインが足りません！');
+            return;
+          }
+          user.coins -= perkInfo.price;
+        }
+        user.hasLegendLogin = true;
+        await saveUser(user);
+        socket.emit('user-updated', sanitizeUserForClient(user));
+        lastLegendLoginAt.set(user.username.toLowerCase(), Date.now());
+        io.emit('legend-login-announce', {
+          username: user.nickname || user.displayName || user.username,
+          isPurchase: true
+        });
+      }
     }
   });
 
@@ -1998,6 +2101,7 @@ io.on('connection', async (socket) => {
     const infoA = {
       nickname: inviterUser ? (inviterUser.displayName || inviterUser.username) : 'フレンド',
       isOwner: Boolean(inviterState && inviterState.isOwner),
+      isOfficial: Boolean(inviterUser && inviterUser.isOfficial),
       accountUsername: inviterUser ? inviterUser.username : null,
       nameColor: inviterUser ? inviterUser.nameColor : 'default',
       ageGroup: inviterUser ? inviterUser.ageGroup : 'private',
@@ -2006,6 +2110,7 @@ io.on('connection', async (socket) => {
     const infoB = {
       nickname: me ? (me.displayName || me.username) : 'フレンド',
       isOwner: socketIsOwner,
+      isOfficial: Boolean(me && me.isOfficial),
       accountUsername: me ? me.username : null,
       nameColor: me ? me.nameColor : 'default',
       ageGroup: me ? me.ageGroup : 'private',
@@ -2035,11 +2140,13 @@ io.on('connection', async (socket) => {
     const gender = sanitizeGender(payload.gender);
 
     let nameColor = 'default';
+    let isOfficial = false;
     let finalNickname = nickname;
     if (loggedInUsername) {
       const user = await getUser(loggedInUsername);
       if (user) {
         nameColor = user.nameColor || 'default';
+        isOfficial = Boolean(user.isOfficial);
         if (!payload.nickname || !payload.nickname.trim()) {
           finalNickname = user.displayName || user.username;
         }
@@ -2060,6 +2167,7 @@ io.on('connection', async (socket) => {
       nickname: finalNickname,
       tags,
       isOwner,
+      isOfficial,
       accountUsername: loggedInUsername,
       nameColor,
       ageGroup,
@@ -2077,6 +2185,7 @@ io.on('connection', async (socket) => {
       roomId: null,
       nickname: finalNickname,
       isOwner,
+      isOfficial,
       accountUsername: loggedInUsername,
       nameColor,
       ageGroup,
@@ -2158,6 +2267,7 @@ io.on('connection', async (socket) => {
       isVipStamp,
       isOwnerStamp,
       isOwner: state.isOwner,
+      isOfficial: Boolean(state.isOfficial),
       nameColor: state.nameColor
     });
     socket.to(state.roomId).emit('chat-message', {
@@ -2170,6 +2280,7 @@ io.on('connection', async (socket) => {
       isOwnerStamp,
       nickname: state.nickname,
       isOwner: state.isOwner,
+      isOfficial: Boolean(state.isOfficial),
       nameColor: state.nameColor
     });
 
@@ -2711,6 +2822,65 @@ io.on('connection', async (socket) => {
     socket.emit('system-notice', `🗑️ NGワード「${targetWord}」を削除しました`);
   });
 
+
+
+  // --- オーナー用：公式マーク（ゴールドバッジ）管理 ---
+  socket.on('owner-get-official-users', async (ownerKey) => {
+    if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
+    const list = await getOfficialUsersList();
+    socket.emit('owner-official-users-updated', { users: list });
+  });
+
+  socket.on('owner-set-official-user', async (payload) => {
+    try {
+      const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
+      if (!socketIsOwner && !verifyOwnerKey(key)) return;
+      const rawUsername = payload && typeof payload.username === 'string' ? payload.username.trim() : '';
+      const grant = Boolean(payload && payload.isOfficial);
+      if (!rawUsername) {
+        socket.emit('system-notice', 'ユーザーIDを入力してください。');
+        return;
+      }
+
+      const targetUser = await getUser(rawUsername);
+      if (!targetUser) {
+        socket.emit('system-notice', `ユーザーID「${rawUsername}」が見つかりませんでした（会員登録済みのIDを指定してください）。`);
+        return;
+      }
+
+      targetUser.isOfficial = grant;
+      await saveUser(targetUser);
+
+      // オンライン中の対象ユーザーソケットにも即時反映
+      const targetSockets = onlineUserSockets.get(targetUser.username.toLowerCase());
+      if (targetSockets) {
+        const sanitized = sanitizeUserForClient(targetUser);
+        for (const sid of targetSockets) {
+          const st = userState.get(sid);
+          if (st) st.isOfficial = grant;
+          io.to(sid).emit('user-updated', sanitized);
+          io.to(sid).emit(
+            'system-notice',
+            grant
+              ? '✨ 管理者から「公式マーク（ゴールドバッジ）」が付与されました！'
+              : '公式マークの付与が解除されました。'
+          );
+        }
+      }
+
+      const list = await getOfficialUsersList();
+      socket.emit('owner-official-users-updated', { users: list });
+      socket.emit(
+        'system-notice',
+        grant
+          ? `🏅 「${targetUser.displayName || targetUser.username}」に公式マークを付与しました！`
+          : `「${targetUser.displayName || targetUser.username}」の公式マークを解除しました。`
+      );
+    } catch (err) {
+      console.error('owner-set-official-user error:', err);
+      socket.emit('system-notice', '公式マークの更新中にエラーが発生しました。');
+    }
+  });
 
   socket.on('leave', () => leaveCurrentRoom(socket));
   socket.on('disconnect', () => {
