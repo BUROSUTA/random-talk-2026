@@ -531,8 +531,10 @@ async function saveUser(user) {
         unlocked_colors, unlocked_stamps, friends, friend_requests,
         talk_count, daily_date, daily_progress, age_group, gender, nickname, is_official, has_legend_login, owned_pets, equipped_pet, pet_levels, created_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12::jsonb, $13, $14, $15, $16, $17, $18::jsonb, $19, $20, $21::jsonb, $22)
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12::jsonb, $13, $14, $15, $16, $17, $18::jsonb, $19, $20::jsonb, $21)
       ON CONFLICT (username) DO UPDATE SET
+        password_hash = EXCLUDED.password_hash,
+        salt = EXCLUDED.salt,
         coins = EXCLUDED.coins,
         name_color = EXCLUDED.name_color,
         unlocked_colors = EXCLUDED.unlocked_colors,
