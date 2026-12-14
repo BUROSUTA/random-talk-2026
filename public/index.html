@@ -190,6 +190,115 @@
       display: inline-block;
     }
 
+    /* 30,000コイン プリズム極彩光 */
+    .name-color-prism_overdrive {
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #ff0080, #ff8c00, #ffe600, #00f5d4, #00bbf9, #9b5de5, #ff0080);
+      background-size: 240% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent;
+      animation: prismPulseGlow 1.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes prismPulseGlow {
+      0% { background-position: 0% center; filter: drop-shadow(0 0 6px rgba(0, 245, 212, 0.75)) drop-shadow(0 0 12px rgba(255, 0, 128, 0.55)); }
+      50% { background-position: 120% center; filter: drop-shadow(0 0 10px rgba(0, 187, 249, 0.9)) drop-shadow(0 0 16px rgba(155, 93, 229, 0.75)); }
+      100% { background-position: 240% center; filter: drop-shadow(0 0 6px rgba(0, 245, 212, 0.75)) drop-shadow(0 0 12px rgba(255, 0, 128, 0.55)); }
+    }
+
+    /* 50,000コイン 皇帝黄金エンペラー */
+    .name-color-royal_emperium {
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      background: linear-gradient(90deg, #b45309, #f59e0b, #fef08a, #ffffff, #fde047, #d97706, #b45309);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent;
+      animation: royalGoldShimmer 1.6s linear infinite;
+      display: inline-block;
+    }
+    @keyframes royalGoldShimmer {
+      0% { background-position: 0% center; filter: drop-shadow(0 0 7px rgba(245, 158, 11, 0.85)) drop-shadow(0 0 14px rgba(254, 240, 138, 0.7)); }
+      50% { background-position: 110% center; filter: drop-shadow(0 0 12px rgba(250, 204, 21, 1)) drop-shadow(0 0 20px rgba(234, 88, 12, 0.8)); }
+      100% { background-position: 220% center; filter: drop-shadow(0 0 7px rgba(245, 158, 11, 0.85)) drop-shadow(0 0 14px rgba(254, 240, 138, 0.7)); }
+    }
+
+    /* 100,000コイン 神域インフィニティ極光 */
+    .name-color-god_infinity {
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      padding: 0 6px;
+      border-radius: 6px;
+      background-image:
+        linear-gradient(90deg, #fef08a, #ff2a6d, #00f5d4, #38bdf8, #c084fc, #fef08a),
+        linear-gradient(135deg, rgba(30, 27, 75, 0.92), rgba(88, 28, 135, 0.88), rgba(15, 23, 42, 0.94));
+      background-size: 260% auto, 100% 100%;
+      -webkit-background-clip: text, padding-box;
+      background-clip: text, padding-box;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent;
+      border: 1px solid rgba(250, 204, 21, 0.75);
+      animation: godInfinityAura 1.4s linear infinite;
+      display: inline-block;
+    }
+    @keyframes godInfinityAura {
+      0% { background-position: 0% center, 0% 0%; box-shadow: 0 0 10px rgba(250, 204, 21, 0.7), 0 0 18px rgba(168, 85, 247, 0.65); }
+      50% { background-position: 130% center, 0% 0%; box-shadow: 0 0 16px rgba(56, 189, 248, 0.9), 0 0 26px rgba(236, 72, 153, 0.85); }
+      100% { background-position: 260% center, 0% 0%; box-shadow: 0 0 10px rgba(250, 204, 21, 0.7), 0 0 18px rgba(168, 85, 247, 0.65); }
+    }
+
+    /* 250,000コイン 創世コスモ・アルティメット */
+    .name-color-creator_genesis {
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background-image:
+        linear-gradient(90deg, #ffffff, #fef08a, #ff7eb3, #7afcff, #feff9c, #ffffff),
+        linear-gradient(90deg, #090d16, #3b0764, #831843, #713f12, #090d16);
+      background-size: 280% auto, 220% auto;
+      -webkit-background-clip: text, padding-box;
+      background-clip: text, padding-box;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent;
+      border: 1.5px solid #fde047;
+      animation: creatorGenesisAura 1.25s linear infinite;
+      display: inline-block;
+    }
+    @keyframes creatorGenesisAura {
+      0% { background-position: 0% center, 0% center; box-shadow: 0 0 12px rgba(253, 224, 71, 0.85), 0 0 24px rgba(236, 72, 153, 0.75); }
+      50% { background-position: 140% center, 110% center; box-shadow: 0 0 18px rgba(122, 252, 255, 0.95), 0 0 32px rgba(250, 204, 21, 0.9); }
+      100% { background-position: 280% center, 220% center; box-shadow: 0 0 12px rgba(253, 224, 71, 0.85), 0 0 24px rgba(236, 72, 153, 0.75); }
+    }
+
+    .pet-stage-label { font-size: 0.7rem; font-weight: 800; color: #4f46e5; margin-top: 2px; }
+    .pet-stage-label.max { color: #b45309; }
+    .pet-exp-bar { width: 100%; height: 5px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 4px; }
+    .pet-exp-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6366f1, #ec4899, #f59e0b); transition: width 0.25s ease; }
+    .pet-action-row { display: flex; flex-direction: column; gap: 5px; width: 100%; margin-top: 4px; }
+    .pet-train-btn { width: 100%; border: none; border-radius: 8px; padding: 6px 8px; font-size: 0.74rem; font-weight: 800; cursor: pointer; color: #ffffff; background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); box-shadow: 0 2px 6px rgba(234, 88, 12, 0.28); }
+    .pet-train-btn:disabled { opacity: 0.55; cursor: not-allowed; background: #94a3b8; box-shadow: none; }
+    .pet-train-flash { animation: petTrainBurst 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes petTrainBurst { 0% { transform: scale(0.92); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+    .gacha-btn-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .gacha-roll-btn.multi-10 { background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%); }
+    .gacha-roll-btn.multi-100 { background: linear-gradient(135deg, #db2777 0%, #ea580c 55%, #eab308 100%); }
+    .gacha-multi-summary { background: linear-gradient(135deg, #faf5ff 0%, #fffbeb 100%); border: 1px solid #d8b4fe; border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; font-size: 0.78rem; font-weight: 800; color: #4c1d95; text-align: left; line-height: 1.5; }
+    .gacha-multi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 7px; max-height: 310px; overflow-y: auto; text-align: center; }
+    .gacha-mini-item { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 7px 5px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .gacha-mini-item.r-R { border-color: #7dd3fc; background: #f0f9ff; }
+    .gacha-mini-item.r-SR { border-color: #fbbf24; background: #fffbeb; }
+    .gacha-mini-item.r-UR { border-color: #ec4899; background: #fdf2f8; }
+    .gacha-mini-item.r-GOD { border: 1.5px solid #f59e0b; background: linear-gradient(180deg, #faf5ff, #fef9c3); }
+    .gacha-mini-name { font-size: 0.74rem; font-weight: 800; color: #1e293b; line-height: 1.25; }
+    .gacha-mini-tag { font-size: 0.66rem; font-weight: 800; }
+
     /* オーナー専用レインボー */
     .rainbow-name {
       font-weight: 900;
@@ -1168,6 +1277,344 @@
       flex-wrap: wrap;
       gap: 6px;
     }
+  
+    /* ペットガチャ・相棒ペットチップ */
+    .pet-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: #eef2ff;
+      border: 1px solid #a5b4fc;
+      color: #3730a3;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .pet-chip.rarity-UR {
+      background: linear-gradient(135deg, #fef08a, #fecdd3);
+      border-color: #eab308;
+      color: #854d0e;
+      box-shadow: 0 0 8px rgba(234, 179, 8, 0.45);
+    }
+    .pet-chip.rarity-SR {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+    .pet-chip.rarity-R {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      color: #075985;
+    }
+    .gacha-hero-box {
+      background: linear-gradient(135deg, #fdf2f8, #eef2ff);
+      border: 1px solid #f9a8d4;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .gacha-roll-btn {
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 22px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(236, 72, 153, 0.35);
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+    .gacha-roll-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(236, 72, 153, 0.45); }
+    .gacha-roll-btn:active { transform: scale(0.95); }
+    .gacha-result-card {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #fff;
+      border: 2px solid #f59e0b;
+      animation: gachaPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes gachaPop {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .pet-dex-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 8px;
+    }
+    .pet-dex-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 9px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    .pet-dex-card.owned { background: #fff; border-color: #818cf8; }
+    .pet-dex-card.equipped { border: 2px solid #10b981; background: #ecfdf5; }
+    .pet-rarity-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+    .pet-rarity-N { background: #e2e8f0; color: #334155; }
+    .pet-rarity-R { background: #bae6fd; color: #0369a1; }
+    .pet-rarity-SR { background: #fde68a; color: #92400e; }
+    .pet-rarity-UR { background: linear-gradient(90deg, #f43f5e, #eab308); color: #fff; }
+
+    .pet-rarity-GOD {
+      background: linear-gradient(90deg, #1e1b4b, #9333ea, #f59e0b, #fef08a, #9333ea, #1e1b4b);
+      background-size: 240% auto;
+      color: #fff;
+      text-shadow: 0 0 6px rgba(255,255,255,0.85);
+      animation: godBadgeFlow 2.2s linear infinite;
+    }
+    @keyframes godBadgeFlow {
+      0% { background-position: 0% center; }
+      100% { background-position: 240% center; }
+    }
+    .pet-chip.rarity-GOD {
+      background: linear-gradient(135deg, #1e1b4b 0%, #581c87 45%, #b45309 100%);
+      border: 1.5px solid #fde047;
+      color: #fef08a;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.75), 0 0 20px rgba(168, 85, 247, 0.55);
+    }
+    .pet-frame-GOD {
+      background: conic-gradient(from 0deg, #fef08a, #f43f5e, #a855f7, #38bdf8, #facc15, #fef08a);
+      padding: 3px;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.9), 0 0 36px rgba(168, 85, 247, 0.75);
+      animation: urFrameSpin 3.6s linear infinite;
+    }
+    .pet-frame-GOD .pet-avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #fffbeb 0%, #f5d0fe 45%, #312e81 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: urCounterSpin 3.6s linear infinite;
+    }
+    .pet-dex-card.owned.rarity-GOD {
+      border: 2px solid #f59e0b;
+      background: linear-gradient(180deg, #faf5ff 0%, #fef9c3 55%, #ffffff 100%);
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+    }
+
+
+    /* === 豪華ペットビジュアル（SVGイラスト＋レアリティ別オーラ・アニメーション） === */
+    .pet-avatar-frame {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      flex-shrink: 0;
+      user-select: none;
+      overflow: visible;
+    }
+    .pet-avatar-frame svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+    .pet-avatar-sm {
+      width: 24px;
+      height: 24px;
+      margin-right: 2px;
+    }
+    .pet-avatar-md {
+      width: 58px;
+      height: 58px;
+      margin: 4px auto;
+    }
+    .pet-avatar-lg {
+      width: 88px;
+      height: 88px;
+      margin: 6px auto;
+    }
+
+    /* レアリティ別フレーム＆オーラ */
+    .pet-frame-N {
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f1f5f9 75%, #e2e8f0 100%);
+      border: 2px solid #94a3b8;
+      box-shadow: 0 3px 8px rgba(100, 116, 139, 0.22);
+    }
+    .pet-frame-R {
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e0f2fe 70%, #7dd3fc 100%);
+      border: 2px solid #0ea5e9;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+    }
+    .pet-frame-SR {
+      background: radial-gradient(circle at 35% 30%, #fffbeb 0%, #fde68a 65%, #f59e0b 100%);
+      border: 2.5px solid #d97706;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.55), 0 4px 12px rgba(180, 83, 9, 0.3);
+    }
+    .pet-frame-UR {
+      background: conic-gradient(from 0deg, #ff2a6d, #ffbe0b, #00f5d4, #38bdf8, #a855f7, #ff2a6d);
+      padding: 3px;
+      box-shadow: 0 0 18px rgba(236, 72, 153, 0.65), 0 0 28px rgba(250, 204, 21, 0.55);
+      animation: urFrameSpin 5s linear infinite;
+    }
+    .pet-frame-UR .pet-avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 25%, #fffbeb 0%, #fef08a 45%, #fbcfe8 85%, #e9d5ff 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: urCounterSpin 5s linear infinite;
+    }
+    @keyframes urFrameSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes urCounterSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(-360deg); }
+    }
+
+    /* キャラクターごとの生き生きとした動き */
+    .pet-motion-bounce {
+      animation: petIdleBounce 2.1s ease-in-out infinite;
+    }
+    @keyframes petIdleBounce {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-3.5px) scale(1.03); }
+    }
+    .pet-motion-float {
+      animation: petIdleFloat 2.6s ease-in-out infinite;
+    }
+    @keyframes petIdleFloat {
+      0%, 100% { transform: translateY(1px) rotate(-2deg); }
+      50% { transform: translateY(-4px) rotate(2.5deg); }
+    }
+    .pet-motion-royal {
+      animation: petRoyalAura 2.2s ease-in-out infinite;
+    }
+    @keyframes petRoyalAura {
+      0%, 100% { transform: translateY(0px) scale(1); filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.6)); }
+      50% { transform: translateY(-4px) scale(1.06); filter: drop-shadow(0 0 12px rgba(244, 63, 94, 0.75)); }
+    }
+
+    .pet-sparkle-dot {
+      position: absolute;
+      font-size: 0.75rem;
+      pointer-events: none;
+      animation: petSparkleTwinkle 1.6s ease-in-out infinite;
+    }
+    .pet-sparkle-dot.s1 { top: -5px; right: -2px; animation-delay: 0s; }
+    .pet-sparkle-dot.s2 { bottom: -3px; left: -3px; animation-delay: 0.8s; }
+    @keyframes petSparkleTwinkle {
+      0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.55; }
+      50% { transform: scale(1.22) rotate(20deg); opacity: 1; }
+    }
+
+    /* 相棒チップ＆図鑑カードの強化 */
+    .pet-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px 2px 4px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+      border: 1px solid #818cf8;
+      color: #3730a3;
+      margin-left: 6px;
+      vertical-align: middle;
+      box-shadow: 0 2px 6px rgba(99, 102, 241, 0.16);
+    }
+    .pet-chip.rarity-UR {
+      background: linear-gradient(135deg, #fef9c3, #fde047, #fbcfe8);
+      border: 1.5px solid #eab308;
+      color: #78350f;
+      box-shadow: 0 0 10px rgba(234, 179, 8, 0.55);
+    }
+    .pet-chip.rarity-SR {
+      background: linear-gradient(135deg, #fffbeb, #fde68a);
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
+    }
+    .pet-chip.rarity-R {
+      background: linear-gradient(135deg, #f0f9ff, #bae6fd);
+      border: 1px solid #0ea5e9;
+      color: #075985;
+    }
+
+    .pet-dex-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .pet-dex-card.owned:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+    }
+    .pet-dex-card.owned.rarity-R { border-color: #7dd3fc; background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 65%); }
+    .pet-dex-card.owned.rarity-SR { border-color: #fbbf24; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 65%); }
+    .pet-dex-card.owned.rarity-UR {
+      border: 2px solid #ec4899;
+      background: linear-gradient(180deg, #fdf2f8 0%, #fefce8 55%, #ffffff 100%);
+      box-shadow: 0 4px 14px rgba(236, 72, 153, 0.18);
+    }
+    .pet-dex-card.equipped {
+      border: 2px solid #10b981;
+      background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 70%);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.22);
+    }
+
+
+    .gacha-roll-btn:disabled {
+      opacity: 0.75;
+      cursor: wait;
+      transform: none;
+    }
+    .gacha-stage {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: radial-gradient(circle at top, #fffbeb 0%, #f5f3ff 100%);
+      border: 2px dashed #a855f7;
+      text-align: center;
+    }
+    .gacha-spinner-emoji {
+      font-size: 2.8rem;
+      display: inline-block;
+      animation: gachaSpinPulse 0.35s ease-in-out infinite alternate;
+    }
+    @keyframes gachaSpinPulse {
+      0% { transform: scale(0.92) rotate(-14deg); filter: drop-shadow(0 0 4px rgba(168, 85, 247, 0.4)); }
+      100% { transform: scale(1.18) rotate(14deg); filter: drop-shadow(0 0 14px rgba(236, 72, 153, 0.85)); }
+    }
+    .gacha-stage-label {
+      margin-top: 6px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #6b21a8;
+    }
   </style>
 </head>
 <body>
@@ -1274,7 +1721,8 @@
         <button id="open-auth-btn" type="button" class="btn-mini accent" onclick="togglePanel('auth-panel')">ログイン / 新規登録</button>
         <button id="open-daily-btn" type="button" class="btn-mini hidden" onclick="openDailyPanel()">📋 デイリー<span id="daily-dot"></span></button>
         <button id="open-ranking-btn" type="button" class="btn-mini" onclick="openRankingPanel()">🏆 ランキング</button>
-        <button id="open-shop-btn" type="button" class="btn-mini hidden" onclick="togglePanel('shop-panel')">🪙 ショップ</button>
+        <button id="open-gacha-btn" type="button" class="btn-mini accent" onclick="openPetGachaPanel()">🐾 ペットガチャ</button>
+        <button id="open-shop-btn" type="button" class="btn-mini hidden" onclick="togglePanel('shop-panel'); renderShop();">🪙 ショップ</button>
         <button id="open-friends-btn" type="button" class="btn-mini hidden" onclick="openFriendsPanel()">👥 フレンド<span id="req-dot"></span></button>
         <button id="open-history-btn" type="button" class="btn-mini" onclick="openHistoryPanel()">🕘 履歴</button>
         <button id="open-reports-btn" type="button" class="btn-mini hidden" onclick="openReportsPanel()">🛡️ 通報ログ</button>
@@ -1283,6 +1731,7 @@
         <button id="open-announce-btn" type="button" class="btn-mini hidden" onclick="openAnnouncePanel()">📢 全員お知らせ</button>
         <button id="open-boost-btn" type="button" class="btn-mini hidden" onclick="openBoostPanel()">👥 人数調整</button>
         <button id="open-official-btn" type="button" class="btn-mini hidden" onclick="openOfficialPanel()">🏅 公式マーク管理</button>
+        <button id="open-pw-reset-btn" type="button" class="btn-mini hidden" onclick="openPasswordResetPanel()">🔑 PW変更</button>
         <button id="open-ox-game-btn" type="button" class="btn-mini hidden" onclick="openOxGamePanel()">⭕ チーム戦クイズ</button>
         <button id="open-all-chat-btn" type="button" class="btn-mini" onclick="openAllChatPanel()">💬 全員チャット</button>
         <button id="open-blocks-btn" type="button" class="btn-mini" onclick="openBlocksPanel()">⛔ ブロック管理</button>
@@ -1331,6 +1780,32 @@
       </div>
       <div id="my-ranking-box" class="hidden" style="margin-bottom:10px;"></div>
       <div id="ranking-list-area" style="font-size:0.85rem; color:#444;">読み込み中...</div>
+    </div>
+
+    <!-- ペットガチャパネル（1回100コイン・全12キャラ） -->
+    <div id="pet-gacha-panel" class="sub-panel hidden">
+      <div class="sub-panel-header">
+        <span>🐾 ペットガチャ（1回 100コイン・全20キャラクター）</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div class="gacha-hero-box">
+        <div style="font-size:0.83rem; color:#475569; margin-bottom:8px;">
+          N / R / SR / UR に加え、<strong>0.01%枠のGOD</strong>を含む全20種の相棒ペットが登場！<br/>
+          「相棒にセット」すると、チャット・通話の相手画面にも相棒ペットが表示されます。
+        </div>
+        <div class="gacha-btn-group">
+          <button id="gacha-roll-btn" type="button" class="gacha-roll-btn" onclick="rollPetGacha(1)">🎰 1回<br><span style="font-size:0.72rem;">100コイン</span></button>
+          <button id="gacha-roll-10-btn" type="button" class="gacha-roll-btn multi-10" onclick="rollPetGacha(10)">✨ 10連<br><span style="font-size:0.72rem;">1,000コイン</span></button>
+          <button id="gacha-roll-100-btn" type="button" class="gacha-roll-btn multi-100" onclick="rollPetGacha(100)">👑 100連<br><span style="font-size:0.72rem;">10,000コイン</span></button>
+        </div>
+        <div id="gacha-anim-stage" class="gacha-stage hidden">
+          <div id="gacha-spinner-emoji" class="gacha-spinner-emoji">🎰</div>
+          <div id="gacha-stage-label" class="gacha-stage-label">カプセルを抽選中...</div>
+        </div>
+        <div id="pet-gacha-result" class="gacha-result-card hidden"></div>
+      </div>
+      <div style="font-weight:bold; font-size:0.85rem; margin-bottom:6px;">📖 ペット図鑑・相棒セット（所持: <span id="owned-pet-count">0</span> / 20）</div>
+      <div id="pet-dex-grid" class="pet-dex-grid"></div>
     </div>
 
     <!-- コインショップパネル -->
@@ -1617,7 +2092,28 @@
       </div>
     </div>
 
-    <!-- オーナー用 公式マーク管理パネル -->
+    <!-- オーナー用 ユーザーパスワード手動変更パネル -->
+    <div id="owner-pw-reset-panel" class="sub-panel hidden">
+      <div class="sub-panel-header">
+        <span>🔑 ユーザーパスワード手動変更（管理者限定）</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div style="font-size:0.79rem; color:#475569; margin-bottom:8px;">
+        パスワードを忘れたユーザーのIDと、設定する新しいパスワード（4〜50文字）を入力して変更します。
+      </div>
+      <div class="form-group" style="margin-bottom:8px;">
+        <input id="owner-pw-reset-username" class="text-input" type="text" maxlength="16" placeholder="対象ユーザーID（例: taro_123）" style="padding:8px 10px; font-size:0.86rem;" />
+      </div>
+      <div class="form-group" style="margin-bottom:8px;">
+        <input id="owner-pw-reset-newpw" class="text-input" type="text" maxlength="50" placeholder="新しいパスワード（4〜50文字）" style="padding:8px 10px; font-size:0.86rem;" onkeydown="if(!event.isComposing && event.key==='Enter'){event.preventDefault();submitOwnerPasswordReset();}" />
+      </div>
+      <div id="owner-pw-reset-feedback" style="font-size:0.82rem; font-weight:bold; margin-bottom:8px; min-height:18px;"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="button" class="btn-primary" style="width:auto; padding:8px 16px; font-size:0.86rem;" onclick="submitOwnerPasswordReset()">パスワードを変更する</button>
+      </div>
+    </div>
+
+        <!-- オーナー用 公式マーク管理パネル -->
     <div id="official-panel" class="sub-panel hidden">
       <div class="sub-panel-header">
         <span>🏅 公式マーク（ゴールドバッジ）管理（管理者限定）</span>
@@ -2259,7 +2755,54 @@
       return isOfficial ? '<span class="official-gold-badge" title="認証済みユーザー">✔</span>' : '';
     }
 
-    function openOfficialPanel() {
+    function openPasswordResetPanel() {
+      if (!isOwnerVerified) return;
+      const fb = document.getElementById('owner-pw-reset-feedback');
+      if (fb) fb.textContent = '';
+      togglePanel('owner-pw-reset-panel');
+      const uInp = document.getElementById('owner-pw-reset-username');
+      if (uInp && !document.getElementById('owner-pw-reset-panel').classList.contains('hidden')) {
+        uInp.focus();
+      }
+    }
+
+    function submitOwnerPasswordReset() {
+      if (!isOwnerVerified) return;
+      const uInp = document.getElementById('owner-pw-reset-username');
+      const pInp = document.getElementById('owner-pw-reset-newpw');
+      const fb = document.getElementById('owner-pw-reset-feedback');
+      const username = uInp ? uInp.value.trim() : '';
+      const newPassword = pInp ? pInp.value : '';
+      if (!username) {
+        if (fb) { fb.style.color = '#dc2626'; fb.textContent = 'ユーザーIDを入力してください。'; }
+        return;
+      }
+      if (newPassword.length < 4 || newPassword.length > 50) {
+        if (fb) { fb.style.color = '#dc2626'; fb.textContent = '新しいパスワードは4〜50文字で入力してください。'; }
+        return;
+      }
+      socket.emit('owner-reset-password', {
+        username,
+        newPassword,
+        ownerKey: savedOwnerKey
+      });
+    }
+
+    socket.on('owner-password-reset-result', ({ ok, message }) => {
+      const fb = document.getElementById('owner-pw-reset-feedback');
+      if (fb) {
+        fb.style.color = ok ? '#15803d' : '#dc2626';
+        fb.textContent = message || '';
+      }
+      if (ok) {
+        const uInp = document.getElementById('owner-pw-reset-username');
+        const pInp = document.getElementById('owner-pw-reset-newpw');
+        if (uInp) uInp.value = '';
+        if (pInp) pInp.value = '';
+      }
+    });
+
+        function openOfficialPanel() {
       if (!isOwnerVerified) return;
       socket.emit('owner-get-official-users', savedOwnerKey);
       togglePanel('official-panel');
@@ -2413,6 +2956,7 @@ ${SITE_SHARE_URL}`;
         document.getElementById('open-announce-btn').classList.remove('hidden');
         document.getElementById('open-boost-btn').classList.remove('hidden');
         document.getElementById('open-official-btn').classList.remove('hidden');
+        document.getElementById('open-pw-reset-btn').classList.remove('hidden');
         document.getElementById('open-ox-game-btn').classList.remove('hidden');
         updateAccountUI();
         renderShop();
@@ -2425,7 +2969,8 @@ ${SITE_SHARE_URL}`;
     });
 
     socket.on('shop-catalog', (catalog) => {
-      shopCatalog = Object.assign({ colors: {}, stamps: {}, perks: {} }, catalog || {});
+      shopCatalog = Object.assign({ colors: {}, stamps: {}, perks: {}, pets: [], petGachaCost: 100 }, catalog || {});
+      renderPetDexGrid();
       renderShop();
       renderStampTray();
     });
@@ -2459,7 +3004,7 @@ ${SITE_SHARE_URL}`;
     }
 
     function closeAllPanels() {
-      ['auth-panel', 'daily-panel', 'ranking-panel', 'shop-panel', 'friends-panel', 'history-panel', 'reports-panel', 'ngwords-panel', 'owner-inquiries-panel', 'announce-panel', 'official-panel', 'boost-panel', 'ox-game-panel', 'all-chat-panel', 'blocks-panel', 'contact-admin-panel'].forEach(id => {
+      ['auth-panel', 'pet-gacha-panel', 'daily-panel', 'ranking-panel', 'shop-panel', 'friends-panel', 'history-panel', 'reports-panel', 'ngwords-panel', 'owner-inquiries-panel', 'announce-panel', 'official-panel', 'boost-panel', 'ox-game-panel', 'all-chat-panel', 'blocks-panel', 'contact-admin-panel'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
     }
@@ -2559,6 +3104,13 @@ ${SITE_SHARE_URL}`;
         if (currentUser.isOfficial) {
           nameEl.appendChild(createOfficialGoldBadgeEl());
         }
+        if (currentUser.equippedPet && Array.isArray(shopCatalog.pets)) {
+          const myPet = shopCatalog.pets.find(p => p.id === currentUser.equippedPet);
+          if (myPet) {
+            nameEl.appendChild(createPetChipElement(myPet));
+          }
+        }
+        renderPetDexGrid();
 
         const coinPill = document.getElementById('coin-pill');
         const coinCountEl = document.getElementById('coin-count');
@@ -3603,7 +4155,7 @@ ${SITE_SHARE_URL}`;
       });
     }
 
-    socket.on('matched', async ({ mode, initiator, iceServers, partnerNickname, partnerIsOwner, partnerIsOfficial, partnerColor, partnerAccount, partnerCanReceiveGift, partnerProfile, sharedTags }) => {
+    socket.on('matched', async ({ mode, initiator, iceServers, partnerNickname, partnerIsOwner, partnerIsOfficial, partnerColor, partnerPet, partnerAccount, partnerCanReceiveGift, partnerProfile, sharedTags }) => {
       isMatched = true;
       currentMode = mode;
       lastTalkPartnerForShare = partnerNickname || '名無しさん';
@@ -3659,6 +4211,9 @@ ${SITE_SHARE_URL}`;
       statusBar.appendChild(nameSpan);
       if (partnerIsOfficial) {
         statusBar.appendChild(createOfficialGoldBadgeEl());
+      }
+      if (partnerPet && partnerPet.name) {
+        statusBar.appendChild(createPetChipElement(partnerPet));
       }
       statusBar.appendChild(document.createTextNode('さんと繋がりました！'));
 
@@ -4930,6 +5485,780 @@ ${SITE_SHARE_URL}`;
 
     initTermsConsentModal();
 
+  
+    // --- ペットガチャ UI ロジック ---
+    function openPetGachaPanel() {
+      togglePanel('pet-gacha-panel');
+      renderPetDexGrid();
+    }
+
+    let gachaRolling = false;
+    let gachaAnimTimer = null;
+    let gachaFinishTimer = null;
+    let pendingGachaResult = null;
+
+    function stopGachaAnimTimers() {
+      if (gachaAnimTimer) {
+        clearInterval(gachaAnimTimer);
+        gachaAnimTimer = null;
+      }
+      if (gachaFinishTimer) {
+        clearTimeout(gachaFinishTimer);
+        gachaFinishTimer = null;
+      }
+    }
+
+    function setGachaButtonRolling(rolling) {
+      const btn = document.getElementById('gacha-roll-btn');
+      if (!btn) return;
+      btn.disabled = Boolean(rolling);
+      btn.textContent = rolling ? '✨ 抽選中...' : '🎰 100コインでペットガチャを引く';
+    }
+
+    function renderGachaResultCard(res) {
+      const box = document.getElementById('pet-gacha-result');
+      if (!box) return;
+      box.classList.remove('hidden');
+      box.style.animation = 'none';
+      void box.offsetWidth;
+      box.style.animation = 'gachaPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)';
+      box.innerHTML = '';
+
+      const statusLine = document.createElement('div');
+      statusLine.style.fontSize = '0.8rem';
+      statusLine.style.fontWeight = 'bold';
+      statusLine.style.color = res.isNew ? '#db2777' : '#d97706';
+      statusLine.textContent = res.isNew
+        ? '✨ NEW！新しいペットを獲得しました！'
+        : `♻️ かぶり還元：+${res.refundCoins} コイン返還！`;
+      box.appendChild(statusLine);
+
+      box.appendChild(createPetAvatarElement(res.pet, 'lg'));
+
+      const nameLine = document.createElement('div');
+      nameLine.style.fontWeight = 'bold';
+      nameLine.style.fontSize = '1rem';
+      nameLine.textContent = `【${res.pet.rarity}】${res.pet.name}`;
+      box.appendChild(nameLine);
+
+      const descLine = document.createElement('div');
+      descLine.style.fontSize = '0.78rem';
+      descLine.style.color = '#475569';
+      descLine.textContent = res.pet.desc;
+      box.appendChild(descLine);
+    }
+
+    function finalizePetGachaResult(res) {
+      stopGachaAnimTimers();
+      gachaRolling = false;
+      pendingGachaResult = null;
+      setGachaButtonRolling(false);
+
+      const stage = document.getElementById('gacha-anim-stage');
+      if (stage) stage.classList.add('hidden');
+
+      if (!res || !res.ok) {
+        showToast((res && res.message) || 'ガチャに失敗しました。', '<button class="btn-mini" onclick="hideToast()">OK</button>');
+        return;
+      }
+
+      if (typeof SoundFX !== 'undefined') {
+        if (res.pet.rarity === 'GOD' || res.pet.rarity === 'UR') {
+          SoundFX.stamp('owner_crown');
+          if (typeof triggerScreenOverlay === 'function') triggerScreenOverlay('fx-flash-gold', 1500);
+          if (typeof launchConfetti === 'function') launchConfetti(55, true);
+        } else if (res.pet.rarity === 'SR') {
+          SoundFX.stamp('party');
+          if (typeof launchConfetti === 'function') launchConfetti(30, false);
+        } else {
+          SoundFX.coin();
+        }
+      }
+
+      renderGachaResultCard(res);
+      renderPetDexGrid();
+    }
+
+
+    // === 12種ペット専用 SVGアートワーク＆フレーム生成 ===
+    function buildPetIllustrationSvg(petId, fallbackEmoji = '🐾') {
+      const arts = {
+        pet_cat: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M22 34 L17 14 L35 25 Z" fill="#fff7ed" stroke="#9a3412" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M58 34 L63 14 L45 25 Z" fill="#fff7ed" stroke="#9a3412" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M23 30 L20 18 L32 25 Z" fill="#fda4af"/>
+            <path d="M57 30 L60 18 L48 25 Z" fill="#fda4af"/>
+            <ellipse cx="40" cy="46" rx="24" ry="20" fill="#fffaf5" stroke="#9a3412" stroke-width="2.5"/>
+            <circle cx="31" cy="44" r="3.2" fill="#1e293b"/>
+            <circle cx="49" cy="44" r="3.2" fill="#1e293b"/>
+            <circle cx="30" cy="42.8" r="1.1" fill="#ffffff"/>
+            <circle cx="48" cy="42.8" r="1.1" fill="#ffffff"/>
+            <ellipse cx="24" cy="49" rx="4.2" ry="2.5" fill="#fb7185" opacity="0.65"/>
+            <ellipse cx="56" cy="49" rx="4.2" ry="2.5" fill="#fb7185" opacity="0.65"/>
+            <path d="M37 49 Q40 53 43 49" fill="none" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+            <path d="M14 45 L23 46 M14 51 L23 50 M66 45 L57 46 M66 51 L57 50" stroke="#9a3412" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>`,
+        pet_shiba: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M23 35 L18 15 L36 26 Z" fill="#ea580c" stroke="#7c2d12" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M57 35 L62 15 L44 26 Z" fill="#ea580c" stroke="#7c2d12" stroke-width="2.5" stroke-linejoin="round"/>
+            <ellipse cx="40" cy="46" rx="23" ry="20" fill="#f97316" stroke="#7c2d12" stroke-width="2.5"/>
+            <path d="M22 50 Q28 42 40 46 Q52 42 58 50 Q55 64 40 65 Q25 64 22 50 Z" fill="#fff7ed"/>
+            <circle cx="28" cy="36" r="2.2" fill="#fff7ed" opacity="0.9"/>
+            <circle cx="52" cy="36" r="2.2" fill="#fff7ed" opacity="0.9"/>
+            <circle cx="31" cy="43" r="3" fill="#1e293b"/>
+            <circle cx="49" cy="43" r="3" fill="#1e293b"/>
+            <circle cx="30" cy="42" r="1" fill="#fff"/>
+            <circle cx="48" cy="42" r="1" fill="#fff"/>
+            <circle cx="40" cy="49" r="2.8" fill="#1e293b"/>
+            <path d="M36 53 Q40 57 44 53" fill="none" stroke="#7c2d12" stroke-width="2" stroke-linecap="round"/>
+            <path d="M38 56 L38 61 Q40 63 42 61 L42 56 Z" fill="#fb7185"/>
+          </svg>`,
+        pet_hamster: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="22" cy="28" r="9" fill="#fde68a" stroke="#92400e" stroke-width="2.4"/>
+            <circle cx="58" cy="28" r="9" fill="#fde68a" stroke="#92400e" stroke-width="2.4"/>
+            <circle cx="22" cy="28" r="4.5" fill="#fda4af"/>
+            <circle cx="58" cy="28" r="4.5" fill="#fda4af"/>
+            <ellipse cx="40" cy="46" rx="25" ry="20" fill="#fef3c7" stroke="#92400e" stroke-width="2.5"/>
+            <circle cx="31" cy="43" r="3" fill="#1e293b"/>
+            <circle cx="49" cy="43" r="3" fill="#1e293b"/>
+            <ellipse cx="22" cy="50" rx="5.5" ry="4" fill="#fb7185" opacity="0.7"/>
+            <ellipse cx="58" cy="50" rx="5.5" ry="4" fill="#fb7185" opacity="0.7"/>
+            <circle cx="40" cy="47" r="2.2" fill="#be123c"/>
+            <path d="M36 51 Q40 54 44 51" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+          </svg>`,
+        pet_chick: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M35 20 Q32 10 39 14 Q43 8 46 15 Q51 12 47 21 Z" fill="#facc15" stroke="#a16207" stroke-width="2"/>
+            <ellipse cx="20" cy="47" rx="7" ry="11" transform="rotate(-18 20 47)" fill="#fde047" stroke="#a16207" stroke-width="2.2"/>
+            <ellipse cx="60" cy="47" rx="7" ry="11" transform="rotate(18 60 47)" fill="#fde047" stroke="#a16207" stroke-width="2.2"/>
+            <circle cx="40" cy="45" r="23" fill="#fef08a" stroke="#a16207" stroke-width="2.5"/>
+            <circle cx="31" cy="41" r="3.2" fill="#1e293b"/>
+            <circle cx="49" cy="41" r="3.2" fill="#1e293b"/>
+            <circle cx="30" cy="40" r="1.1" fill="#fff"/>
+            <circle cx="48" cy="40" r="1.1" fill="#fff"/>
+            <polygon points="35,46 45,46 40,54" fill="#fb923c" stroke="#9a3412" stroke-width="1.8" stroke-linejoin="round"/>
+            <ellipse cx="25" cy="48" rx="4" ry="2.4" fill="#fda4af" opacity="0.75"/>
+            <ellipse cx="55" cy="48" rx="4" ry="2.4" fill="#fda4af" opacity="0.75"/>
+          </svg>`,
+        pet_penguin: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <ellipse cx="18" cy="48" rx="6" ry="12" transform="rotate(24 18 48)" fill="#1e293b"/>
+            <ellipse cx="62" cy="48" rx="6" ry="12" transform="rotate(-24 62 48)" fill="#1e293b"/>
+            <ellipse cx="40" cy="45" rx="23" ry="22" fill="#1e293b" stroke="#0f172a" stroke-width="2.2"/>
+            <ellipse cx="40" cy="49" rx="15" ry="15" fill="#f8fafc"/>
+            <circle cx="31" cy="40" r="3" fill="#ffffff"/>
+            <circle cx="49" cy="40" r="3" fill="#ffffff"/>
+            <circle cx="31.3" cy="40.3" r="1.6" fill="#0f172a"/>
+            <circle cx="49.3" cy="40.3" r="1.6" fill="#0f172a"/>
+            <polygon points="35,45 45,45 40,52" fill="#f59e0b" stroke="#b45309" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>`,
+        pet_fox: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M21 36 L15 11 L37 25 Z" fill="#f97316" stroke="#9a3412" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M59 36 L65 11 L43 25 Z" fill="#f97316" stroke="#9a3412" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M18 19 L15 11 L24 16 Z" fill="#fffbeb"/>
+            <path d="M62 19 L65 11 L56 16 Z" fill="#fffbeb"/>
+            <path d="M16 46 Q28 28 40 38 Q52 28 64 46 Q56 65 40 66 Q24 65 16 46 Z" fill="#fb923c" stroke="#9a3412" stroke-width="2.4"/>
+            <path d="M20 49 Q31 43 40 51 Q49 43 60 49 Q52 64 40 65 Q28 64 20 49 Z" fill="#fffbeb"/>
+            <circle cx="31" cy="42" r="2.8" fill="#1e293b"/>
+            <circle cx="49" cy="42" r="2.8" fill="#1e293b"/>
+            <circle cx="40" cy="51" r="2.5" fill="#1e293b"/>
+            <path d="M22 22 L24 26 L28 27 L24 28 L22 32 L20 28 L16 27 L20 26 Z" fill="#fef08a"/>
+          </svg>`,
+        pet_rabbit: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <ellipse cx="30" cy="21" rx="6.5" ry="16" transform="rotate(-8 30 21)" fill="#ffffff" stroke="#64748b" stroke-width="2.2"/>
+            <ellipse cx="50" cy="21" rx="6.5" ry="16" transform="rotate(8 50 21)" fill="#ffffff" stroke="#64748b" stroke-width="2.2"/>
+            <ellipse cx="30" cy="22" rx="3" ry="11" transform="rotate(-8 30 22)" fill="#fda4af"/>
+            <ellipse cx="50" cy="22" rx="3" ry="11" transform="rotate(8 50 22)" fill="#fda4af"/>
+            <ellipse cx="40" cy="49" rx="23" ry="18" fill="#ffffff" stroke="#64748b" stroke-width="2.4"/>
+            <circle cx="31" cy="47" r="2.8" fill="#1e293b"/>
+            <circle cx="49" cy="47" r="2.8" fill="#1e293b"/>
+            <ellipse cx="24" cy="52" rx="4.2" ry="2.6" fill="#fda4af" opacity="0.8"/>
+            <ellipse cx="56" cy="52" rx="4.2" ry="2.6" fill="#fda4af" opacity="0.8"/>
+            <circle cx="40" cy="51" r="2" fill="#fb7185"/>
+            <path d="M36 54 Q40 57 44 54" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>`,
+        pet_owl: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M22 27 L18 16 L31 23 Z" fill="#7c3aed" stroke="#4c1d95" stroke-width="2"/>
+            <path d="M58 27 L62 16 L49 23 Z" fill="#7c3aed" stroke="#4c1d95" stroke-width="2"/>
+            <ellipse cx="40" cy="45" rx="23" ry="21" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2.4"/>
+            <circle cx="30" cy="42" r="8.5" fill="#fef9c3" stroke="#4c1d95" stroke-width="2"/>
+            <circle cx="50" cy="42" r="8.5" fill="#fef9c3" stroke="#4c1d95" stroke-width="2"/>
+            <circle cx="30" cy="42" r="4" fill="#1e293b"/>
+            <circle cx="50" cy="42" r="4" fill="#1e293b"/>
+            <circle cx="28.8" cy="40.6" r="1.4" fill="#fff"/>
+            <circle cx="48.8" cy="40.6" r="1.4" fill="#fff"/>
+            <polygon points="36,47 44,47 40,55" fill="#fbbf24" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>`,
+        pet_dragon: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M26 27 L20 12 L34 22 Z" fill="#fbbf24" stroke="#92400e" stroke-width="2"/>
+            <path d="M54 27 L60 12 L46 22 Z" fill="#fbbf24" stroke="#92400e" stroke-width="2"/>
+            <path d="M16 45 L5 36 L9 50 L4 56 L18 54 Z" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>
+            <path d="M64 45 L75 36 L71 50 L76 56 L62 54 Z" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>
+            <ellipse cx="40" cy="45" rx="22" ry="20" fill="#facc15" stroke="#92400e" stroke-width="2.5"/>
+            <ellipse cx="40" cy="52" rx="13" ry="10" fill="#fef9c3"/>
+            <circle cx="31" cy="41" r="3.2" fill="#dc2626"/>
+            <circle cx="49" cy="41" r="3.2" fill="#dc2626"/>
+            <circle cx="30" cy="40" r="1.2" fill="#fff"/>
+            <circle cx="48" cy="40" r="1.2" fill="#fff"/>
+            <path d="M35 49 Q40 53 45 49" fill="none" stroke="#92400e" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>`,
+        pet_unicorn: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <polygon points="40,6 35,24 45,24" fill="#fde047" stroke="#ca8a04" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M22 33 L16 17 L32 25 Z" fill="#f5d0fe" stroke="#a21caf" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M58 33 L64 17 L48 25 Z" fill="#f5d0fe" stroke="#a21caf" stroke-width="2.2" stroke-linejoin="round"/>
+            <ellipse cx="40" cy="47" rx="22" ry="19" fill="#fdf4ff" stroke="#a21caf" stroke-width="2.4"/>
+            <path d="M18 39 Q28 27 40 31 Q52 27 62 39" fill="none" stroke="#ec4899" stroke-width="4" stroke-linecap="round"/>
+            <path d="M20 43 Q30 32 40 35 Q50 32 60 43" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="31" cy="45" r="3" fill="#581c87"/>
+            <circle cx="49" cy="45" r="3" fill="#581c87"/>
+            <ellipse cx="25" cy="51" rx="4.5" ry="2.6" fill="#f472b6" opacity="0.7"/>
+            <ellipse cx="55" cy="51" rx="4.5" ry="2.6" fill="#f472b6" opacity="0.7"/>
+            <path d="M36 52 Q40 56 44 52" fill="none" stroke="#a21caf" stroke-width="2" stroke-linecap="round"/>
+          </svg>`,
+        pet_phoenix: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M40 8 L33 24 L47 24 Z" fill="#fde047" stroke="#b91c1c" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M17 44 Q4 32 10 52 Q6 60 22 56 Z" fill="#f97316" stroke="#991b1b" stroke-width="2.2"/>
+            <path d="M63 44 Q76 32 70 52 Q74 60 58 56 Z" fill="#f97316" stroke="#991b1b" stroke-width="2.2"/>
+            <ellipse cx="40" cy="46" rx="21" ry="20" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+            <ellipse cx="40" cy="51" rx="12" ry="11" fill="#fde047"/>
+            <circle cx="31" cy="41" r="3" fill="#1e293b"/>
+            <circle cx="49" cy="41" r="3" fill="#1e293b"/>
+            <circle cx="30" cy="40" r="1.2" fill="#fff"/>
+            <circle cx="48" cy="40" r="1.2" fill="#fff"/>
+            <polygon points="35,46 45,46 40,54" fill="#facc15" stroke="#991b1b" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>`,
+
+        pet_frog: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="25" cy="27" r="9" fill="#4ade80" stroke="#166534" stroke-width="2.3"/>
+            <circle cx="55" cy="27" r="9" fill="#4ade80" stroke="#166534" stroke-width="2.3"/>
+            <circle cx="25" cy="27" r="4.5" fill="#fff"/>
+            <circle cx="55" cy="27" r="4.5" fill="#fff"/>
+            <circle cx="25.5" cy="27" r="2.2" fill="#0f172a"/>
+            <circle cx="55.5" cy="27" r="2.2" fill="#0f172a"/>
+            <ellipse cx="40" cy="48" rx="25" ry="18" fill="#4ade80" stroke="#166534" stroke-width="2.5"/>
+            <ellipse cx="23" cy="51" rx="4.5" ry="2.6" fill="#fda4af" opacity="0.75"/>
+            <ellipse cx="57" cy="51" rx="4.5" ry="2.6" fill="#fda4af" opacity="0.75"/>
+            <path d="M31 52 Q40 58 49 52" fill="none" stroke="#166534" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>`,
+        pet_panda: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="21" cy="26" r="8.5" fill="#1e293b"/>
+            <circle cx="59" cy="26" r="8.5" fill="#1e293b"/>
+            <ellipse cx="40" cy="47" rx="24" ry="20" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+            <ellipse cx="30" cy="45" rx="6" ry="7.5" transform="rotate(-15 30 45)" fill="#1e293b"/>
+            <ellipse cx="50" cy="45" rx="6" ry="7.5" transform="rotate(15 50 45)" fill="#1e293b"/>
+            <circle cx="30.5" cy="44.5" r="2.2" fill="#fff"/>
+            <circle cx="49.5" cy="44.5" r="2.2" fill="#fff"/>
+            <ellipse cx="40" cy="51" rx="3.4" ry="2.2" fill="#1e293b"/>
+            <path d="M36 55 Q40 58 44 55" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+          </svg>`,
+        pet_kitsune_miko: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M22 35 L16 12 L36 25 Z" fill="#fff1f2" stroke="#be123c" stroke-width="2.3" stroke-linejoin="round"/>
+            <path d="M58 35 L64 12 L44 25 Z" fill="#fff1f2" stroke="#be123c" stroke-width="2.3" stroke-linejoin="round"/>
+            <ellipse cx="40" cy="47" rx="22" ry="19" fill="#fff1f2" stroke="#be123c" stroke-width="2.4"/>
+            <path d="M22 57 Q40 65 58 57 L54 65 L26 65 Z" fill="#e11d48"/>
+            <circle cx="40" cy="60" r="3.5" fill="#facc15" stroke="#92400e" stroke-width="1.5"/>
+            <circle cx="31" cy="43" r="2.9" fill="#9f1239"/>
+            <circle cx="49" cy="43" r="2.9" fill="#9f1239"/>
+            <ellipse cx="25" cy="49" rx="4" ry="2.4" fill="#fb7185" opacity="0.7"/>
+            <ellipse cx="55" cy="49" rx="4" ry="2.4" fill="#fb7185" opacity="0.7"/>
+          </svg>`,
+        pet_celestial_cat: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M22 34 L17 13 L35 25 Z" fill="#312e81" stroke="#fde047" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M58 34 L63 13 L45 25 Z" fill="#312e81" stroke="#fde047" stroke-width="2" stroke-linejoin="round"/>
+            <ellipse cx="40" cy="46" rx="23" ry="19" fill="#1e1b4b" stroke="#c084fc" stroke-width="2.4"/>
+            <circle cx="31" cy="44" r="3.3" fill="#fde047"/>
+            <circle cx="49" cy="44" r="3.3" fill="#fde047"/>
+            <circle cx="22" cy="36" r="1.5" fill="#fff"/>
+            <circle cx="58" cy="37" r="1.5" fill="#fff"/>
+            <circle cx="40" cy="56" r="1.6" fill="#67e8f9"/>
+            <path d="M37 49 Q40 52 43 49" fill="none" stroke="#f9a8d4" stroke-width="2" stroke-linecap="round"/>
+          </svg>`,
+        pet_abyss_wolf: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M22 35 L16 11 L36 25 Z" fill="#0284c7" stroke="#0f172a" stroke-width="2.3" stroke-linejoin="round"/>
+            <path d="M58 35 L64 11 L44 25 Z" fill="#0284c7" stroke="#0f172a" stroke-width="2.3" stroke-linejoin="round"/>
+            <ellipse cx="40" cy="47" rx="23" ry="19" fill="#0ea5e9" stroke="#0f172a" stroke-width="2.4"/>
+            <polygon points="31,42 35,45 27,46" fill="#fef08a"/>
+            <polygon points="49,42 53,46 45,45" fill="#fef08a"/>
+            <path d="M12 36 L20 42 L14 46 L22 52" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M68 36 L60 42 L66 46 L58 52" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>`,
+        pet_sakura_kirin: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <polygon points="40,6 36,24 44,24" fill="#f9a8d4" stroke="#be185d" stroke-width="2"/>
+            <ellipse cx="40" cy="47" rx="22" ry="19" fill="#fdf2f8" stroke="#db2777" stroke-width="2.4"/>
+            <circle cx="20" cy="24" r="4" fill="#f472b6" opacity="0.85"/>
+            <circle cx="60" cy="26" r="4.5" fill="#f9a8d4" opacity="0.85"/>
+            <circle cx="31" cy="44" r="3" fill="#831843"/>
+            <circle cx="49" cy="44" r="3" fill="#831843"/>
+            <ellipse cx="25" cy="50" rx="4.2" ry="2.5" fill="#f472b6" opacity="0.7"/>
+            <ellipse cx="55" cy="50" rx="4.2" ry="2.5" fill="#f472b6" opacity="0.7"/>
+          </svg>`,
+        pet_god_phoenix: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="40" cy="44" r="27" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="4 3"/>
+            <polygon points="40,5 32,23 48,23" fill="#fef08a" stroke="#b45309" stroke-width="2.2"/>
+            <path d="M15 44 Q2 28 9 52 Q4 63 22 58 Z" fill="#f59e0b" stroke="#92400e" stroke-width="2.2"/>
+            <path d="M65 44 Q78 28 71 52 Q76 63 58 58 Z" fill="#f59e0b" stroke="#92400e" stroke-width="2.2"/>
+            <ellipse cx="40" cy="46" rx="21" ry="19" fill="#fef08a" stroke="#b45309" stroke-width="2.5"/>
+            <circle cx="31" cy="42" r="3.2" fill="#dc2626"/>
+            <circle cx="49" cy="42" r="3.2" fill="#dc2626"/>
+            <polygon points="35,47 45,47 40,55" fill="#fb923c" stroke="#9a3412" stroke-width="1.8"/>
+          </svg>`,
+        pet_god_dragon: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="40" cy="44" r="27" fill="none" stroke="#e879f9" stroke-width="2" stroke-dasharray="5 3"/>
+            <polygon points="25,26 18,9 34,21" fill="#fde047" stroke="#7e22ce" stroke-width="2.2"/>
+            <polygon points="55,26 62,9 46,21" fill="#fde047" stroke="#7e22ce" stroke-width="2.2"/>
+            <ellipse cx="40" cy="46" rx="22" ry="20" fill="#a855f7" stroke="#fde047" stroke-width="2.5"/>
+            <ellipse cx="40" cy="52" rx="13" ry="9" fill="#fef9c3"/>
+            <circle cx="31" cy="41" r="3.3" fill="#fef08a"/>
+            <circle cx="49" cy="41" r="3.3" fill="#fef08a"/>
+            <circle cx="31" cy="41" r="1.4" fill="#db2777"/>
+            <circle cx="49" cy="41" r="1.4" fill="#db2777"/>
+          </svg>`,
+        pet_crown_slime: `
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <polygon points="24,24 28,11 35,19 40,8 45,19 52,11 56,24" fill="#fde047" stroke="#b45309" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="40" cy="14" r="2.2" fill="#ec4899"/>
+            <path d="M15 54 Q15 28 40 28 Q65 28 65 54 Q65 65 40 65 Q15 65 15 54 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2.5"/>
+            <ellipse cx="29" cy="39" rx="6" ry="3.2" transform="rotate(-18 29 39)" fill="#ffffff" opacity="0.75"/>
+            <circle cx="31" cy="48" r="3.3" fill="#451a03"/>
+            <circle cx="49" cy="48" r="3.3" fill="#451a03"/>
+            <circle cx="30" cy="46.8" r="1.2" fill="#fff"/>
+            <circle cx="48" cy="46.8" r="1.2" fill="#fff"/>
+            <ellipse cx="23" cy="53" rx="4.5" ry="2.6" fill="#fb7185" opacity="0.75"/>
+            <ellipse cx="57" cy="53" rx="4.5" ry="2.6" fill="#fb7185" opacity="0.75"/>
+            <path d="M36 53 Q40 57 44 53" fill="none" stroke="#451a03" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>`
+      };
+
+      const markup = arts[petId];
+      if (markup) return markup.trim();
+      return `<span style="font-size:1.4rem;line-height:1;">${escapeHtml(fallbackEmoji)}</span>`;
+    }
+
+    function createPetAvatarElement(pet, size = 'md') {
+      const rarity = (pet && pet.rarity) ? pet.rarity : 'N';
+      const motionClass = (rarity === 'UR' || rarity === 'GOD')
+        ? 'pet-motion-royal'
+        : (rarity === 'SR' || rarity === 'R' ? 'pet-motion-float' : 'pet-motion-bounce');
+
+      const frame = document.createElement('span');
+      frame.className = `pet-avatar-frame pet-avatar-${size} pet-frame-${rarity}`;
+
+      const holder = document.createElement('span');
+      holder.className = (rarity === 'UR' || rarity === 'GOD') ? `pet-avatar-inner ${motionClass}` : motionClass;
+      holder.style.display = 'inline-flex';
+      holder.style.alignItems = 'center';
+      holder.style.justifyContent = 'center';
+      holder.style.width = '100%';
+      holder.style.height = '100%';
+      holder.innerHTML = buildPetIllustrationSvg(pet && pet.id, pet && pet.emoji);
+      frame.appendChild(holder);
+
+      if ((rarity === 'GOD' || rarity === 'UR' || rarity === 'SR') && size !== 'sm') {
+        const s1 = document.createElement('span');
+        s1.className = 'pet-sparkle-dot s1';
+        s1.textContent = (rarity === 'GOD' || rarity === 'UR') ? '👑' : '✨';
+        frame.appendChild(s1);
+      }
+      if ((rarity === 'GOD' || rarity === 'UR') && size === 'lg') {
+        const s2 = document.createElement('span');
+        s2.className = 'pet-sparkle-dot s2';
+        s2.textContent = '✨';
+        frame.appendChild(s2);
+      }
+      return frame;
+    }
+
+    function createPetChipElement(pet) {
+      const chip = document.createElement('span');
+      const rarity = (pet && pet.rarity) ? pet.rarity : 'N';
+      chip.className = `pet-chip rarity-${rarity}`;
+      chip.appendChild(createPetAvatarElement(pet, 'sm'));
+      const label = document.createElement('span');
+      label.textContent = pet.name;
+      chip.appendChild(label);
+      return chip;
+    }
+
+    const PET_MAX_LEVEL = 100;
+    let activeGachaCount = 1;
+
+    function getPetLevel(petId) {
+      if (!petId || !currentUser || !currentUser.petLevels) return 1;
+      const lv = Number(currentUser.petLevels[petId] || 1);
+      return Math.max(1, Math.min(PET_MAX_LEVEL, lv));
+    }
+
+    function getPetTrainCost(currentLevel) {
+      const lv = Math.max(1, Number(currentLevel) || 1);
+      return Math.round(50 + (lv - 1) * 25 + Math.pow(lv - 1, 1.35) * 4);
+    }
+
+    function getPetStageLabel(level) {
+      const lv = Number(level) || 1;
+      if (lv >= PET_MAX_LEVEL) return '♛ Lv.100 神域覚醒';
+      if (lv >= 75)  return '✦ 神話段階';
+      if (lv >= 50)  return '◆ 伝説段階';
+      if (lv >= 25)  return '▲ 超進化段階';
+      if (lv >= 10)  return '▸ 成長段階';
+      return '● 初期段階';
+    }
+
+    function trainPet(petId) {
+      if (!currentUser) {
+        showToast('ペットを強化するには先にログインしてください！', '<button class="btn-mini" onclick="hideToast()">OK</button>');
+        togglePanel('auth-panel');
+        return;
+      }
+      if (typeof SoundFX !== 'undefined') SoundFX.click();
+      socket.emit('pet-train', { petId, ownerKey: savedOwnerKey });
+    }
+
+    function setGachaButtonRolling(rolling, count = 1) {
+      const b1 = document.getElementById('gacha-roll-btn');
+      const b10 = document.getElementById('gacha-roll-10-btn');
+      const b100 = document.getElementById('gacha-roll-100-btn');
+      [b1, b10, b100].forEach(b => { if (b) b.disabled = Boolean(rolling); });
+      if (b1) b1.innerHTML = rolling && count === 1 ? '✨ 抽選中...' : '🎰 1回<br><span style="font-size:0.72rem;">100コイン</span>';
+      if (b10) b10.innerHTML = rolling && count === 10 ? '✨ 10連中...' : '✨ 10連<br><span style="font-size:0.72rem;">1,000コイン</span>';
+      if (b100) b100.innerHTML = rolling && count === 100 ? '👑 100連中...' : '👑 100連<br><span style="font-size:0.72rem;">10,000コイン</span>';
+    }
+
+    function renderGachaResultCard(res) {
+      const box = document.getElementById('pet-gacha-result');
+      if (!box) return;
+      box.classList.remove('hidden');
+      box.style.animation = 'none';
+      void box.offsetWidth;
+      box.style.animation = 'gachaPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)';
+      box.innerHTML = '';
+
+      const pulls = Array.isArray(res.pulls) && res.pulls.length > 0 ? res.pulls : [{
+        pet: res.pet,
+        isNew: res.isNew,
+        refundCoins: res.refundCoins,
+        bonusLevelUp: res.bonusLevelUp,
+        level: res.newLevel || 1
+      }];
+
+      if (pulls.length === 1) {
+        const item = pulls[0];
+        const statusLine = document.createElement('div');
+        statusLine.style.fontSize = '0.8rem';
+        statusLine.style.fontWeight = 'bold';
+        statusLine.style.color = item.isNew ? '#db2777' : '#d97706';
+        statusLine.textContent = item.isNew
+          ? '✨ NEW！新しいペットを獲得しました！'
+          : (item.bonusLevelUp
+              ? `⚡ かぶり強化！Lv.${item.level}にアップ ＆ +${item.refundCoins}コイン返還！`
+              : `♻️ かぶり還元：+${item.refundCoins} コイン返還！`);
+        box.appendChild(statusLine);
+        box.appendChild(createPetAvatarElement(item.pet, 'lg'));
+
+        const nameLine = document.createElement('div');
+        nameLine.style.fontWeight = 'bold';
+        nameLine.style.fontSize = '1rem';
+        nameLine.textContent = `【${item.pet.rarity}】${item.pet.name} (Lv.${item.level})`;
+        box.appendChild(nameLine);
+
+        const descLine = document.createElement('div');
+        descLine.style.fontSize = '0.78rem';
+        descLine.style.color = '#475569';
+        descLine.textContent = item.pet.desc;
+        box.appendChild(descLine);
+        return;
+      }
+
+      const rarityCounts = { GOD: 0, UR: 0, SR: 0, R: 0, N: 0 };
+      pulls.forEach(p => {
+        const r = (p.pet && p.pet.rarity) || 'N';
+        rarityCounts[r] = (rarityCounts[r] || 0) + 1;
+      });
+
+      const summary = document.createElement('div');
+      summary.className = 'gacha-multi-summary';
+      const parts = [];
+      if (rarityCounts.GOD > 0) parts.push(`☀GOD:${rarityCounts.GOD}`);
+      if (rarityCounts.UR > 0)  parts.push(`👑UR:${rarityCounts.UR}`);
+      if (rarityCounts.SR > 0)  parts.push(`✨SR:${rarityCounts.SR}`);
+      if (rarityCounts.R > 0)   parts.push(`R:${rarityCounts.R}`);
+      if (rarityCounts.N > 0)   parts.push(`N:${rarityCounts.N}`);
+
+      summary.innerHTML =
+        `🎉 <strong>${pulls.length}連ガチャ結果</strong>（${parts.join(' / ')}）<br>` +
+        `🆕 新規獲得: <strong>${res.newCount || 0}体</strong> ／ ⚡ かぶりLvUP: <strong>${res.levelUpCount || 0}回</strong> ／ ♻️ 還元合計: <strong>+${Number(res.refundCoins || 0).toLocaleString()}コイン</strong>`;
+      box.appendChild(summary);
+
+      const grid = document.createElement('div');
+      grid.className = 'gacha-multi-grid';
+      pulls.forEach((p, idx) => {
+        const mini = document.createElement('div');
+        const r = (p.pet && p.pet.rarity) || 'N';
+        mini.className = `gacha-mini-item r-${r}`;
+
+        const badge = document.createElement('span');
+        badge.className = `pet-rarity-badge pet-rarity-${r}`;
+        badge.textContent = `#${idx + 1} ${r}`;
+        mini.appendChild(badge);
+        mini.appendChild(createPetAvatarElement(p.pet, 'md'));
+
+        const nm = document.createElement('div');
+        nm.className = 'gacha-mini-name';
+        nm.textContent = `${p.pet.name} Lv.${p.level}`;
+        mini.appendChild(nm);
+
+        const tag = document.createElement('div');
+        tag.className = 'gacha-mini-tag';
+        tag.style.color = p.isNew ? '#db2777' : '#d97706';
+        tag.textContent = p.isNew ? '✨ NEW' : `+${p.refundCoins}🪙${p.bonusLevelUp ? ' LvUP' : ''}`;
+        mini.appendChild(tag);
+        grid.appendChild(mini);
+      });
+      box.appendChild(grid);
+    }
+
+    function finalizePetGachaResult(res) {
+      stopGachaAnimTimers();
+      gachaRolling = false;
+      pendingGachaResult = null;
+      setGachaButtonRolling(false, activeGachaCount);
+
+      const stage = document.getElementById('gacha-anim-stage');
+      if (stage) stage.classList.add('hidden');
+
+      if (!res || !res.ok) {
+        showToast((res && res.message) || 'ガチャに失敗しました。', '<button class="btn-mini" onclick="hideToast()">OK</button>');
+        return;
+      }
+
+      const best = res.highestRarity || (res.pet && res.pet.rarity) || 'N';
+      if (typeof SoundFX !== 'undefined') {
+        if (best === 'GOD' || best === 'UR') {
+          SoundFX.stamp('owner_crown');
+          if (typeof triggerScreenOverlay === 'function') triggerScreenOverlay('fx-flash-gold', 1500);
+          if (typeof launchConfetti === 'function') launchConfetti(best === 'GOD' ? 85 : 55, true);
+        } else if (best === 'SR') {
+          SoundFX.stamp('party');
+          if (typeof launchConfetti === 'function') launchConfetti(30, false);
+        } else {
+          SoundFX.coin();
+        }
+      }
+
+      renderGachaResultCard(res);
+      renderPetDexGrid();
+    }
+
+    function rollPetGacha(count = 1) {
+      const targetCount = (count === 10 || count === 100) ? count : 1;
+      if (gachaRolling) return;
+      if (!currentUser) {
+        showToast('ペットガチャを引くには先にログイン／新規登録してください！', '<button class="btn-mini" onclick="hideToast()">OK</button>');
+        togglePanel('auth-panel');
+        return;
+      }
+
+      activeGachaCount = targetCount;
+      gachaRolling = true;
+      pendingGachaResult = null;
+      setGachaButtonRolling(true, targetCount);
+
+      const resultBox = document.getElementById('pet-gacha-result');
+      if (resultBox) resultBox.classList.add('hidden');
+
+      const stage = document.getElementById('gacha-anim-stage');
+      const spinner = document.getElementById('gacha-spinner-emoji');
+      const label = document.getElementById('gacha-stage-label');
+      if (stage) stage.classList.remove('hidden');
+
+      const frames = ['🎰', '🥚', '🐾', '✨', '🌟', '👑'];
+      let idx = 0;
+      if (typeof SoundFX !== 'undefined') SoundFX.click();
+
+      const animMs = targetCount === 100 ? 1400 : (targetCount === 10 ? 1200 : 1100);
+      gachaAnimTimer = setInterval(() => {
+        idx = (idx + 1) % frames.length;
+        if (spinner) spinner.textContent = frames[idx];
+        if (label) {
+          label.textContent = targetCount > 1
+            ? `${targetCount}連カプセルを一気に抽選中...`
+            : (idx % 2 === 0 ? 'カプセルを抽選中...' : 'どんなペットが出るかな…？');
+        }
+      }, 110);
+
+      socket.emit('pet-gacha-roll', { count: targetCount, ownerKey: savedOwnerKey });
+
+      gachaFinishTimer = setTimeout(() => {
+        if (pendingGachaResult) {
+          finalizePetGachaResult(pendingGachaResult);
+        }
+      }, animMs);
+    }
+
+    function equipPet(petId) {
+      socket.emit('pet-equip', { petId });
+    }
+
+    function renderPetDexGrid() {
+      const grid = document.getElementById('pet-dex-grid');
+      if (!grid) return;
+      const pets = Array.isArray(shopCatalog.pets) ? shopCatalog.pets : [];
+      const owned = currentUser && Array.isArray(currentUser.ownedPets) ? currentUser.ownedPets : [];
+      const equipped = currentUser ? currentUser.equippedPet : null;
+      const countEl = document.getElementById('owned-pet-count');
+      if (countEl) countEl.textContent = owned.length;
+
+      grid.innerHTML = '';
+      pets.forEach(p => {
+        const isOwned = owned.includes(p.id);
+        const isEquipped = equipped === p.id;
+        const card = document.createElement('div');
+        card.className = `pet-dex-card${isOwned ? ` owned rarity-${p.rarity}` : ''}${isEquipped ? ' equipped' : ''}`;
+
+        const top = document.createElement('div');
+        const rBadge = document.createElement('span');
+        rBadge.className = `pet-rarity-badge pet-rarity-${p.rarity}`;
+        const wNum = Number(p.weight);
+        const wLabel = wNum < 0.1 ? wNum.toFixed(3) : (Number.isInteger(wNum) ? String(wNum) : wNum.toFixed(1));
+        rBadge.textContent = `${p.rarity} (${wLabel}%)`;
+        top.appendChild(rBadge);
+
+        if (isOwned) {
+          top.appendChild(createPetAvatarElement(p, 'md'));
+        } else {
+          const emo = document.createElement('div');
+          emo.style.fontSize = '1.9rem';
+          emo.style.margin = '6px 0';
+          emo.style.color = '#94a3b8';
+          emo.textContent = '❓';
+          top.appendChild(emo);
+        }
+
+        const nm = document.createElement('div');
+        nm.style.fontWeight = 'bold';
+        nm.style.fontSize = '0.84rem';
+        nm.textContent = isOwned ? p.name : '？？？';
+        top.appendChild(nm);
+
+        const ds = document.createElement('div');
+        ds.style.fontSize = '0.72rem';
+        ds.style.color = '#64748b';
+        ds.style.marginTop = '2px';
+        ds.textContent = isOwned ? p.desc : 'ガチャで解放';
+        top.appendChild(ds);
+
+        if (isOwned) {
+          const lv = getPetLevel(p.id);
+          const stageEl = document.createElement('div');
+          stageEl.className = `pet-stage-label${lv >= PET_MAX_LEVEL ? ' max' : ''}`;
+          stageEl.textContent = `${getPetStageLabel(lv)} ・ Lv.${lv}/${PET_MAX_LEVEL}`;
+          top.appendChild(stageEl);
+
+          const bar = document.createElement('div');
+          bar.className = 'pet-exp-bar';
+          const fill = document.createElement('div');
+          fill.className = 'pet-exp-fill';
+          fill.style.width = `${Math.round((lv / PET_MAX_LEVEL) * 100)}%`;
+          bar.appendChild(fill);
+          top.appendChild(bar);
+        }
+
+        card.appendChild(top);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-mini';
+        btn.style.width = '100%';
+        if (!isOwned) {
+          btn.textContent = '未所持';
+          btn.disabled = true;
+        } else if (isEquipped) {
+          btn.textContent = '✅ 相棒中（外す）';
+          btn.style.background = '#10b981';
+          btn.style.color = '#fff';
+          btn.onclick = () => equipPet(null);
+        } else {
+          btn.textContent = '相棒にセット';
+          btn.classList.add('accent');
+          btn.onclick = () => equipPet(p.id);
+        }
+
+        const actionRow = document.createElement('div');
+        actionRow.className = 'pet-action-row';
+        actionRow.appendChild(btn);
+
+        if (isOwned) {
+          const lv = getPetLevel(p.id);
+          const trainBtn = document.createElement('button');
+          trainBtn.type = 'button';
+          trainBtn.className = 'pet-train-btn';
+          if (lv >= PET_MAX_LEVEL) {
+            trainBtn.textContent = '👑 レベルMAX達成';
+            trainBtn.disabled = true;
+          } else {
+            const cost = getPetTrainCost(lv);
+            trainBtn.textContent = `⚡ 強化する（${cost}コイン）`;
+            trainBtn.disabled = currentUser && Number(currentUser.coins || 0) < cost && !savedOwnerKey;
+            trainBtn.onclick = () => trainPet(p.id);
+          }
+          actionRow.appendChild(trainBtn);
+        }
+
+        card.appendChild(actionRow);
+        card.dataset.petId = p.id;
+        grid.appendChild(card);
+      });
+    }
+
+    socket.on('pet-gacha-result', (res) => {
+      if (gachaRolling) {
+        pendingGachaResult = res;
+        return;
+      }
+      finalizePetGachaResult(res);
+    });
+
+    socket.on('pet-train-result', (res) => {
+      if (!res || !res.ok) {
+        showToast((res && res.message) || '強化に失敗しました。', '<button class="btn-mini" onclick="hideToast()">OK</button>');
+        return;
+      }
+      if (typeof SoundFX !== 'undefined') {
+        if (res.level >= res.maxLevel) {
+          SoundFX.stamp('owner_crown');
+          if (typeof launchConfetti === 'function') launchConfetti(35, true);
+        } else {
+          SoundFX.stamp('party');
+        }
+      }
+      renderPetDexGrid();
+      const targetCard = document.querySelector(`.pet-dex-card[data-pet-id="${res.petId}"]`);
+      if (targetCard) {
+        targetCard.classList.remove('pet-train-flash');
+        void targetCard.offsetWidth;
+        targetCard.classList.add('pet-train-flash');
+      }
+      showToast(
+        `⚡ ${res.pet.emoji} ${res.pet.name} が Lv.${res.prevLevel} → Lv.${res.level} に強化されました！（${res.stageTitle}）`,
+        '<button class="btn-mini" onclick="hideToast()">OK</button>'
+      );
+    });
   </script>
 </body>
 </html>

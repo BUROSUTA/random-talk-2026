@@ -1,7 +1,7 @@
 {
   "name": "random-talk-app",
-  "version": "12.0.0",
-  "description": "Random text and voice chat with friend search, 50 talk topics, VIP shop items, daily quests, top 15 ranking, profile settings, coin gifting, and Neon PostgreSQL auto-migration",
+  "version": "13.0.0",
+  "description": "Random text and voice chat v13 complete edition with 100-coin Pet Gacha (12 characters), partner pet display, official gold badge, X share, global polls, team O/X quiz, friend search, 50 talk topics, VIP shop, daily quests, top 15 ranking, and Neon PostgreSQL auto-migration",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
