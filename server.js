@@ -418,7 +418,7 @@ async function initStorage() {
         ADD COLUMN IF NOT EXISTS is_official BOOLEAN NOT NULL DEFAULT FALSE,
         ADD COLUMN IF NOT EXISTS has_legend_login BOOLEAN NOT NULL DEFAULT FALSE,
         ADD COLUMN IF NOT EXISTS owned_pets JSONB NOT NULL DEFAULT '[]'::jsonb,
-        ADD COLUMN IF NOT EXISTS equipped_pet TEXT NOT NULL DEFAULT '';
+        ADD COLUMN IF NOT EXISTS equipped_pet TEXT NOT NULL DEFAULT '',
         ADD COLUMN IF NOT EXISTS pet_levels JSONB NOT NULL DEFAULT '{}'::jsonb;
     `);
     await pgPool.query(`
