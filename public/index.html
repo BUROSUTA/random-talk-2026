@@ -2087,6 +2087,8 @@
       }
     }
 
+  
+
   </style>
 </head>
 <body>
@@ -2280,8 +2282,8 @@
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px;">
           <span>🧸 <b>毎日お世話（残り <span id="pet-care-remaining">3</span>/3回）：</b></span>
           <span style="display:flex; gap:6px;">
-            <button type="button" class="btn-mini" onclick="doPetCare('snack')">🍪 おやつ(+10🪙/成長率UP)</button>
-            <button type="button" class="btn-mini" onclick="doPetCare('play')">🎾 あそぶ(+12🪙/成長率UP)</button>
+            <button id="pet-care-snack-btn" type="button" class="btn-mini" onclick="doPetCare('snack')">🍪 おやつ(+10🪙/成長率UP)</button>
+            <button id="pet-care-play-btn" type="button" class="btn-mini" onclick="doPetCare('play')">🎾 あそぶ(+12🪙/成長率UP)</button>
           </span>
         </div>
         <div id="pet-dex-milestones" style="color:#334155; font-size:0.75rem;">
@@ -2698,6 +2700,7 @@
         <button class="btn-primary" onclick="start('text')">テキストチャットで話す</button>
         <button class="btn-voice" onclick="start('voice')">音声通話で話す（マイク使用）</button>
       </div>
+
     </div>
 
     <!-- 2. 会話・通話画面 -->
@@ -2776,6 +2779,7 @@
           <button id="report-btn" class="btn-danger" onclick="reportPartner()" disabled>通報</button>
         </div>
       </div>
+
     </div>
   </div>
 
@@ -7106,8 +7110,13 @@ ${SITE_SHARE_URL}`;
           const stageEl = document.createElement('div');
           stageEl.className = `pet-stage-label${lv >= PET_MAX_LEVEL ? ' max' : ''}`;
           const remEl = document.getElementById('pet-care-remaining');
+          const snackBtn = document.getElementById('pet-care-snack-btn');
+          const playBtn = document.getElementById('pet-care-play-btn');
           if (remEl && currentUser && typeof currentUser.petCareRemaining === 'number') {
             remEl.textContent = String(currentUser.petCareRemaining);
+            const exhausted = currentUser.petCareRemaining <= 0;
+            if (snackBtn) { snackBtn.disabled = exhausted; snackBtn.style.opacity = exhausted ? '0.45' : '1'; }
+            if (playBtn) { playBtn.disabled = exhausted; playBtn.style.opacity = exhausted ? '0.45' : '1'; }
           }
           stageEl.textContent = `${getPetEvoStageClient(lv)} ・ ${getPetTraitLabelClient(p.id)} ・ Lv.${lv}/${PET_MAX_LEVEL}`;
           top.appendChild(stageEl);
@@ -7194,7 +7203,14 @@ ${SITE_SHARE_URL}`;
       }
       if (typeof SoundFX !== 'undefined') SoundFX.coin();
       const remEl = document.getElementById('pet-care-remaining');
-      if (remEl && typeof res.remaining === 'number') remEl.textContent = String(res.remaining);
+      const snackBtn = document.getElementById('pet-care-snack-btn');
+      const playBtn = document.getElementById('pet-care-play-btn');
+      if (remEl && typeof res.remaining === 'number') {
+        remEl.textContent = String(res.remaining);
+        const exhausted = res.remaining <= 0;
+        if (snackBtn) { snackBtn.disabled = exhausted; snackBtn.style.opacity = exhausted ? '0.45' : '1'; }
+        if (playBtn) { playBtn.disabled = exhausted; playBtn.style.opacity = exhausted ? '0.45' : '1'; }
+      }
       showToast(res.message, '<button class="btn-mini" onclick="hideToast()">OK</button>');
       renderPetDexGrid();
     });
@@ -7272,6 +7288,7 @@ ${SITE_SHARE_URL}`;
       <button type="button" class="gacha-cine-close-btn" onclick="closeGachaCinematic()">✨ 結果を受け取る</button>
     </div>
   </div>
+
 
 </body>
 </html>

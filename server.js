@@ -472,7 +472,8 @@ async function initStorage() {
         ADD COLUMN IF NOT EXISTS equipped_pet TEXT NOT NULL DEFAULT '',
         ADD COLUMN IF NOT EXISTS pet_levels JSONB NOT NULL DEFAULT '{}'::jsonb,
         ADD COLUMN IF NOT EXISTS pet_traits JSONB NOT NULL DEFAULT '{}'::jsonb,
-        ADD COLUMN IF NOT EXISTS claimed_dex_rewards JSONB NOT NULL DEFAULT '[]'::jsonb;
+        ADD COLUMN IF NOT EXISTS claimed_dex_rewards JSONB NOT NULL DEFAULT '[]'::jsonb,
+        ADD COLUMN IF NOT EXISTS pet_care_state JSONB NOT NULL DEFAULT '{"date":"","usedCount":0}'::jsonb;
     `);
     await pgPool.query(`
       CREATE TABLE IF NOT EXISTS app_reports (
@@ -547,6 +548,7 @@ async function getUser(username) {
       petLevels: (r.pet_levels && typeof r.pet_levels === 'object') ? r.pet_levels : {},
       petTraits: (r.pet_traits && typeof r.pet_traits === 'object') ? r.pet_traits : {},
       claimedDexRewards: Array.isArray(r.claimed_dex_rewards) ? r.claimed_dex_rewards : [],
+      petCareState: (r.pet_care_state && typeof r.pet_care_state === 'object') ? r.pet_care_state : { date: '', usedCount: 0 },
       createdAt: Number(r.created_at)
     };
     ensureDailyProgress(user);
@@ -587,9 +589,9 @@ async function saveUser(user) {
         username, password_hash, salt, coins, name_color,
         unlocked_colors, unlocked_stamps, friends, friend_requests,
         talk_count, daily_date, daily_progress, age_group, gender, nickname, is_official, has_legend_login,
-        legend_login_enabled, owned_pets, equipped_pet, pet_levels, pet_traits, claimed_dex_rewards, created_at
+        legend_login_enabled, owned_pets, equipped_pet, pet_levels, pet_traits, claimed_dex_rewards, pet_care_state, created_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12::jsonb, $13, $14, $15, $16, $17, $18::jsonb, $19, $20::jsonb, $21::jsonb, $22::jsonb, $23)
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12::jsonb, $13, $14, $15, $16, $17, $18, $19::jsonb, $20, $21::jsonb, $22::jsonb, $23::jsonb, $24::jsonb, $25)
       ON CONFLICT (username) DO UPDATE SET
         password_hash = EXCLUDED.password_hash,
         salt = EXCLUDED.salt,
@@ -612,7 +614,8 @@ async function saveUser(user) {
         equipped_pet = EXCLUDED.equipped_pet,
         pet_levels = EXCLUDED.pet_levels,
         pet_traits = EXCLUDED.pet_traits,
-        claimed_dex_rewards = EXCLUDED.claimed_dex_rewards
+        claimed_dex_rewards = EXCLUDED.claimed_dex_rewards,
+        pet_care_state = EXCLUDED.pet_care_state
     `, [
       key,
       user.passwordHash,
@@ -637,6 +640,7 @@ async function saveUser(user) {
       JSON.stringify(ensureUserPetProgress(user)),
       JSON.stringify(ensureUserPetExtras(user).petTraits),
       JSON.stringify(user.claimedDexRewards),
+      JSON.stringify(user.petCareState || { date: getTodayJstString(), usedCount: 0 }),
       user.createdAt
     ]);
   } else {
@@ -789,6 +793,7 @@ function hashPassword(password, salt) {
 }
 
 function sanitizeUserForClient(user) {
+  ensureUserPetExtras(user);
   return {
     username: user.displayName || user.username,
     coins: user.coins,
