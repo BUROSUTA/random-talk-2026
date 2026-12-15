@@ -418,14 +418,20 @@
     .btn-mini {
       padding: 5px 9px;
       font-size: 0.78rem;
-      border-radius: 6px;
+      border-radius: 7px;
       border: 1px solid #cbd5e1;
       background: #fff;
       color: #334155;
       font-weight: bold;
       cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    .btn-mini:hover { background: #f1f5f9; }
+    .btn-mini:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      transform: translateY(-1px);
+    }
     .btn-mini.accent { background: #0066cc; color: #fff; border-color: #0066cc; }
     .btn-mini.gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; border-color: #b45309; }
 
@@ -917,16 +923,17 @@
     }
 
     #messages {
-      border: 1px solid #ddd;
-      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
       height: 310px;
       overflow-y: auto;
       padding: 12px;
       margin-bottom: 10px;
       display: flex;
       flex-direction: column;
-      gap: 11px;
-      background: #fafafa;
+      gap: 9px;
+      background: linear-gradient(180deg, #fcfdff 0%, #f8fafc 100%);
+      box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.04);
       transition: background 0.6s ease;
     }
     body.owner-special-bg #messages {
@@ -943,9 +950,9 @@
     .msg-wrapper.partner { align-self: flex-start; align-items: flex-start; }
 
     .sender-name {
-      font-size: 0.78rem;
-      color: #666;
-      margin-bottom: 3px;
+      font-size: 0.73rem;
+      color: #64748b;
+      margin-bottom: 2px;
       padding: 0 4px;
     }
     .bubble-row {
@@ -956,14 +963,24 @@
     .msg-wrapper.me .bubble-row { flex-direction: row-reverse; }
 
     .msg {
-      padding: 9px 13px;
+      padding: 8px 12px;
       border-radius: 14px;
       word-break: break-word;
-      font-size: 0.94rem;
-      line-height: 1.4;
+      font-size: 0.86rem;
+      line-height: 1.42;
     }
-    .msg-me { background: #0066cc; color: #fff; border-bottom-right-radius: 4px; }
-    .msg-partner { background: #e9ecef; color: #222; border-bottom-left-radius: 4px; }
+    .msg-me {
+      background: linear-gradient(135deg, #0284c7 0%, #0066cc 100%);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 2px 6px rgba(0, 102, 204, 0.16);
+    }
+    .msg-partner {
+      background: #eef2f6;
+      color: #1e293b;
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
 
     /* スタンプ表示＆専用アニメーション */
     .msg-stamp {
@@ -1126,11 +1143,12 @@
 
     .msg-sys {
       align-self: center;
-      background: #fff3cd;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
       color: #856404;
-      font-size: 0.8rem;
-      border-radius: 6px;
-      padding: 6px 12px;
+      font-size: 0.75rem;
+      border-radius: 8px;
+      padding: 5px 11px;
       max-width: 95%;
       text-align: center;
     }
@@ -1139,13 +1157,13 @@
       background: linear-gradient(90deg, #fef3c7, #fde68a, #fef3c7);
       color: #78350f;
       border: 1.5px solid #f59e0b;
-      font-size: 0.86rem;
+      font-size: 0.8rem;
       font-weight: bold;
       border-radius: 10px;
-      padding: 8px 14px;
+      padding: 7px 13px;
       max-width: 95%;
       text-align: center;
-      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.3);
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.25);
     }
 
     .react-trigger {
@@ -1615,6 +1633,235 @@
       font-weight: 800;
       color: #6b21a8;
     }
+  
+    /* === SR / UR / GOD 高品質フルスクリーン映像演出オーバーレイ === */
+    #gacha-cinematic-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #1e1b4b 0%, #090d16 75%, #000000 100%);
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    #gacha-cinematic-overlay.active {
+      display: flex !important;
+      z-index: 2147483647 !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+    #gacha-cinematic-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .gacha-cine-letterbox-top,
+    .gacha-cine-letterbox-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 54px;
+      background: #000000;
+      z-index: 3;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .gacha-cine-letterbox-top { top: 0; transform: translateY(-100%); }
+    .gacha-cine-letterbox-bottom { bottom: 0; transform: translateY(100%); }
+    #gacha-cinematic-overlay.active .gacha-cine-letterbox-top,
+    #gacha-cinematic-overlay.active .gacha-cine-letterbox-bottom {
+      transform: translateY(0);
+    }
+    .gacha-cine-sunburst {
+      position: absolute;
+      width: 160vmax;
+      height: 160vmax;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 255, 255, 0.14) 0deg 8deg,
+        transparent 8deg 20deg
+      );
+      animation: cineSpinSlow 16s linear infinite;
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 1;
+    }
+    #gacha-cinematic-overlay.rarity-GOD .gacha-cine-sunburst {
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(253, 224, 71, 0.28) 0deg 6deg,
+        rgba(244, 114, 182, 0.18) 6deg 12deg,
+        transparent 12deg 20deg
+      );
+      opacity: 0.85;
+    }
+    #gacha-cinematic-overlay.rarity-UR .gacha-cine-sunburst {
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(192, 132, 252, 0.26) 0deg 7deg,
+        rgba(56, 189, 248, 0.18) 7deg 14deg,
+        transparent 14deg 22deg
+      );
+      opacity: 0.72;
+    }
+    @keyframes cineSpinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .gacha-cine-flash {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .gacha-cine-flash.burst {
+      animation: cineFlashBang 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes cineFlashBang {
+      0% { opacity: 0.98; }
+      35% { opacity: 0.55; }
+      100% { opacity: 0; }
+    }
+    .gacha-cine-stage {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 24px 20px;
+      max-width: 92vw;
+      color: #ffffff;
+    }
+    .gacha-cine-cutin-banner {
+      font-size: clamp(0.85rem, 2.5vw, 1.05rem);
+      font-weight: 900;
+      letter-spacing: 0.28em;
+      padding: 6px 22px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.28), rgba(255,255,255,0.08));
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 28px rgba(255, 255, 255, 0.35);
+      animation: cineSlideBanner 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes cineSlideBanner {
+      0% { opacity: 0; transform: scaleX(0.3) translateY(-18px); letter-spacing: 0.6em; }
+      100% { opacity: 1; transform: scaleX(1) translateY(0); letter-spacing: 0.28em; }
+    }
+    .gacha-cine-magic-ring {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0 18px;
+    }
+    .gacha-cine-ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 3px dashed rgba(255, 255, 255, 0.65);
+      box-shadow: 0 0 36px rgba(250, 204, 21, 0.65), inset 0 0 24px rgba(250, 204, 21, 0.45);
+      animation: cineSpinSlow 6s linear infinite;
+    }
+    .gacha-cine-ring-inner {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      animation: cineSpinReverse 4s linear infinite;
+    }
+    @keyframes cineSpinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    .gacha-cine-pet-hero {
+      position: relative;
+      z-index: 2;
+      transform: scale(1.45);
+      filter: drop-shadow(0 0 24px rgba(255, 255, 255, 0.9));
+      animation: cineHeroReveal 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    @keyframes cineHeroReveal {
+      0% { opacity: 0; transform: scale(0.15) rotate(-18deg); filter: brightness(4) blur(8px); }
+      60% { opacity: 1; transform: scale(1.62) rotate(4deg); filter: brightness(1.4) blur(0); }
+      100% { opacity: 1; transform: scale(1.45) rotate(0deg); filter: drop-shadow(0 0 24px rgba(255, 255, 255, 0.9)); }
+    }
+    .gacha-cine-rarity-title {
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      line-height: 1.05;
+      margin-bottom: 6px;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8), 0 0 32px currentColor;
+      animation: cineTitlePop 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+    }
+    .rarity-SR .gacha-cine-rarity-title { color: #fbbf24; }
+    .rarity-UR .gacha-cine-rarity-title {
+      background: linear-gradient(90deg, #f472b6, #c084fc, #38bdf8, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .rarity-GOD .gacha-cine-rarity-title {
+      background: linear-gradient(90deg, #fef08a, #f59e0b, #fb7185, #38bdf8, #fef08a);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    @keyframes cineTitlePop {
+      0% { opacity: 0; transform: translateY(22px) scale(0.8); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .gacha-cine-pet-name {
+      font-size: clamp(1.3rem, 4vw, 1.85rem);
+      font-weight: 900;
+      margin-bottom: 6px;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+    }
+    .gacha-cine-pet-desc {
+      font-size: 0.92rem;
+      color: #e2e8f0;
+      max-width: 420px;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    .gacha-cine-close-btn {
+      background: linear-gradient(135deg, #f59e0b, #ec4899);
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      border-radius: 999px;
+      padding: 11px 30px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(236, 72, 153, 0.55);
+      transition: transform 0.15s ease;
+    }
+    .gacha-cine-close-btn:hover { transform: scale(1.05); }
+    .gacha-cine-skip-btn {
+      position: absolute;
+      top: 66px;
+      right: 18px;
+      z-index: 7;
+      background: rgba(15, 23, 42, 0.68);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
   </style>
 </head>
 <body>
@@ -1803,6 +2050,18 @@
           <div id="gacha-stage-label" class="gacha-stage-label">カプセルを抽選中...</div>
         </div>
         <div id="pet-gacha-result" class="gacha-result-card hidden"></div>
+      </div>
+      <div id="pet-care-dex-bar" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:8px 10px; margin-bottom:10px; font-size:0.78rem;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px;">
+          <span>🧸 <b>毎日お世話（残り <span id="pet-care-remaining">3</span>/3回）：</b></span>
+          <span style="display:flex; gap:6px;">
+            <button type="button" class="btn-mini" onclick="doPetCare('snack')">🍪 おやつ(+10🪙/成長率UP)</button>
+            <button type="button" class="btn-mini" onclick="doPetCare('play')">🎾 あそぶ(+12🪙/成長率UP)</button>
+          </span>
+        </div>
+        <div id="pet-dex-milestones" style="color:#334155; font-size:0.75rem;">
+          🏆 図鑑報酬：10種(+200🪙・オーロラ色) / 15種(+500🪙・🎉スタンプ) / 20種コンプ(+1,500🪙・ギャラクシー色＆🌟スタンプ)
+        </div>
       </div>
       <div style="font-weight:bold; font-size:0.85rem; margin-bottom:6px;">📖 ペット図鑑・相棒セット（所持: <span id="owned-pet-count">0</span> / 20）</div>
       <div id="pet-dex-grid" class="pet-dex-grid"></div>
@@ -4155,7 +4414,7 @@ ${SITE_SHARE_URL}`;
       });
     }
 
-    socket.on('matched', async ({ mode, initiator, iceServers, partnerNickname, partnerIsOwner, partnerIsOfficial, partnerColor, partnerPet, partnerAccount, partnerCanReceiveGift, partnerProfile, sharedTags }) => {
+    socket.on('matched', async ({ mode, initiator, iceServers, partnerNickname, partnerIsOwner, partnerIsOfficial, partnerColor, partnerPet, partnerAccount, partnerCanReceiveGift, partnerProfile, sharedTags, petGreetings }) => {
       isMatched = true;
       currentMode = mode;
       lastTalkPartnerForShare = partnerNickname || '名無しさん';
@@ -4215,6 +4474,23 @@ ${SITE_SHARE_URL}`;
       if (partnerPet && partnerPet.name) {
         statusBar.appendChild(createPetChipElement(partnerPet));
       }
+      if (partnerPet && partnerPet.name) {
+        const patBtn = document.createElement('button');
+        patBtn.type = 'button';
+        patBtn.className = 'btn-mini';
+        patBtn.style.marginLeft = '4px';
+        patBtn.textContent = '💖 なでなで';
+        patBtn.onclick = () => {
+          socket.emit('pet-pat');
+          launchConfetti(14, false);
+        };
+        statusBar.appendChild(patBtn);
+      }
+      if (Array.isArray(petGreetings) && petGreetings.length > 0 && mode === 'text') {
+        petGreetings.forEach(gLine => {
+          appendSystemNotice(`🐾 ${gLine}`);
+        });
+      }
       statusBar.appendChild(document.createTextNode('さんと繋がりました！'));
 
       if (Array.isArray(partnerProfile) && partnerProfile.length > 0) {
@@ -4246,7 +4522,35 @@ ${SITE_SHARE_URL}`;
       }
     });
 
-    socket.on('partner-left', () => {
+    socket.on('partner-temp-away', (payload = {}) => {
+      const msg = (payload && payload.message) || '相手が一時的に接続を切りました（最大30秒間は接続を維持します）。';
+      if (typeof statusBar !== 'undefined' && statusBar) {
+        statusBar.textContent = '相手が一時切断中（再接続待機中...）';
+      }
+      if (typeof appendSystemMessage === 'function') {
+        appendSystemMessage(`⏳ ${msg}`);
+      }
+    });
+
+    socket.on('partner-reconnected', (payload = {}) => {
+      const msg = (payload && payload.message) || '相手が再接続してチャットに復帰しました！';
+      if (typeof statusBar !== 'function' && typeof statusBar !== 'undefined' && statusBar) {
+        statusBar.textContent = `${lastTalkPartnerForShare || '相手'}さんと接続中`;
+      }
+      if (typeof appendSystemMessage === 'function') {
+        appendSystemMessage(`✅ ${msg}`);
+      }
+    });
+
+    socket.on('room-reconnected', (payload = {}) => {
+      const msg = (payload && payload.message) || '切断前のチャットルームに復帰しました！';
+      if (typeof appendSystemMessage === 'function') {
+        appendSystemMessage(`✅ ${msg}`);
+      }
+    });
+
+    socket.on('partner-left', (payload = {}) => {
+      const reason = (payload && payload.reason) || '相手がチャットを退出しました。';
       isMatched = false;
       unreadPartnerMsgIds.clear();
       setPartnerTypingDisplay(false, '');
@@ -4255,9 +4559,9 @@ ${SITE_SHARE_URL}`;
       document.getElementById('gift-panel').classList.add('hidden');
       const drawBtn = document.getElementById('draw-topic-btn');
       if (drawBtn) drawBtn.disabled = true;
-      statusBar.textContent = '相手が退出しました。「次の相手へ」を押してください';
+      statusBar.textContent = `${reason}「次の相手へ」を押してください`;
       document.getElementById('voice-state-text').textContent = '通話終了';
-      appendSystemMessage('相手がチャットを退出しました。');
+      appendSystemMessage(reason);
       if (lastTalkPartnerForShare) {
         showSessionXShareBanner(lastTalkPartnerForShare);
       }
@@ -4271,6 +4575,15 @@ ${SITE_SHARE_URL}`;
         showToast(msg, '<button class="btn-mini" onclick="hideToast()">OK</button>');
       }
     });
+
+    function appendSystemNotice(msg) {
+      if (!msg) return;
+      if (typeof appendSystemMessage === 'function' && sessionScreen && !sessionScreen.classList.contains('hidden')) {
+        appendSystemMessage(msg);
+      } else if (typeof showToast === 'function') {
+        showToast(msg, '<button class="btn-mini" onclick="hideToast()">OK</button>');
+      }
+    }
 
     let ownerAnnounceTimer = null;
     function hideOwnerAnnounceBanner() {
@@ -5548,6 +5861,281 @@ ${SITE_SHARE_URL}`;
       box.appendChild(descLine);
     }
 
+    
+    // === SR / UR / GOD 高品質フルスクリーン映像演出エンジン（Canvasパーティクル＋カットイン＋順次再生） ===
+    let cineRafId = null;
+    let cineAutoCloseTimer = null;
+    let cineQueue = [];
+    let cineMultiCount = 1;
+    let cineTotalQueueCount = 0;
+
+    function stopCineLoopOnly() {
+      if (cineRafId) {
+        cancelAnimationFrame(cineRafId);
+        cineRafId = null;
+      }
+      if (cineAutoCloseTimer) {
+        clearTimeout(cineAutoCloseTimer);
+        cineAutoCloseTimer = null;
+      }
+    }
+
+    function hideCineOverlayDom() {
+      const overlay = document.getElementById('gacha-cinematic-overlay');
+      if (overlay) {
+        if (document.activeElement && overlay.contains(document.activeElement)) {
+          try { document.activeElement.blur(); } catch (e) {}
+        }
+        overlay.classList.remove('active', 'rarity-SR', 'rarity-UR', 'rarity-GOD');
+        overlay.style.display = 'none';
+        overlay.style.opacity = '0';
+        overlay.style.pointerEvents = 'none';
+        overlay.setAttribute('aria-hidden', 'true');
+        overlay.inert = true;
+      }
+    }
+
+    function closeGachaCinematic(playNextInQueue = true) {
+      stopCineLoopOnly();
+      if (playNextInQueue && cineQueue.length > 0) {
+        const nextItem = cineQueue.shift();
+        renderSingleCinematicItem(nextItem, cineMultiCount, cineTotalQueueCount - cineQueue.length, cineTotalQueueCount);
+        return;
+      }
+      cineQueue = [];
+      cineTotalQueueCount = 0;
+      hideCineOverlayDom();
+    }
+
+    function skipAllGachaCinematics() {
+      cineQueue = [];
+      cineTotalQueueCount = 0;
+      stopCineLoopOnly();
+      hideCineOverlayDom();
+    }
+
+    function renderSingleCinematicItem(pet, multiCount = 1, seqIndex = 1, seqTotal = 1) {
+      if (!pet) {
+        hideCineOverlayDom();
+        return;
+      }
+      const overlay = document.getElementById('gacha-cinematic-overlay');
+      const canvas = document.getElementById('gacha-cinematic-canvas');
+      const flash = document.getElementById('gacha-cine-flash');
+      const banner = document.getElementById('gacha-cine-banner');
+      const hero = document.getElementById('gacha-cine-hero');
+      const rarityEl = document.getElementById('gacha-cine-rarity');
+      const nameEl = document.getElementById('gacha-cine-name');
+      const descEl = document.getElementById('gacha-cine-desc');
+      const closeBtn = overlay ? overlay.querySelector('.gacha-cine-close-btn') : null;
+      const skipBtn = overlay ? overlay.querySelector('.gacha-cine-skip-btn') : null;
+      if (!overlay || !canvas) return;
+
+      stopCineLoopOnly();
+
+      const rarity = String(pet.rarity || '').toUpperCase();
+      if (!['SR', 'UR', 'GOD'].includes(rarity)) return;
+      overlay.inert = false;
+      overlay.classList.remove('rarity-SR', 'rarity-UR', 'rarity-GOD');
+      overlay.classList.add('active', `rarity-${rarity}`);
+      overlay.style.display = 'flex';
+      overlay.style.zIndex = '2147483647';
+      overlay.style.opacity = '1';
+      overlay.style.pointerEvents = 'auto';
+      overlay.setAttribute('aria-hidden', 'false');
+
+      if (flash) {
+        flash.classList.remove('burst');
+        void flash.offsetWidth;
+        flash.classList.add('burst');
+      }
+
+      const seqSuffix = seqTotal > 1 ? ` [${seqIndex}/${seqTotal}]` : '';
+      if (banner) {
+        banner.textContent =
+          rarity === 'GOD' ? `☀ 0.01% MYTHIC DIVINE降臨${seqSuffix} ☀` :
+          rarity === 'UR'  ? `👑 ULTRA RARE AWAKENING${seqSuffix} 👑` :
+                             `✨ SUPER RARE SUMMON${seqSuffix} ✨`;
+      }
+      if (rarityEl) {
+        rarityEl.textContent =
+          rarity === 'GOD' ? '★ GOD ★' :
+          rarity === 'UR'  ? '✦ UR ✦' :
+                             '◆ SR ◆';
+      }
+      if (nameEl) {
+        nameEl.textContent = `${pet.emoji || ''} ${pet.name}${multiCount > 1 ? `（${multiCount}連 ${seqIndex}/${seqTotal}体目）` : ''}`;
+      }
+      if (closeBtn) {
+        closeBtn.textContent = cineQueue.length > 0 ? `▶ 次の演出へ（残り${cineQueue.length}体）` : '✨ 結果を受け取る';
+      }
+      if (skipBtn) {
+        skipBtn.textContent = cineQueue.length > 0 ? 'すべてSKIP ⏭' : 'SKIP ⏭';
+        skipBtn.onclick = () => skipAllGachaCinematics();
+      }
+      if (descEl) {
+        descEl.textContent = pet.desc || '';
+      }
+      if (hero) {
+        hero.innerHTML = '';
+        if (typeof createPetAvatarElement === 'function') {
+          hero.appendChild(createPetAvatarElement(pet, 'lg'));
+        } else {
+          hero.style.fontSize = '4.5rem';
+          hero.textContent = pet.emoji || '👑';
+        }
+      }
+
+      // Canvas 光線・星屑・流星パーティクル演出
+      const ctx = canvas.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const resizeCanvas = () => {
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resizeCanvas();
+
+      const palettes = {
+        SR:  ['#fde047', '#f59e0b', '#fb923c', '#ffffff'],
+        UR:  ['#f472b6', '#c084fc', '#38bdf8', '#fde047', '#ffffff'],
+        GOD: ['#fef08a', '#f59e0b', '#fb7185', '#38bdf8', '#a855f7', '#ffffff']
+      };
+      const colors = palettes[rarity] || palettes.SR;
+      const particleCount = rarity === 'GOD' ? 150 : (rarity === 'UR' ? 110 : 75);
+      const w = () => window.innerWidth;
+      const h = () => window.innerHeight;
+
+      const particles = Array.from({ length: particleCount }, (_, i) => {
+        const angle = (Math.PI * 2 * i) / particleCount + Math.random() * 0.4;
+        const speed = (rarity === 'GOD' ? 3.5 : 2.4) + Math.random() * 5.2;
+        return {
+          x: w() / 2,
+          y: h() / 2,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 2.2 + Math.random() * (rarity === 'GOD' ? 5.5 : 4),
+          color: colors[i % colors.length],
+          alpha: 1,
+          decay: 0.008 + Math.random() * 0.012,
+          sparkle: Math.random() > 0.45
+        };
+      });
+
+      const meteors = Array.from({ length: rarity === 'GOD' ? 12 : (rarity === 'UR' ? 7 : 4) }, () => ({
+        x: Math.random() * w(),
+        y: -40 - Math.random() * 240,
+        vx: -4 - Math.random() * 4,
+        vy: 7 + Math.random() * 6,
+        len: 70 + Math.random() * 90,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+
+      let frame = 0;
+      function renderCineFrame() {
+        frame += 1;
+        ctx.clearRect(0, 0, w(), h());
+
+        // 中央パルス衝撃波リング
+        if (frame < 55) {
+          const radius = frame * (rarity === 'GOD' ? 16 : 12);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(w() / 2, h() / 2, radius, 0, Math.PI * 2);
+          ctx.strokeStyle = colors[0];
+          ctx.lineWidth = Math.max(1, 6 - frame * 0.1);
+          ctx.globalAlpha = Math.max(0, 1 - frame / 55);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 流星トレイル
+        meteors.forEach(m => {
+          m.x += m.vx;
+          m.y += m.vy;
+          if (m.y > h() + 100 || m.x < -100) {
+            m.x = Math.random() * w() * 1.2;
+            m.y = -50;
+          }
+          const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 8, m.y - m.vy * 8);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.4, m.color);
+          grad.addColorStop(1, 'transparent');
+          ctx.save();
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.lineTo(m.x - m.vx * 8, m.y - m.vy * 8);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // 放射パーティクル＆十字キラメキ
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.985;
+          p.vy *= 0.985;
+          p.alpha -= p.decay;
+          if (p.alpha <= 0) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 1.5 + Math.random() * 4;
+            p.x = w() / 2;
+            p.y = h() / 2;
+            p.vx = Math.cos(ang) * spd;
+            p.vy = Math.sin(ang) * spd;
+            p.alpha = 0.95;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = p.color;
+          if (p.sparkle) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y - p.size * 1.8);
+            ctx.lineTo(p.x + p.size * 0.5, p.y - p.size * 0.5);
+            ctx.lineTo(p.x + p.size * 1.8, p.y);
+            ctx.lineTo(p.x + p.size * 0.5, p.y + p.size * 0.5);
+            ctx.lineTo(p.x, p.y + p.size * 1.8);
+            ctx.lineTo(p.x - p.size * 0.5, p.y + p.size * 0.5);
+            ctx.lineTo(p.x - p.size * 1.8, p.y);
+            ctx.lineTo(p.x - p.size * 0.5, p.y - p.size * 0.5);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        cineRafId = requestAnimationFrame(renderCineFrame);
+      }
+      renderCineFrame();
+
+      const autoMs = rarity === 'GOD' ? 4200 : (rarity === 'UR' ? 3500 : 2800);
+      cineAutoCloseTimer = setTimeout(() => {
+        closeGachaCinematic(true);
+      }, autoMs);
+    }
+
+    function playHighRarityGachaQueue(petsList, multiCount = 1) {
+      const rankOrder = { N: 1, R: 2, SR: 3, UR: 4, GOD: 5 };
+      const highPets = (Array.isArray(petsList) ? petsList : [])
+        .filter(p => p && ['SR', 'UR', 'GOD'].includes(String(p.rarity || '').toUpperCase()))
+        .map(p => ({ ...p, rarity: String(p.rarity).toUpperCase() }))
+        .sort((a, b) => (rankOrder[a.rarity] || 0) - (rankOrder[b.rarity] || 0));
+
+      if (highPets.length === 0) return;
+      cineMultiCount = Number(multiCount || 1);
+      cineQueue = highPets.slice(1);
+      cineTotalQueueCount = highPets.length;
+      renderSingleCinematicItem(highPets[0], cineMultiCount, 1, cineTotalQueueCount);
+    }
+
     function finalizePetGachaResult(res) {
       stopGachaAnimTimers();
       gachaRolling = false;
@@ -5562,17 +6150,32 @@ ${SITE_SHARE_URL}`;
         return;
       }
 
+      const rankOrder = { N: 1, R: 2, SR: 3, UR: 4, GOD: 5 };
+      let bestPetForCine = res.pet || null;
+      if (Array.isArray(res.pulls) && res.pulls.length > 0) {
+        for (const item of res.pulls) {
+          if (item && item.pet && (rankOrder[item.pet.rarity] || 0) > (rankOrder[bestPetForCine ? bestPetForCine.rarity : 'N'] || 0)) {
+            bestPetForCine = item.pet;
+          }
+        }
+      }
+      const bestRarity = bestPetForCine ? bestPetForCine.rarity : (res.highestRarity || 'N');
+
       if (typeof SoundFX !== 'undefined') {
-        if (res.pet.rarity === 'GOD' || res.pet.rarity === 'UR') {
+        if (bestRarity === 'GOD' || bestRarity === 'UR') {
           SoundFX.stamp('owner_crown');
           if (typeof triggerScreenOverlay === 'function') triggerScreenOverlay('fx-flash-gold', 1500);
-          if (typeof launchConfetti === 'function') launchConfetti(55, true);
-        } else if (res.pet.rarity === 'SR') {
+          if (typeof launchConfetti === 'function') launchConfetti(65, true);
+        } else if (bestRarity === 'SR') {
           SoundFX.stamp('party');
-          if (typeof launchConfetti === 'function') launchConfetti(30, false);
+          if (typeof launchConfetti === 'function') launchConfetti(35, false);
         } else {
           SoundFX.coin();
         }
+      }
+
+      if (bestPetForCine && ['SR', 'UR', 'GOD'].includes(bestRarity)) {
+        playHighRarityGachaCinematic(bestPetForCine, Number(res.count || 1));
       }
 
       renderGachaResultCard(res);
@@ -6047,7 +6650,17 @@ ${SITE_SHARE_URL}`;
         return;
       }
 
-      const best = res.highestRarity || (res.pet && res.pet.rarity) || 'N';
+      const rankOrder = { N: 1, R: 2, SR: 3, UR: 4, GOD: 5 };
+      let bestPetForCine = res.pet || null;
+      if (Array.isArray(res.pulls) && res.pulls.length > 0) {
+        for (const item of res.pulls) {
+          if (item && item.pet && (rankOrder[item.pet.rarity] || 0) > (rankOrder[bestPetForCine ? bestPetForCine.rarity : 'N'] || 0)) {
+            bestPetForCine = item.pet;
+          }
+        }
+      }
+      const best = String((bestPetForCine && bestPetForCine.rarity) || res.highestRarity || (res.pet && res.pet.rarity) || 'N').toUpperCase();
+
       if (typeof SoundFX !== 'undefined') {
         if (best === 'GOD' || best === 'UR') {
           SoundFX.stamp('owner_crown');
@@ -6059,6 +6672,20 @@ ${SITE_SHARE_URL}`;
         } else {
           SoundFX.coin();
         }
+      }
+
+      const highRarityPets = [];
+      if (Array.isArray(res.pulls) && res.pulls.length > 0) {
+        for (const item of res.pulls) {
+          if (item && item.pet && ['SR', 'UR', 'GOD'].includes(String(item.pet.rarity || '').toUpperCase())) {
+            highRarityPets.push(item.pet);
+          }
+        }
+      } else if (bestPetForCine && ['SR', 'UR', 'GOD'].includes(best)) {
+        highRarityPets.push(bestPetForCine);
+      }
+      if (highRarityPets.length > 0 && typeof playHighRarityGachaQueue === 'function') {
+        playHighRarityGachaQueue(highRarityPets, Number(res.count || activeGachaCount || 1));
       }
 
       renderGachaResultCard(res);
@@ -6167,7 +6794,11 @@ ${SITE_SHARE_URL}`;
           const lv = getPetLevel(p.id);
           const stageEl = document.createElement('div');
           stageEl.className = `pet-stage-label${lv >= PET_MAX_LEVEL ? ' max' : ''}`;
-          stageEl.textContent = `${getPetStageLabel(lv)} ・ Lv.${lv}/${PET_MAX_LEVEL}`;
+          const remEl = document.getElementById('pet-care-remaining');
+          if (remEl && currentUser && typeof currentUser.petCareRemaining === 'number') {
+            remEl.textContent = String(currentUser.petCareRemaining);
+          }
+          stageEl.textContent = `${getPetEvoStageClient(lv)} ・ ${getPetTraitLabelClient(p.id)} ・ Lv.${lv}/${PET_MAX_LEVEL}`;
           top.appendChild(stageEl);
 
           const bar = document.createElement('div');
@@ -6234,6 +6865,54 @@ ${SITE_SHARE_URL}`;
       finalizePetGachaResult(res);
     });
 
+    socket.on('pet-souvenir-found', ({ message }) => {
+      if (message) appendSystemNotice(message);
+    });
+
+    socket.on('pet-patted-by-partner', ({ fromNickname }) => {
+      if (typeof SoundFX !== 'undefined') SoundFX.stamp('heart');
+      if (typeof launchConfetti === 'function') launchConfetti(22, false);
+      appendSystemNotice(`💖 ${fromNickname || '相手'} さんがあなたの相棒ペットをなでなでしました！`);
+    });
+
+    socket.on('pet-care-result', (res) => {
+      if (!res) return;
+      if (!res.ok) {
+        showToast(res.message || 'お世話に失敗しました。', '<button class="btn-mini" onclick="hideToast()">OK</button>');
+        return;
+      }
+      if (typeof SoundFX !== 'undefined') SoundFX.coin();
+      const remEl = document.getElementById('pet-care-remaining');
+      if (remEl && typeof res.remaining === 'number') remEl.textContent = String(res.remaining);
+      showToast(res.message, '<button class="btn-mini" onclick="hideToast()">OK</button>');
+      renderPetDexGrid();
+    });
+
+    function doPetCare(actionType) {
+      socket.emit('pet-care', { actionType });
+    }
+
+    function getPetTraitLabelClient(petId) {
+      const tMap = (currentUser && currentUser.petTraits) || {};
+      const key = tMap[petId];
+      const labels = {
+        cheerful: '🔥 元気いっぱい',
+        gentle: '🍃 のんびり屋',
+        curious: '💎 おたから好き',
+        affection: '💖 甘えん坊',
+        royal: '👑 気品あふれる'
+      };
+      return labels[key] || '✨ 相棒';
+    }
+
+    function getPetEvoStageClient(lv) {
+      const n = Number(lv) || 1;
+      if (n >= 100) return '☀ 神域覚醒';
+      if (n >= 50)  return '✨ 伝説進化';
+      if (n >= 25)  return '🌟 成長進化';
+      return '● 初期段階';
+    }
+
     socket.on('pet-train-result', (res) => {
       if (!res || !res.ok) {
         showToast((res && res.message) || '強化に失敗しました。', '<button class="btn-mini" onclick="hideToast()">OK</button>');
@@ -6260,5 +6939,28 @@ ${SITE_SHARE_URL}`;
       );
     });
   </script>
+
+  <!-- SR以上 高品質シネマティックガチャ映像演出 -->
+  <div id="gacha-cinematic-overlay" aria-hidden="true">
+    <div class="gacha-cine-sunburst"></div>
+    <canvas id="gacha-cinematic-canvas"></canvas>
+    <div class="gacha-cine-letterbox-top"></div>
+    <div class="gacha-cine-letterbox-bottom"></div>
+    <div id="gacha-cine-flash" class="gacha-cine-flash"></div>
+    <button type="button" class="gacha-cine-skip-btn" onclick="closeGachaCinematic()">SKIP ⏭</button>
+    <div class="gacha-cine-stage">
+      <div id="gacha-cine-banner" class="gacha-cine-cutin-banner">✦ SPECIAL SUMMON ✦</div>
+      <div class="gacha-cine-magic-ring">
+        <div class="gacha-cine-ring-outer"></div>
+        <div class="gacha-cine-ring-inner"></div>
+        <div id="gacha-cine-hero" class="gacha-cine-pet-hero"></div>
+      </div>
+      <div id="gacha-cine-rarity" class="gacha-cine-rarity-title">SUPER RARE</div>
+      <div id="gacha-cine-name" class="gacha-cine-pet-name">黄金ドラゴン</div>
+      <div id="gacha-cine-desc" class="gacha-cine-pet-desc"></div>
+      <button type="button" class="gacha-cine-close-btn" onclick="closeGachaCinematic()">✨ 結果を受け取る</button>
+    </div>
+  </div>
+
 </body>
 </html>
