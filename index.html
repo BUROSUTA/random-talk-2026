@@ -2087,121 +2087,6 @@
       }
     }
 
-  
-    /* === 広告バナー専用エリア（誤タップ防止余白付き） === */
-    .ad-slot-wrapper {
-      margin-top: 18px;
-      padding-top: 12px;
-      border-top: 1px dashed rgba(148, 163, 184, 0.35);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-    }
-    .ad-slot-label {
-      font-size: 0.68rem;
-      color: #64748b;
-      letter-spacing: 0.04em;
-      margin-bottom: 5px;
-      user-select: none;
-    }
-    .ad-slot-box {
-      width: 100%;
-      max-width: 320px;
-      min-height: 50px;
-      border-radius: 10px;
-      background: rgba(241, 245, 249, 0.8);
-      border: 1px solid rgba(203, 213, 225, 0.7);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      text-align: center;
-      font-size: 0.75rem;
-      color: #64748b;
-    }
-    @media (max-width: 600px) {
-      .ad-slot-wrapper {
-        margin-top: 14px;
-        padding-top: 9px;
-      }
-    }
-
-  
-    /* === 3回に1回の5秒間インタースティシャル広告モーダル === */
-    .interstitial-ad-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      background: rgba(15, 23, 42, 0.86);
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .interstitial-ad-overlay.hidden {
-      display: none !important;
-    }
-    .interstitial-ad-card {
-      width: 100%;
-      max-width: 380px;
-      background: #ffffff;
-      color: #1e293b;
-      border-radius: 18px;
-      padding: 16px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      text-align: center;
-    }
-    .interstitial-ad-header {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.78rem;
-      color: #64748b;
-    }
-    .interstitial-ad-body {
-      width: 100%;
-      min-height: 250px;
-      border-radius: 12px;
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 10px;
-      overflow: hidden;
-      font-size: 0.82rem;
-      color: #475569;
-    }
-    .interstitial-skip-btn {
-      width: 100%;
-      padding: 10px 14px;
-      border-radius: 999px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      border: none;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .interstitial-skip-btn:disabled {
-      background: #cbd5e1 !important;
-      color: #475569 !important;
-      cursor: not-allowed;
-      box-shadow: none !important;
-    }
-    .interstitial-skip-btn:not(:disabled) {
-      background: #0284c7 !important;
-      color: #ffffff !important;
-    }
-
   </style>
 </head>
 <body>
@@ -2813,15 +2698,6 @@
         <button class="btn-primary" onclick="start('text')">テキストチャットで話す</button>
         <button class="btn-voice" onclick="start('voice')">音声通話で話す（マイク使用）</button>
       </div>
-
-      <!-- トップ画面一番下の広告枠（Adsterra Native Banner_1 / 32869711） -->
-      <div id="ad-slot-top-bottom" class="ad-slot-wrapper" aria-label="スポンサー広告">
-        <div class="ad-slot-label">スポンサーリンク</div>
-        <div class="ad-slot-box" style="min-height:auto; max-width:100%; background:transparent; border:none; overflow:visible;">
-          <script async fetchpriority="high" data-cfasync="false" src="https://bicea.org/21/418a0b0c972d178fad3e7146a14192e9"></script>
-          <div id="container-418a0b0c972d178fad3e7146a14192e9"></div>
-        </div>
-      </div>
     </div>
 
     <!-- 2. 会話・通話画面 -->
@@ -2898,14 +2774,6 @@
           <button id="friend-req-btn" class="btn-friend hidden" onclick="sendFriendRequest()">🤝 フレンド申請</button>
           <button id="block-btn" class="btn-secondary" style="padding:9px 12px; font-size:0.9rem;" onclick="blockPartner()" disabled>ブロック</button>
           <button id="report-btn" class="btn-danger" onclick="reportPartner()" disabled>通報</button>
-        </div>
-      </div>
-
-      <!-- チャット・通話画面一番下の広告枠 -->
-      <div id="ad-slot-session-bottom" class="ad-slot-wrapper" aria-label="スポンサー広告">
-        <div class="ad-slot-label">スポンサーリンク</div>
-        <div class="ad-slot-box">
-          <span>スポンサー枠</span>
         </div>
       </div>
     </div>
@@ -4539,58 +4407,13 @@ ${SITE_SHARE_URL}`;
       document.getElementById('remote-audio').srcObject = null;
     }
 
-    let adStartAttemptCount = 0;
-    let interstitialAdActive = false;
-
-    function maybeShowFiveSecondAd() {
-      adStartAttemptCount += 1;
-      // 3回に1回（3回目, 6回目, 9回目...）だけ5秒広告を表示
-      if (adStartAttemptCount % 3 !== 0) {
-        return Promise.resolve();
-      }
-      return new Promise((resolve) => {
-        const overlay = document.getElementById('interstitial-ad-overlay');
-        const skipBtn = document.getElementById('interstitial-skip-btn');
-        if (!overlay || !skipBtn) {
-          resolve();
-          return;
-        }
-        interstitialAdActive = true;
-        let remain = 5;
-        skipBtn.disabled = true;
-        skipBtn.textContent = `あと ${remain} 秒でスキップできます`;
-        overlay.classList.remove('hidden');
-
-        const timer = setInterval(() => {
-          remain -= 1;
-          if (remain > 0) {
-            skipBtn.textContent = `あと ${remain} 秒でスキップできます`;
-          } else {
-            clearInterval(timer);
-            skipBtn.disabled = false;
-            skipBtn.textContent = 'スキップして次へ進む ▶';
-          }
-        }, 1000);
-
-        skipBtn.onclick = () => {
-          if (skipBtn.disabled) return;
-          clearInterval(timer);
-          overlay.classList.add('hidden');
-          interstitialAdActive = false;
-          resolve();
-        };
-      });
-    }
-
     async function start(mode) {
-      if (interstitialAdActive) return;
       if (isDisconnectLocked()) {
         const sec = Math.max(1, Math.ceil((disconnectLockUntil - Date.now()) / 1000));
         appendSystemMessage(`⏳ 会話開始から10秒間は別の相手へ移動できません（あと ${sec} 秒）`);
         return;
       }
       SoundFX.init();
-      await maybeShowFiveSecondAd();
       cleanupPeer();
       resetSpecialEffects();
       resetTopicUI();
@@ -7450,28 +7273,5 @@ ${SITE_SHARE_URL}`;
     </div>
   </div>
 
-
-  <!-- 3回に1回表示される5秒広告モーダル（ここにAdsterraの300x250 / ネイティブ / 動画タグを配置） -->
-  <div id="interstitial-ad-overlay" class="interstitial-ad-overlay hidden" role="dialog" aria-modal="true" aria-label="スポンサー広告">
-    <div class="interstitial-ad-card">
-      <div class="interstitial-ad-header">
-        <span>スポンサーリンク</span>
-        <span id="interstitial-ad-counter">広告表示中</span>
-      </div>
-      <div id="interstitial-ad-slot" class="interstitial-ad-body">
-        <!-- ▼ ここに Adsterra の 300×250 バナー / ネイティブ広告コードを貼り付けてください ▼ -->
-        <div style="font-weight:bold; margin-bottom:4px;">広告スペース（300×250）</div>
-        <div style="font-size:0.74rem; color:#64748b;">3回に1回のマッチング開始前に5秒間表示されます</div>
-      </div>
-      <button id="interstitial-skip-btn" type="button" class="interstitial-skip-btn" disabled>
-        あと 5 秒でスキップできます
-      </button>
-    </div>
-  </div>
-
-
-  <!-- Adsterra Popunder_1 (32869709) & SocialBar_1 (32869710) -->
-  <script data-cfasync="false" src="https://afders.org/1/4091213868bc974cdae6beadfe1a369e"></script>
-  <script data-cfasync="false" src="https://bicea.org/14/e655e9433a6dbc43a69f442644e43f56"></script>
 </body>
 </html>
