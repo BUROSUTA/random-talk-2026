@@ -3057,12 +3057,12 @@ io.on('connection', async (socket) => {
           if (st.accountUsername) {
             const user = await getUser(st.accountUsername);
             if (user) {
-              const { bonus, pet } = getPetChatBonusForUser(user);
+              const { bonus, pet, level: petLv, mult: petMult } = getPetChatBonusForUser(user);
               const earned = CHAT_REWARD_COINS + bonus;
               user.coins += earned;
               await saveUser(user);
               const reasonText = bonus > 0 && pet
-                ? `${CHAT_REWARD_TURNS}往復チャット達成（基本+${CHAT_REWARD_COINS} ＋ ${pet.emoji}${pet.name}[${pet.rarity}/Lv.${lv}${mult > 1 ? `×${mult}` : ''}]+${bonus}）`
+                ? `${CHAT_REWARD_TURNS}往復チャット達成（基本+${CHAT_REWARD_COINS} ＋ ${pet.emoji}${pet.name}[${pet.rarity}/Lv.${petLv}${petMult > 1 ? `×${petMult}` : ''}]+${bonus}）`
                 : `${CHAT_REWARD_TURNS}往復チャット達成ボーナス！`;
               targetSocket.emit('coins-updated', {
                 coins: user.coins,
