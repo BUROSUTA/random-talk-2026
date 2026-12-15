@@ -47,7 +47,6 @@ const STAMPS = {
   clap:    { emoji: '👏', label: '拍手喝采',     price: 40, premium: true,  vip: false, ownerOnly: false, desc: 'パチパチ拍手＋バウンス' },
   sparkle: { emoji: '✨', label: 'キラキラ',     price: 40, premium: true,  vip: false, ownerOnly: false, desc: 'ハープ音＋回転フラッシュ' },
 
-  // 超派手VIPスタンプ（コイン購入可能）
   supernova: {
     emoji: '🌟',
     label: 'スーパーノヴァ',
@@ -76,7 +75,6 @@ const STAMPS = {
     desc: '【VIP演出】宇宙ビッグバン音＋虹色フラッシュ＆画面シェイク＆流星群！'
   },
 
-  // 管理者（オーナー）のみが使える超派手絵文字スタンプ
   owner_crown: {
     emoji: '👑',
     label: '黄金の王冠降臨',
@@ -124,49 +122,45 @@ const SPECIAL_PERKS = {
   }
 };
 
-// --- ペットガチャ設定（1回100コイン・全12キャラクター） ---
+// --- ペットガチャ設定（1回100コイン・全20キャラクター） ---
 const PET_GACHA_COST = 100;
 const PET_POOL = [
-  // N（ノーマル：合計 54.00% / 6種）
-  { id: 'pet_cat',         name: 'もち猫',             rarity: 'N',   weight: 12.0,  emoji: '🐱', desc: 'ふわふわ白もち系にゃんこ' },
-  { id: 'pet_shiba',       name: 'まめ柴',             rarity: 'N',   weight: 11.0,  emoji: '🐶', desc: 'しっぽを振る元気な子犬' },
-  { id: 'pet_hamster',     name: 'ころハム',           rarity: 'N',   weight: 9.0,   emoji: '🐹', desc: 'ほっぺにひまわりの種を詰めたハムスター' },
-  { id: 'pet_chick',       name: 'ぴよこ',             rarity: 'N',   weight: 9.0,   emoji: '🐥', desc: 'よちよち歩きのひよこ' },
-  { id: 'pet_penguin',     name: 'ぺん太',             rarity: 'N',   weight: 7.0,   emoji: '🐧', desc: 'よちよちお散歩ペンギン' },
-  { id: 'pet_frog',        name: 'けろっぴー',         rarity: 'N',   weight: 6.0,   emoji: '🐸', desc: '雨上がりの葉っぱが好きな元気ガエル' },
+  { id: 'pet_cat',          name: 'もち猫',               rarity: 'N',   weight: 12.0,  emoji: '🐱', desc: 'ふわふわ白もち系にゃんこ' },
+  { id: 'pet_shiba',        name: 'まめ柴',               rarity: 'N',   weight: 11.0,  emoji: '🐶', desc: 'しっぽを振る元気な子犬' },
+  { id: 'pet_hamster',      name: 'ころハム',             rarity: 'N',   weight: 9.0,   emoji: '🐹', desc: 'ほっぺにひまわりの種を詰めたハムスター' },
+  { id: 'pet_chick',        name: 'ぴよこ',               rarity: 'N',   weight: 9.0,   emoji: '🐥', desc: 'よちよち歩きのひよこ' },
+  { id: 'pet_penguin',      name: 'ぺん太',               rarity: 'N',   weight: 7.0,   emoji: '🐧', desc: 'よちよちお散歩ペンギン' },
+  { id: 'pet_frog',         name: 'けろっぴー',           rarity: 'N',   weight: 6.0,   emoji: '🐸', desc: '雨上がりの葉っぱが好きな元気ガエル' },
 
-  // R（レア：合計 29.00% / 4種）
-  { id: 'pet_fox',         name: 'ほしキツネ',         rarity: 'R',   weight: 8.5,   emoji: '🦊', desc: '星屑をまとう不思議なキツネ' },
-  { id: 'pet_rabbit',      name: 'つきうさぎ',         rarity: 'R',   weight: 8.5,   emoji: '🐰', desc: '月の光を浴びて跳ねるうさぎ' },
-  { id: 'pet_owl',         name: '知恵フクロウ',       rarity: 'R',   weight: 7.0,   emoji: '🦉', desc: '夜空を見守る博識フクロウ' },
-  { id: 'pet_panda',       name: '笹だんごパンダ',     rarity: 'R',   weight: 5.0,   emoji: '🐼', desc: 'のんびりマイペースなモノクロ甘味系' },
+  { id: 'pet_fox',          name: 'ほしキツネ',           rarity: 'R',   weight: 8.5,   emoji: '🦊', desc: '星屑をまとう不思議なキツネ' },
+  { id: 'pet_rabbit',       name: 'つきうさぎ',           rarity: 'R',   weight: 8.5,   emoji: '🐰', desc: '月の光を浴びて跳ねるうさぎ' },
+  { id: 'pet_owl',          name: '知恵フクロウ',         rarity: 'R',   weight: 7.0,   emoji: '🦉', desc: '夜空を見守る博識フクロウ' },
+  { id: 'pet_panda',        name: '笹だんごパンダ',       rarity: 'R',   weight: 5.0,   emoji: '🐼', desc: 'のんびりマイペースなモノクロ甘味系' },
 
-  // SR（スーパーレア：合計 13.00% / 4種）
-  { id: 'pet_dragon',      name: '黄金ドラゴン',       rarity: 'SR',  weight: 4.5,   emoji: '🐲', desc: '黄金の輝きを放つ小さな守護竜' },
-  { id: 'pet_unicorn',     name: '虹色ユニコーン',     rarity: 'SR',  weight: 3.5,   emoji: '🦄', desc: '虹の軌跡を残して駆ける幻獣' },
-  { id: 'pet_phoenix',     name: '紅蓮フェニックス',   rarity: 'SR',  weight: 3.0,   emoji: '🔥', desc: '不死の炎をまとう伝説の鳥' },
-  { id: 'pet_kitsune_miko',name: '霊狐の巫女',         rarity: 'SR',  weight: 2.0,   emoji: '✨', desc: '神秘の鈴の音で幸運を呼ぶ霊獣' },
+  { id: 'pet_dragon',       name: '黄金ドラゴン',         rarity: 'SR',  weight: 4.5,   emoji: '🐲', desc: '黄金の輝きを放つ小さな守護竜' },
+  { id: 'pet_unicorn',      name: '虹色ユニコーン',       rarity: 'SR',  weight: 3.5,   emoji: '🦄', desc: '虹の軌跡を残して駆ける幻獣' },
+  { id: 'pet_phoenix',      name: '紅蓮フェニックス',     rarity: 'SR',  weight: 3.0,   emoji: '🔥', desc: '不死の炎をまとう伝説の鳥' },
+  { id: 'pet_kitsune_miko', name: '霊狐の巫女',           rarity: 'SR',  weight: 2.0,   emoji: '✨', desc: '神秘の鈴の音で幸運を呼ぶ霊獣' },
 
-  // UR（ウルトラレア：合計 3.99% / 4種）
-  { id: 'pet_crown_slime', name: '👑 キング冠スライム', rarity: 'UR',  weight: 1.5,   emoji: '👑', desc: '【激レア】王冠をかぶった黄金相棒！' },
-  { id: 'pet_celestial_cat',name: '🌌 星詠み天猫',      rarity: 'UR',  weight: 1.1,   emoji: '🌌', desc: '銀河の星図を瞳に宿す天空の猫' },
-  { id: 'pet_abyss_wolf',  name: '⚡ 雷鳴蒼狼',        rarity: 'UR',  weight: 0.79,  emoji: '⚡', desc: '稲妻をまとって疾走する蒼き神狼' },
-  { id: 'pet_sakura_kirin',name: '🌸 桜花麒麟',        rarity: 'UR',  weight: 0.6,   emoji: '🌸', desc: '春風と花吹雪を操る気高き聖獣' },
+  { id: 'pet_crown_slime',  name: '👑 キング冠スライム',   rarity: 'UR',  weight: 1.5,   emoji: '👑', desc: '【激レア】王冠をかぶった黄金相棒！' },
+  { id: 'pet_celestial_cat', name: '🌌 星詠み天猫',        rarity: 'UR',  weight: 1.1,   emoji: '🌌', desc: '銀河の星図を瞳に宿す天空の猫' },
+  { id: 'pet_abyss_wolf',   name: '⚡ 雷鳴蒼狼',          rarity: 'UR',  weight: 0.79,  emoji: '⚡', desc: '稲妻をまとって疾走する蒼き神狼' },
+  { id: 'pet_sakura_kirin', name: '🌸 桜花麒麟',          rarity: 'UR',  weight: 0.6,   emoji: '🌸', desc: '春風と花吹雪を操る気高き聖獣' },
 
-  // GOD（0.01% 超極レア枠：合計 0.01% / 2種 各0.005%）
-  { id: 'pet_god_phoenix', name: '☀ 創世神フェニックス', rarity: 'GOD', weight: 0.005, emoji: '☀', desc: '【確率0.01%枠】宇宙の暁を照らす創世の霊鳥' },
-  { id: 'pet_god_dragon',  name: '♾ 無限神龍',          rarity: 'GOD', weight: 0.005, emoji: '♾', desc: '【確率0.01%枠】時空を超えて現れる究極神龍' }
+  { id: 'pet_god_phoenix',  name: '☀ 創世神フェニックス', rarity: 'GOD', weight: 0.005, emoji: '☀', desc: '【確率0.01%枠】宇宙の暁を照らす創世の霊鳥' },
+  { id: 'pet_god_dragon',   name: '♾ 無限神龍',            rarity: 'GOD', weight: 0.005, emoji: '♾', desc: '【確率0.01%枠】時空を超えて現れる究極神龍' }
 ];
+
 function getPetById(petId) {
   return PET_POOL.find(p => p.id === petId) || null;
 }
-
 
 const PET_MAX_LEVEL = 100;
 function getPetTrainCost(currentLevel) {
   const lv = Math.max(1, Number(currentLevel) || 1);
   return Math.round(50 + (lv - 1) * 25 + Math.pow(lv - 1, 1.35) * 4);
 }
+
 function ensureUserPetProgress(user) {
   if (!user.petLevels || typeof user.petLevels !== 'object') {
     user.petLevels = {};
@@ -179,6 +173,7 @@ function ensureUserPetProgress(user) {
   });
   return user.petLevels;
 }
+
 function getPetStageTitle(level) {
   const lv = Number(level) || 1;
   if (lv >= 100) return '♛ Lv.100 神域覚醒';
@@ -355,6 +350,7 @@ function normalizeForNgCheck(str) {
     .replace(/[\s\u3000・、。.,!！?？\-_―ー~〜]/g, '')
     .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
 }
+
 const ALLOWED_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '👏'];
 const REPORT_THRESHOLD = 3;
 const BAN_DURATION_MS = 30 * 60 * 1000;
@@ -396,44 +392,141 @@ const PET_ONLINE_COINS_BY_RARITY = {
   GOD: 16
 };
 
-let petOnlineTickRunning = false;
-setInterval(async () => {
-  if (petOnlineTickRunning) return;
-  petOnlineTickRunning = true;
-  try {
-    for (const [unameLower, socketSet] of onlineUserSockets.entries()) {
-      if (!socketSet || socketSet.size === 0) continue;
-      const firstSid = Array.from(socketSet)[0];
-      const targetSocket = io.sockets.sockets.get(firstSid);
-      if (!targetSocket) continue;
+// --- ペット面白要素拡張：性格・進化段階・レベル倍率・図鑑報酬 ---
+const PET_PERSONALITIES = [
+  { id: 'cheerful',  label: '元気いっぱい',   tag: '🔥 元気いっぱい',   desc: 'あいさつがノリノリ' },
+  { id: 'gentle',    label: 'のんびり屋',     tag: '🍃 のんびり屋',     desc: 'おだやかな癒やし系' },
+  { id: 'curious',   label: 'おたから好き',   tag: '💎 おたから好き',   desc: 'おみやげ発見率アップ' },
+  { id: 'affection', label: '甘えん坊',       tag: '💖 甘えん坊',       desc: 'なでなで大好き' },
+  { id: 'royal',     label: '気品あふれる',   tag: '👑 気品あふれる',   desc: '堂々とした風格' }
+];
 
-      const user = await getUser(unameLower);
-      if (!user || !user.equippedPet) continue;
-      const pet = getPetById(user.equippedPet);
-      if (!pet) continue;
+const PET_EVOLUTION_STAGES = [
+  { minLv: 100, stageName: '神域覚醒', aura: 'mythic' },
+  { minLv: 50,  stageName: '伝説進化', aura: 'legend' },
+  { minLv: 25,  stageName: '成長進化', aura: 'evolved' },
+  { minLv: 1,   stageName: '初期段階', aura: 'base' }
+];
 
-      const lvOnline = Number((ensureUserPetProgress(user))[pet.id] || 1);
-      const multOnline = getPetLevelMultiplier(lvOnline);
-      const earned = Math.max(1, Math.round((PET_ONLINE_COINS_BY_RARITY[pet.rarity] || 0) * multOnline));
-      if (earned <= 0) continue;
+const PET_DEX_MILESTONES = [
+  { count: 10, id: 'dex_10', title: 'ペット図鑑 10種達成', rewardCoins: 200, unlockColor: 'aurora' },
+  { count: 15, id: 'dex_15', title: 'ペット図鑑 15種達成', rewardCoins: 500, unlockStamp: 'party' },
+  { count: 20, id: 'dex_20', title: 'ペット図鑑 全20種コンプ', rewardCoins: 1500, unlockColor: 'galaxy', unlockStamp: 'supernova' }
+];
 
-      const st = userState.get(firstSid);
-      if (st && st.isOwner) continue;
+const PET_CARE_DAILY_MAX = 3;
 
-      user.coins += earned;
-      await saveUser(user);
-      targetSocket.emit('coins-updated', {
-        coins: user.coins,
-        earned,
-        reason: `相棒おさんぽ（${pet.emoji}${pet.name}[${pet.rarity}] オンライン1分）`
-      });
+function rollPetPersonality() {
+  return PET_PERSONALITIES[Math.floor(Math.random() * PET_PERSONALITIES.length)];
+}
+
+function getPetEvolutionInfo(level = 1) {
+  const lv = Math.max(1, Math.min(PET_MAX_LEVEL, Number(level) || 1));
+  for (const st of PET_EVOLUTION_STAGES) {
+    if (lv >= st.minLv) {
+      return {
+        stageName: st.stageName,
+        aura: st.aura,
+        displayTag: `${st.stageName}（Lv.${lv}）`
+      };
     }
-  } catch (err) {
-    console.error('pet-online-reward error:', err);
-  } finally {
-    petOnlineTickRunning = false;
   }
-}, PET_ONLINE_INTERVAL_MS);
+  return { stageName: '初期段階', aura: 'base', displayTag: `初期段階（Lv.${lv}）` };
+}
+
+function getPetLevelMultiplier(level = 1) {
+  const lv = Math.max(1, Math.min(PET_MAX_LEVEL, Number(level) || 1));
+  if (lv >= 100) return 2.0;
+  if (lv >= 50)  return 1.5;
+  if (lv >= 25)  return 1.25;
+  if (lv >= 10)  return 1.1;
+  return 1.0;
+}
+
+function ensureUserPetExtras(user) {
+  ensureUserPetProgress(user);
+  if (!user.petTraits || typeof user.petTraits !== 'object') {
+    user.petTraits = {};
+  }
+  if (!Array.isArray(user.claimedDexRewards)) {
+    user.claimedDexRewards = [];
+  }
+  const today = getTodayJstString();
+  if (!user.petCareState || typeof user.petCareState !== 'object' || user.petCareState.date !== today) {
+    user.petCareState = { date: today, usedCount: 0 };
+  }
+  const owned = Array.isArray(user.ownedPets) ? user.ownedPets : [];
+  for (const pid of owned) {
+    if (!user.petTraits[pid]) {
+      user.petTraits[pid] = rollPetPersonality().id;
+    }
+  }
+  return user;
+}
+
+function buildPetGreetingLine(pet, level = 1, traitId = null, partnerPet = null) {
+  if (!pet) return '';
+  const trait = PET_PERSONALITIES.find(t => t.id === traitId) || PET_PERSONALITIES[0];
+  const evo = getPetEvolutionInfo(level);
+  let line = `${pet.emoji} ${pet.name}[${evo.stageName}]（${trait.tag}）：`;
+  if (partnerPet && pet.id === 'pet_cat' && partnerPet.id === 'pet_shiba') {
+    line += 'わんちゃんと一緒だにゃ！なかよくお話しよ〜🐾';
+  } else if (partnerPet && pet.id === 'pet_shiba' && partnerPet.id === 'pet_cat') {
+    line += 'にゃんこ発見ワン！今日も楽しく話そうぜ🐶';
+  } else if (partnerPet && (pet.rarity === 'GOD' || pet.rarity === 'UR')) {
+    line += `強大な気配を感じるぞ…！素敵な会話になりそうだ${pet.emoji}`;
+  } else if (trait.id === 'cheerful') {
+    line += 'やっほー！今日もおしゃべり楽しもうね！✨';
+  } else if (trait.id === 'gentle') {
+    line += 'ふわり…ゆっくりマイペースにお話ししようね🍃';
+  } else if (trait.id === 'curious') {
+    line += 'おたからの匂いがするかも…！たくさん話そう💎';
+  } else if (trait.id === 'affection') {
+    line += 'なでなでされたらうれしいな〜！よろしくね💖';
+  } else {
+    line += '良き出会いになったな。存分に語り合おう👑';
+  }
+  return line;
+}
+
+function applyDexMilestonesForUser(user) {
+  ensureUserPetExtras(user);
+  const ownedCount = Array.isArray(user.ownedPets) ? user.ownedPets.length : 0;
+  const newlyUnlocked = [];
+  for (const m of PET_DEX_MILESTONES) {
+    if (ownedCount >= m.count && !user.claimedDexRewards.includes(m.id)) {
+      user.claimedDexRewards.push(m.id);
+      user.coins = (Number(user.coins) || 0) + (m.rewardCoins || 0);
+      if (m.unlockColor && Array.isArray(user.unlockedColors) && !user.unlockedColors.includes(m.unlockColor)) {
+        user.unlockedColors.push(m.unlockColor);
+      }
+      if (m.unlockStamp && Array.isArray(user.unlockedStamps) && !user.unlockedStamps.includes(m.unlockStamp)) {
+        user.unlockedStamps.push(m.unlockStamp);
+      }
+      newlyUnlocked.push(m);
+    }
+  }
+  return newlyUnlocked;
+}
+
+const PET_CHAT_BONUS_BY_RARITY = {
+  N:   5,
+  R:   15,
+  SR:  30,
+  UR:  60,
+  GOD: 120
+};
+
+function getPetChatBonusForUser(user) {
+  if (!user || !user.equippedPet) return { bonus: 0, pet: null, level: 1, mult: 1 };
+  const pet = getPetById(user.equippedPet);
+  if (!pet) return { bonus: 0, pet: null, level: 1, mult: 1 };
+  const lv = Number((ensureUserPetProgress(user))[pet.id] || 1);
+  const mult = getPetLevelMultiplier(lv);
+  const baseBonus = PET_CHAT_BONUS_BY_RARITY[pet.rarity] || 0;
+  const scaledBonus = Math.round(baseBonus * mult);
+  return { bonus: scaledBonus, pet, level: lv, mult };
+}
 
 async function initStorage() {
   if (process.env.DATABASE_URL) {
@@ -456,7 +549,6 @@ async function initStorage() {
         created_at BIGINT NOT NULL
       );
     `);
-    // Neon（PostgreSQL）既存テーブル破壊防止の自動カラム追加マイグレーション
     await pgPool.query(`
       ALTER TABLE app_users
         ADD COLUMN IF NOT EXISTS talk_count INTEGER NOT NULL DEFAULT 0,
@@ -528,12 +620,12 @@ async function getUser(username) {
       displayName: r.username,
       passwordHash: r.password_hash,
       salt: r.salt,
-      coins: r.coins,
-      nameColor: r.name_color,
-      unlockedColors: r.unlocked_colors || ['default'],
-      unlockedStamps: r.unlocked_stamps || ['hello', 'lol'],
-      friends: r.friends || [],
-      friendRequests: r.friend_requests || [],
+      coins: Number(r.coins || 0),
+      nameColor: r.name_color || 'default',
+      unlockedColors: Array.isArray(r.unlocked_colors) ? r.unlocked_colors : ['default'],
+      unlockedStamps: Array.isArray(r.unlocked_stamps) ? r.unlocked_stamps : ['hello', 'lol'],
+      friends: Array.isArray(r.friends) ? r.friends : [],
+      friendRequests: Array.isArray(r.friend_requests) ? r.friend_requests : [],
       talkCount: Number(r.talk_count || 0),
       dailyDate: r.daily_date || '',
       dailyProgress: r.daily_progress || { matches: 0, topics: 0, claimed: [] },
@@ -552,11 +644,13 @@ async function getUser(username) {
       createdAt: Number(r.created_at)
     };
     ensureDailyProgress(user);
+    ensureUserPetExtras(user);
     return user;
   } else {
     const db = readLocalDb();
     const u = db.users[key];
     if (!u) return null;
+    u.coins = Number(u.coins || 0);
     u.talkCount = Number(u.talkCount || 0);
     u.ageGroup = sanitizeAgeGroup(u.ageGroup);
     u.gender = sanitizeGender(u.gender);
@@ -567,6 +661,7 @@ async function getUser(username) {
     u.ownedPets = Array.isArray(u.ownedPets) ? u.ownedPets : [];
     u.equippedPet = typeof u.equippedPet === 'string' && u.equippedPet ? u.equippedPet : null;
     ensureDailyProgress(u);
+    ensureUserPetExtras(u);
     return u;
   }
 }
@@ -574,6 +669,8 @@ async function getUser(username) {
 async function saveUser(user) {
   const key = user.username.toLowerCase();
   ensureDailyProgress(user);
+  ensureUserPetExtras(user);
+  user.coins = Number(user.coins || 0);
   user.talkCount = Number(user.talkCount || 0);
   user.ageGroup = sanitizeAgeGroup(user.ageGroup);
   user.gender = sanitizeGender(user.gender);
@@ -637,10 +734,10 @@ async function saveUser(user) {
       user.legendLoginEnabled,
       JSON.stringify(user.ownedPets),
       user.equippedPet || '',
-      JSON.stringify(ensureUserPetProgress(user)),
-      JSON.stringify(ensureUserPetExtras(user).petTraits),
+      JSON.stringify(user.petLevels),
+      JSON.stringify(user.petTraits),
       JSON.stringify(user.claimedDexRewards),
-      JSON.stringify(user.petCareState || { date: getTodayJstString(), usedCount: 0 }),
+      JSON.stringify(user.petCareState),
       user.createdAt
     ]);
   } else {
@@ -784,7 +881,7 @@ async function isIpBanned(ip) {
   }
 }
 
-// --- 認証ヘルパー ---
+// --- 認証・オンライン管理 ---
 const activeTokens = new Map();
 const onlineUserSockets = new Map();
 
@@ -811,10 +908,10 @@ function sanitizeUserForClient(user) {
     legendLoginEnabled: user.legendLoginEnabled === undefined ? true : Boolean(user.legendLoginEnabled),
     ownedPets: Array.isArray(user.ownedPets) ? user.ownedPets : [],
     equippedPet: user.equippedPet || null,
-    petLevels: ensureUserPetProgress(user),
-    petTraits: ensureUserPetExtras(user).petTraits,
-    claimedDexRewards: user.claimedDexRewards || [],
-    petCareRemaining: Math.max(0, PET_CARE_DAILY_MAX - (user.petCareState ? Number(user.petCareState.usedCount || 0) : 0)),
+    petLevels: user.petLevels,
+    petTraits: user.petTraits,
+    claimedDexRewards: user.claimedDexRewards,
+    petCareRemaining: Math.max(0, PET_CARE_DAILY_MAX - Number(user.petCareState.usedCount || 0)),
     daily: buildDailyStatus(user)
   };
 }
@@ -916,7 +1013,6 @@ async function searchUsersForFriend(queryRaw, currentUser) {
   });
 }
 
-
 async function getOfficialUsersList() {
   if (pgPool) {
     const res = await pgPool.query(`
@@ -967,7 +1063,6 @@ function getClientIp(socket) {
   if (forwarded) return forwarded.split(',')[0].trim();
   return socket.handshake.address;
 }
-
 
 async function loadDynamicNgWords() {
   try {
@@ -1138,8 +1233,8 @@ function removeFromQueue(socketId, mode) {
 }
 
 const RECONNECT_GRACE_MS = 30 * 1000;
-const disconnectedRoomTimers = new Map(); // roomId -> timeoutId
-const disconnectedUserKeys = new Map(); // graceKey -> { roomId, mode, nickname, isOwner, isOfficial, accountUsername, nameColor, equippedPet, ageGroup, gender, expiresAt }
+const disconnectedRoomTimers = new Map();
+const disconnectedUserKeys = new Map();
 
 function getReconnectGraceKey(state, socketId) {
   if (state && state.accountUsername) {
@@ -1181,6 +1276,9 @@ function leaveCurrentRoom(socket, { allowGrace = false } = {}) {
   if (state.roomId) {
     const roomId = state.roomId;
     const room = rooms.get(roomId);
+    if (room && Array.isArray(room.users)) {
+      room.users = room.users.filter(id => id !== socket.id);
+    }
     if (allowGrace && room) {
       const graceKey = getReconnectGraceKey(state, socket.id);
       const graceSec = Math.round(RECONNECT_GRACE_MS / 1000);
@@ -1217,143 +1315,6 @@ function leaveCurrentRoom(socket, { allowGrace = false } = {}) {
   }
 
   userState.delete(socket.id);
-}
-
-// --- ペット面白要素拡張：性格・進化段階・レベル倍率・図鑑報酬 ---
-const PET_PERSONALITIES = [
-  { id: 'cheerful',  label: '元気いっぱい',   tag: '🔥 元気いっぱい',   desc: 'あいさつがノリノリ' },
-  { id: 'gentle',    label: 'のんびり屋',     tag: '🍃 のんびり屋',     desc: 'おだやかな癒やし系' },
-  { id: 'curious',   label: 'おたから好き',   tag: '💎 おたから好き',   desc: 'おみやげ発見率アップ' },
-  { id: 'affection', label: '甘えん坊',       tag: '💖 甘えん坊',       desc: 'なでなで大好き' },
-  { id: 'royal',     label: '気品あふれる',   tag: '👑 気品あふれる',   desc: '堂々とした風格' }
-];
-
-const PET_EVOLUTION_STAGES = [
-  { minLv: 100, stageName: '神域覚醒', aura: 'mythic' },
-  { minLv: 50,  stageName: '伝説進化', aura: 'legend' },
-  { minLv: 25,  stageName: '成長進化', aura: 'evolved' },
-  { minLv: 1,   stageName: '初期段階', aura: 'base' }
-];
-
-const PET_DEX_MILESTONES = [
-  { count: 10, id: 'dex_10', title: 'ペット図鑑 10種達成', rewardCoins: 200, unlockColor: 'aurora' },
-  { count: 15, id: 'dex_15', title: 'ペット図鑑 15種達成', rewardCoins: 500, unlockStamp: 'party' },
-  { count: 20, id: 'dex_20', title: 'ペット図鑑 全20種コンプ', rewardCoins: 1500, unlockColor: 'galaxy', unlockStamp: 'supernova' }
-];
-
-const PET_CARE_DAILY_MAX = 3;
-
-function rollPetPersonality() {
-  return PET_PERSONALITIES[Math.floor(Math.random() * PET_PERSONALITIES.length)];
-}
-
-function getPetEvolutionInfo(level = 1) {
-  const lv = Math.max(1, Math.min(PET_MAX_LEVEL, Number(level) || 1));
-  for (const st of PET_EVOLUTION_STAGES) {
-    if (lv >= st.minLv) {
-      return {
-        stageName: st.stageName,
-        aura: st.aura,
-        displayTag: `${st.stageName}（Lv.${lv}）`
-      };
-    }
-  }
-  return { stageName: '初期段階', aura: 'base', displayTag: `初期段階（Lv.${lv}）` };
-}
-
-function getPetLevelMultiplier(level = 1) {
-  const lv = Math.max(1, Math.min(PET_MAX_LEVEL, Number(level) || 1));
-  if (lv >= 100) return 2.0;
-  if (lv >= 50)  return 1.5;
-  if (lv >= 25)  return 1.25;
-  if (lv >= 10)  return 1.1;
-  return 1.0;
-}
-
-function ensureUserPetExtras(user) {
-  ensureUserPetProgress(user);
-  if (!user.petTraits || typeof user.petTraits !== 'object') {
-    user.petTraits = {};
-  }
-  if (!Array.isArray(user.claimedDexRewards)) {
-    user.claimedDexRewards = [];
-  }
-  const today = getTodayJstString();
-  if (!user.petCareState || user.petCareState.date !== today) {
-    user.petCareState = { date: today, usedCount: 0 };
-  }
-  const owned = Array.isArray(user.ownedPets) ? user.ownedPets : [];
-  for (const pid of owned) {
-    if (!user.petTraits[pid]) {
-      user.petTraits[pid] = rollPetPersonality().id;
-    }
-  }
-  return user;
-}
-
-function buildPetGreetingLine(pet, level = 1, traitId = null, partnerPet = null) {
-  if (!pet) return '';
-  const trait = PET_PERSONALITIES.find(t => t.id === traitId) || PET_PERSONALITIES[0];
-  const evo = getPetEvolutionInfo(level);
-  let line = `${pet.emoji} ${pet.name}[${evo.stageName}]（${trait.tag}）：`;
-  if (partnerPet && pet.id === 'pet_cat' && partnerPet.id === 'pet_shiba') {
-    line += 'わんちゃんと一緒だにゃ！なかよくお話しよ〜🐾';
-  } else if (partnerPet && pet.id === 'pet_shiba' && partnerPet.id === 'pet_cat') {
-    line += 'にゃんこ発見ワン！今日も楽しく話そうぜ🐶';
-  } else if (partnerPet && (pet.rarity === 'GOD' || partnerPet.rarity === 'UR')) {
-    line += `強大な気配を感じるぞ…！素敵な会話になりそうだ${pet.emoji}`;
-  } else if (trait.id === 'cheerful') {
-    line += 'やっほー！今日もおしゃべり楽しもうね！✨';
-  } else if (trait.id === 'gentle') {
-    line += 'ふわり…ゆっくりマイペースにお話ししようね🍃';
-  } else if (trait.id === 'curious') {
-    line += 'おたからの匂いがするかも…！たくさん話そう💎';
-  } else if (trait.id === 'affection') {
-    line += 'なでなでされたらうれしいな〜！よろしくね💖';
-  } else {
-    line += '良き出会いになったな。存分に語り合おう👑';
-  }
-  return line;
-}
-
-function applyDexMilestonesForUser(user) {
-  ensureUserPetExtras(user);
-  const ownedCount = Array.isArray(user.ownedPets) ? user.ownedPets.length : 0;
-  const newlyUnlocked = [];
-  for (const m of PET_DEX_MILESTONES) {
-    if (ownedCount >= m.count && !user.claimedDexRewards.includes(m.id)) {
-      user.claimedDexRewards.push(m.id);
-      user.coins = (Number(user.coins) || 0) + (m.rewardCoins || 0);
-      if (m.unlockColor && Array.isArray(user.unlockedColors) && !user.unlockedColors.includes(m.unlockColor)) {
-        user.unlockedColors.push(m.unlockColor);
-      }
-      if (m.unlockStamp && Array.isArray(user.unlockedStamps) && !user.unlockedStamps.includes(m.unlockStamp)) {
-        user.unlockedStamps.push(m.unlockStamp);
-      }
-      newlyUnlocked.push(m);
-    }
-  }
-  return newlyUnlocked;
-}
-
-// --- ペット相棒：2往復チャット報酬設定（レア度別） ---
-const PET_CHAT_BONUS_BY_RARITY = {
-  N:   5,
-  R:   15,
-  SR:  30,
-  UR:  60,
-  GOD: 120
-};
-
-function getPetChatBonusForUser(user) {
-  if (!user || !user.equippedPet) return { bonus: 0, pet: null, level: 1, mult: 1 };
-  const pet = getPetById(user.equippedPet);
-  if (!pet) return { bonus: 0, pet: null, level: 1, mult: 1 };
-  const lv = Number((ensureUserPetProgress(user))[pet.id] || 1);
-  const mult = getPetLevelMultiplier(lv);
-  const baseBonus = PET_CHAT_BONUS_BY_RARITY[pet.rarity] || 0;
-  const scaledBonus = Math.round(baseBonus * mult);
-  return { bonus: scaledBonus, pet, level: lv, mult };
 }
 
 async function grantRoomCoins(roomId, amount, reasonText) {
@@ -1441,6 +1402,7 @@ async function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     mode,
     users: [socketA.id, socketB.id],
     msgCounts: { [socketA.id]: 0, [socketB.id]: 0 },
+    totalMsgs: 0,
     rewarded: false,
     voiceTimer: null,
     usedTopicIndices: new Set(),
@@ -1456,7 +1418,6 @@ async function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
   }
   rooms.set(roomId, roomData);
 
-  // 累計会話回数とデイリーマッチング進捗を更新
   await recordMatchStatsForUser(infoA.accountUsername, socketA);
   await recordMatchStatsForUser(infoB.accountUsername, socketB);
 
@@ -1535,7 +1496,7 @@ async function findAndMatchPartner(socket, mode, myInfo, allowAny) {
   const queue = queues[mode];
   for (let i = queue.length - 1; i >= 0; i--) {
     if (!io.sockets.sockets.get(queue[i].socketId)) {
-      clearTimeout(queue[i].fallbackTimer);
+      if (queue[i].fallbackTimer) clearTimeout(queue[i].fallbackTimer);
       queue.splice(i, 1);
     }
   }
@@ -1573,7 +1534,7 @@ async function findAndMatchPartner(socket, mode, myInfo, allowAny) {
   return false;
 }
 
-
+// --- ◯✕クイズ設定 ---
 const OX_DIFFICULT_QUESTIONS = [
   {
     category: '理科・宇宙難問',
@@ -1826,8 +1787,6 @@ function emitOxRound(isFirstRound = false) {
   }, durationMs);
 }
 
-
-
 // --- 管理者アンケート管理 ---
 let activeGlobalPoll = null;
 let globalPollCloseTimer = null;
@@ -1848,7 +1807,7 @@ function closeActiveGlobalPoll(reason = 'closed') {
   }
 }
 
-// --- ブロック管理（IP / ユーザーID / セッション単位） ---
+// --- ブロック・問い合わせレート制限 ---
 const blockedIpsBySocket = new Map();
 const blockedAccountsBySocket = new Map();
 const lastInquiryTimeByIp = new Map();
@@ -1874,6 +1833,48 @@ function isSocketBlockedBy(blockerSocketId, targetSocketId) {
 
 function isPairBlocked(socketIdA, socketIdB) {
   return isSocketBlockedBy(socketIdA, socketIdB) || isSocketBlockedBy(socketIdB, socketIdA);
+}
+
+// --- オンライン定期ペット報酬ループ（初期化後に開始） ---
+let petOnlineTickRunning = false;
+function startPetOnlineRewardLoop() {
+  setInterval(async () => {
+    if (petOnlineTickRunning) return;
+    petOnlineTickRunning = true;
+    try {
+      for (const [unameLower, socketSet] of onlineUserSockets.entries()) {
+        if (!socketSet || socketSet.size === 0) continue;
+        const firstSid = Array.from(socketSet)[0];
+        const targetSocket = io.sockets.sockets.get(firstSid);
+        if (!targetSocket) continue;
+
+        const user = await getUser(unameLower);
+        if (!user || !user.equippedPet) continue;
+        const pet = getPetById(user.equippedPet);
+        if (!pet) continue;
+
+        const lvOnline = Number((ensureUserPetProgress(user))[pet.id] || 1);
+        const multOnline = getPetLevelMultiplier(lvOnline);
+        const earned = Math.max(1, Math.round((PET_ONLINE_COINS_BY_RARITY[pet.rarity] || 0) * multOnline));
+        if (earned <= 0) continue;
+
+        const st = userState.get(firstSid);
+        if (st && st.isOwner) continue;
+
+        user.coins += earned;
+        await saveUser(user);
+        targetSocket.emit('coins-updated', {
+          coins: user.coins,
+          earned,
+          reason: `相棒おさんぽ（${pet.emoji}${pet.name}[${pet.rarity}] オンライン1分）`
+        });
+      }
+    } catch (err) {
+      console.error('pet-online-reward error:', err);
+    } finally {
+      petOnlineTickRunning = false;
+    }
+  }, PET_ONLINE_INTERVAL_MS);
 }
 
 io.on('connection', async (socket) => {
@@ -1906,7 +1907,13 @@ io.on('connection', async (socket) => {
     loggedInUsername = null;
   }
 
-  socket.emit('shop-catalog', { colors: NAME_COLORS, stamps: STAMPS, perks: SPECIAL_PERKS, pets: PET_POOL, petGachaCost: PET_GACHA_COST });
+  socket.emit('shop-catalog', {
+    colors: NAME_COLORS,
+    stamps: STAMPS,
+    perks: SPECIAL_PERKS,
+    pets: PET_POOL,
+    petGachaCost: PET_GACHA_COST
+  });
 
   socket.on('verify-owner', (ownerKey) => {
     const valid = verifyOwnerKey(ownerKey);
@@ -1954,6 +1961,10 @@ io.on('connection', async (socket) => {
         unlockedStamps: ['hello', 'lol'],
         ownedPets: [],
         equippedPet: null,
+        petLevels: {},
+        petTraits: {},
+        claimedDexRewards: [],
+        petCareState: { date: getTodayJstString(), usedCount: 0 },
         friends: [],
         friendRequests: [],
         talkCount: 0,
@@ -1961,8 +1972,10 @@ io.on('connection', async (socket) => {
         dailyProgress: { matches: 0, topics: 0, claimed: [] },
         ageGroup: 'private',
         gender: 'private',
+        nickname: '',
         isOfficial: false,
         hasLegendLogin: false,
+        legendLoginEnabled: true,
         createdAt: Date.now()
       };
       await saveUser(newUser);
@@ -2113,7 +2126,7 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // --- お題ボタン（全50種類・連続重複防止・連打クールダウン付き） ---
+  // --- お題ボタン ---
   socket.on('draw-topic', async () => {
     try {
       const state = userState.get(socket.id);
@@ -2156,7 +2169,6 @@ io.on('connection', async (socket) => {
 
       const topicText = TALK_TOPICS[chosenIndex];
 
-      // 押したユーザーのデイリークエスト「お題ボタンを1回使う」を進捗更新
       if (loggedInUsername) {
         const user = await getUser(loggedInUsername);
         if (user) {
@@ -2182,7 +2194,7 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // --- ペットガチャ（1回100コイン・全12キャラ）＆相棒装備 ---
+  // --- ペットガチャ＆相棒装備・強化・お世話 ---
   socket.on('pet-gacha-roll', async (payload = {}) => {
     try {
       const rawCount = Number(payload && payload.count);
@@ -2473,7 +2485,7 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // --- ショップ購入・装備（管理者はコイン消費なしで全解放） ---
+  // --- ショップ購入・装備 ---
   socket.on('shop-action', async ({ type, itemId, ownerKey }) => {
     const isOwner = socketIsOwner || verifyOwnerKey(ownerKey);
     if (!loggedInUsername && !isOwner) {
@@ -2565,7 +2577,7 @@ io.on('connection', async (socket) => {
     }
   });
 
-  // --- コインギフト送信（会話中の相手へプレゼント） ---
+  // --- コインギフト送信 ---
   socket.on('gift-coins', async ({ amount, ownerKey }) => {
     try {
       const state = userState.get(socket.id);
@@ -2861,7 +2873,7 @@ io.on('connection', async (socket) => {
   });
 
   // --- マッチング待機キュー参加 ---
-  socket.on('join-queue', async (payload) => {
+  socket.on('join-queue', async (payload = {}) => {
     if (await isIpBanned(clientIp)) {
       socket.emit('banned', '利用が制限されています。');
       return;
@@ -3150,7 +3162,6 @@ io.on('connection', async (socket) => {
     socket.to(state.roomId).emit('partner-reaction', { msgId, emoji });
   });
 
-  // 1対1チャット専用の入力中表示（全員チャットには適用しない）
   socket.on('typing-start', () => {
     const state = userState.get(socket.id);
     if (!state || !state.roomId || state.mode !== 'text') return;
@@ -3169,7 +3180,6 @@ io.on('connection', async (socket) => {
     });
   });
 
-  // 1対1チャット専用の既読通知（全員チャットには適用しない）
   socket.on('mark-read', (payload) => {
     const state = userState.get(socket.id);
     if (!state || !state.roomId || state.mode !== 'text') return;
@@ -3216,6 +3226,7 @@ io.on('connection', async (socket) => {
     socket.emit('reported-done');
   });
 
+  // --- オーナー通知＆アンケート ---
   socket.on('owner-broadcast-notice', (payload) => {
     const msgText = typeof payload === 'string' ? payload : (payload && payload.message);
     const key = typeof payload === 'object' && payload ? payload.ownerKey : undefined;
@@ -3246,7 +3257,7 @@ io.on('connection', async (socket) => {
       activeGlobalPoll = {
         pollId,
         question: cleanMsg,
-        mode, // 'yesno' (はい/いいえ + 任意自由コメント) | 'free' (自由記述のみ)
+        mode,
         allowFreeComment,
         durationMinutes,
         expiresAt,
@@ -3419,6 +3430,8 @@ io.on('connection', async (socket) => {
     if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
     socket.emit('owner-online-boost-updated', { boost: ownerOnlineBoost });
   });
+
+  // --- ◯✕クイズイベント ---
   socket.on('owner-start-ox-game', (payload) => {
     const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
     const valid = socketIsOwner || verifyOwnerKey(key);
@@ -3482,18 +3495,17 @@ io.on('connection', async (socket) => {
     });
   });
 
-
   socket.on('all-chat-message', (payload) => {
     const rawText = payload && typeof payload === 'object' ? payload.text : '';
     if (typeof rawText !== 'string') return;
     const cleanText = rawText.trim().slice(0, 160);
     if (!cleanText) return;
-    if (!socketIsOwner && typeof containsNgWord === 'function' && containsNgWord(cleanText)) {
+    if (!socketIsOwner && containsNgWord(cleanText)) {
       socket.emit('system-notice', 'NGワードまたはURLが含まれているため全員チャットに送信できませんでした。');
       return;
     }
 
-    const st = typeof userState !== 'undefined' ? userState.get(socket.id) : null;
+    const st = userState.get(socket.id);
     const senderName =
       (st && st.nickname) ||
       (socket.data && socket.data.nickname) ||
@@ -3525,7 +3537,6 @@ io.on('connection', async (socket) => {
     });
   });
 
-
   socket.on('owner-set-online-boost', (payload) => {
     const key = payload && typeof payload === 'object' ? payload.ownerKey : undefined;
     const valid = socketIsOwner || verifyOwnerKey(key);
@@ -3554,7 +3565,8 @@ io.on('connection', async (socket) => {
     const reports = await getRecentReports();
     socket.emit('owner-reports-list', reports);
   });
-  // --- ブロック処理（相手をブロックして即切断＆今後マッチング除外） ---
+
+  // --- ブロック処理 ---
   socket.on('block-partner', () => {
     const target = lastPartnerMap.get(socket.id);
     if (!target) {
@@ -3644,7 +3656,7 @@ io.on('connection', async (socket) => {
     socket.emit('owner-inquiries-list', list);
   });
 
-  // --- オーナー用：NGワード管理（取得・追加・削除） ---
+  // --- オーナー用：NGワード管理 ---
   socket.on('owner-get-ng-words', (ownerKey) => {
     if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
     socket.emit('owner-ng-words-updated', { words: dynamicNgWords });
@@ -3671,9 +3683,7 @@ io.on('connection', async (socket) => {
     socket.emit('system-notice', `🗑️ NGワード「${targetWord}」を削除しました`);
   });
 
-
-
-  // --- オーナー用：公式マーク（ゴールドバッジ）管理 ---
+  // --- オーナー用：公式マーク管理 ---
   socket.on('owner-get-official-users', async (ownerKey) => {
     if (!socketIsOwner && !verifyOwnerKey(ownerKey)) return;
     const list = await getOfficialUsersList();
@@ -3700,7 +3710,6 @@ io.on('connection', async (socket) => {
       targetUser.isOfficial = grant;
       await saveUser(targetUser);
 
-      // オンライン中の対象ユーザーソケットにも即時反映
       const targetSockets = onlineUserSockets.get(targetUser.username.toLowerCase());
       if (targetSockets) {
         const sanitized = sanitizeUserForClient(targetUser);
@@ -3811,6 +3820,7 @@ io.on('connection', async (socket) => {
     }
     leaveCurrentRoom(socket);
   });
+
   socket.on('disconnect', () => {
     leaveCurrentRoom(socket, { allowGrace: true });
     unbindSocketFromAccount();
@@ -3823,6 +3833,7 @@ io.on('connection', async (socket) => {
 
 const PORT = process.env.PORT || 3000;
 initStorage().then(() => {
+  startPetOnlineRewardLoop();
   server.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
   });
