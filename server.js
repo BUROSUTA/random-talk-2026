@@ -467,6 +467,7 @@ async function initStorage() {
         ADD COLUMN IF NOT EXISTS nickname TEXT NOT NULL DEFAULT '',
         ADD COLUMN IF NOT EXISTS is_official BOOLEAN NOT NULL DEFAULT FALSE,
         ADD COLUMN IF NOT EXISTS has_legend_login BOOLEAN NOT NULL DEFAULT FALSE,
+        ADD COLUMN IF NOT EXISTS legend_login_enabled BOOLEAN NOT NULL DEFAULT TRUE,
         ADD COLUMN IF NOT EXISTS owned_pets JSONB NOT NULL DEFAULT '[]'::jsonb,
         ADD COLUMN IF NOT EXISTS equipped_pet TEXT NOT NULL DEFAULT '',
         ADD COLUMN IF NOT EXISTS pet_levels JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -540,6 +541,7 @@ async function getUser(username) {
       nickname: typeof r.nickname === 'string' ? r.nickname : '',
       isOfficial: Boolean(r.is_official),
       hasLegendLogin: Boolean(r.has_legend_login),
+      legendLoginEnabled: r.legend_login_enabled === undefined ? true : Boolean(r.legend_login_enabled),
       ownedPets: Array.isArray(r.owned_pets) ? r.owned_pets : [],
       equippedPet: typeof r.equipped_pet === 'string' && r.equipped_pet ? r.equipped_pet : null,
       petLevels: (r.pet_levels && typeof r.pet_levels === 'object') ? r.pet_levels : {},
@@ -559,6 +561,7 @@ async function getUser(username) {
     if (typeof u.nickname !== 'string') u.nickname = '';
     u.isOfficial = Boolean(u.isOfficial);
     u.hasLegendLogin = Boolean(u.hasLegendLogin);
+    if (typeof u.legendLoginEnabled !== 'boolean') u.legendLoginEnabled = true;
     u.ownedPets = Array.isArray(u.ownedPets) ? u.ownedPets : [];
     u.equippedPet = typeof u.equippedPet === 'string' && u.equippedPet ? u.equippedPet : null;
     ensureDailyProgress(u);
@@ -583,7 +586,8 @@ async function saveUser(user) {
       INSERT INTO app_users (
         username, password_hash, salt, coins, name_color,
         unlocked_colors, unlocked_stamps, friends, friend_requests,
-        talk_count, daily_date, daily_progress, age_group, gender, nickname, is_official, has_legend_login, owned_pets, equipped_pet, pet_levels, pet_traits, claimed_dex_rewards, created_at
+        talk_count, daily_date, daily_progress, age_group, gender, nickname, is_official, has_legend_login,
+        legend_login_enabled, owned_pets, equipped_pet, pet_levels, pet_traits, claimed_dex_rewards, created_at
       )
       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12::jsonb, $13, $14, $15, $16, $17, $18::jsonb, $19, $20::jsonb, $21::jsonb, $22::jsonb, $23)
       ON CONFLICT (username) DO UPDATE SET
@@ -603,6 +607,7 @@ async function saveUser(user) {
         nickname = EXCLUDED.nickname,
         is_official = EXCLUDED.is_official,
         has_legend_login = EXCLUDED.has_legend_login,
+        legend_login_enabled = EXCLUDED.legend_login_enabled,
         owned_pets = EXCLUDED.owned_pets,
         equipped_pet = EXCLUDED.equipped_pet,
         pet_levels = EXCLUDED.pet_levels,
@@ -626,6 +631,7 @@ async function saveUser(user) {
       user.nickname,
       user.isOfficial,
       user.hasLegendLogin,
+      user.legendLoginEnabled,
       JSON.stringify(user.ownedPets),
       user.equippedPet || '',
       JSON.stringify(ensureUserPetProgress(user)),
@@ -797,6 +803,7 @@ function sanitizeUserForClient(user) {
     nickname: user.nickname || '',
     isOfficial: Boolean(user.isOfficial),
     hasLegendLogin: Boolean(user.hasLegendLogin),
+    legendLoginEnabled: user.legendLoginEnabled === undefined ? true : Boolean(user.legendLoginEnabled),
     ownedPets: Array.isArray(user.ownedPets) ? user.ownedPets : [],
     equippedPet: user.equippedPet || null,
     petLevels: ensureUserPetProgress(user),
@@ -809,7 +816,7 @@ function sanitizeUserForClient(user) {
 
 const lastLegendLoginAt = new Map();
 function notifyLegendUserLogin(user) {
-  if (!user || !user.hasLegendLogin) return;
+  if (!user || !user.hasLegendLogin || user.legendLoginEnabled === false) return;
   const key = user.username.toLowerCase();
   const now = Date.now();
   const prev = lastLegendLoginAt.get(key) || 0;
@@ -1433,7 +1440,8 @@ async function createMatch(socketA, infoA, socketB, infoB, mode, sharedTags) {
     voiceTimer: null,
     usedTopicIndices: new Set(),
     lastTopicIndex: -1,
-    lastTopicAt: 0
+    lastTopicAt: 0,
+    matchStartedAt: Date.now()
   };
 
   if (mode === 'voice') {
@@ -2520,7 +2528,18 @@ io.on('connection', async (socket) => {
       const perkInfo = SPECIAL_PERKS[itemId];
       if (!perkInfo) return;
       if (itemId === 'legend_login') {
-        if (user.hasLegendLogin) return;
+        if (user.hasLegendLogin) {
+          user.legendLoginEnabled = !(user.legendLoginEnabled !== false);
+          await saveUser(user);
+          socket.emit('user-updated', sanitizeUserForClient(user));
+          socket.emit(
+            'system-notice',
+            user.legendLoginEnabled
+              ? '👑 伝説の降臨ログイン通知（音声＆演出）を ON にしました。'
+              : '🔕 伝説の降臨ログイン通知（音声＆演出）を OFF にしました。'
+          );
+          return;
+        }
         if (!isOwner) {
           if (user.coins < perkInfo.price) {
             socket.emit('shop-error', '1,000,000コインが足りません！');
@@ -2529,6 +2548,7 @@ io.on('connection', async (socket) => {
           user.coins -= perkInfo.price;
         }
         user.hasLegendLogin = true;
+        user.legendLoginEnabled = true;
         await saveUser(user);
         socket.emit('user-updated', sanitizeUserForClient(user));
         lastLegendLoginAt.set(user.username.toLowerCase(), Date.now());
@@ -3734,7 +3754,18 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('leave', () => leaveCurrentRoom(socket));
+  socket.on('leave', () => {
+    const st = userState.get(socket.id);
+    if (st && st.roomId) {
+      const rm = rooms.get(st.roomId);
+      if (rm && rm.matchStartedAt && (Date.now() - rm.matchStartedAt) < 10000) {
+        const remainSec = Math.max(1, Math.ceil((10000 - (Date.now() - rm.matchStartedAt)) / 1000));
+        socket.emit('system-notice', `開始から10秒間は切断できません（あと ${remainSec} 秒）。`);
+        return;
+      }
+    }
+    leaveCurrentRoom(socket);
+  });
   socket.on('disconnect', () => {
     leaveCurrentRoom(socket, { allowGrace: true });
     unbindSocketFromAccount();
