@@ -2006,7 +2006,7 @@
     }
 
   
-    /* === 開始後10秒間 切断ロック表示 === */
+    /* === 開始後2秒間 切断ロック表示 === */
     .disconnect-locked {
       opacity: 0.62;
       cursor: not-allowed !important;
@@ -2088,6 +2088,72 @@
     }
 
   
+
+
+    /* === フレンド確認モーダル＆1分以上経過時のインライン切断確認ボタン === */
+    .confirm-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9800;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .confirm-modal-overlay.hidden {
+      display: none !important;
+    }
+    .confirm-modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 16px;
+      padding: 18px 16px 14px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+      border: 1px solid rgba(203, 213, 225, 0.8);
+      text-align: center;
+    }
+    .confirm-modal-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
+    .confirm-modal-msg {
+      font-size: 0.85rem;
+      color: #475569;
+      line-height: 1.5;
+      margin-bottom: 14px;
+      word-break: break-word;
+    }
+    .confirm-modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    .confirm-modal-actions button {
+      flex: 1;
+      padding: 9px 12px;
+      font-size: 0.86rem;
+      border-radius: 10px;
+    }
+    .btn-mini.danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+    .btn-mini.danger:hover {
+      background: #fecaca;
+    }
+    .btn-disconnect-confirming {
+      background: #dc2626 !important;
+      color: #ffffff !important;
+      border-color: #b91c1c !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22) !important;
+    }
 
   </style>
 </head>
@@ -4186,13 +4252,38 @@ ${SITE_SHARE_URL}`;
       friendListState.friendRequests.forEach(reqUser => {
         const row = document.createElement('div');
         row.className = 'friend-row';
-        row.innerHTML = `<span>💌 <strong>${reqUser}</strong> さんからの申請</span>`;
+        const label = document.createElement('span');
+        label.innerHTML = '💌 <strong></strong> さんからの申請';
+        label.querySelector('strong').textContent = reqUser;
+        row.appendChild(label);
+
+        const reqBtns = document.createElement('div');
+        reqBtns.style.display = 'flex';
+        reqBtns.style.gap = '4px';
+        reqBtns.style.flexWrap = 'wrap';
+
         const acceptBtn = document.createElement('button');
         acceptBtn.type = 'button';
         acceptBtn.className = 'btn-mini accent';
         acceptBtn.textContent = '承認する';
         acceptBtn.onclick = () => socket.emit('friend-accept', reqUser);
-        row.appendChild(acceptBtn);
+
+        const rejectBtn = document.createElement('button');
+        rejectBtn.type = 'button';
+        rejectBtn.className = 'btn-mini danger';
+        rejectBtn.textContent = '拒否する';
+        rejectBtn.onclick = () => {
+          openCustomConfirmModal({
+            title: 'フレンド申請の拒否',
+            message: `「${reqUser}」さんからのフレンド申請を拒否しますか？`,
+            okText: '拒否する',
+            onConfirm: () => socket.emit('friend-reject', reqUser)
+          });
+        };
+
+        reqBtns.appendChild(acceptBtn);
+        reqBtns.appendChild(rejectBtn);
+        row.appendChild(reqBtns);
         reqArea.appendChild(row);
       });
 
@@ -4207,11 +4298,15 @@ ${SITE_SHARE_URL}`;
         const row = document.createElement('div');
         row.className = 'friend-row';
         const statusDot = f.online ? '🟢' : '⚪';
-        row.innerHTML = `<span>${statusDot} <strong>${f.username}</strong></span>`;
+        const nameSpan = document.createElement('span');
+        nameSpan.innerHTML = `${statusDot} <strong></strong>`;
+        nameSpan.querySelector('strong').textContent = f.username;
+        row.appendChild(nameSpan);
 
         const btns = document.createElement('div');
         btns.style.display = 'flex';
         btns.style.gap = '4px';
+        btns.style.flexWrap = 'wrap';
 
         const chatInv = document.createElement('button');
         chatInv.type = 'button';
@@ -4237,8 +4332,22 @@ ${SITE_SHARE_URL}`;
           socket.emit('friend-invite', { targetUsername: f.username, mode: 'voice' });
         };
 
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn-mini danger';
+        removeBtn.textContent = '削除';
+        removeBtn.onclick = () => {
+          openCustomConfirmModal({
+            title: 'フレンドの削除',
+            message: `「${f.username}」さんをフレンドから削除しますか？`,
+            okText: '削除する',
+            onConfirm: () => socket.emit('friend-remove', f.username)
+          });
+        };
+
         btns.appendChild(chatInv);
         btns.appendChild(voiceInv);
+        btns.appendChild(removeBtn);
         row.appendChild(btns);
         listArea.appendChild(row);
       });
@@ -4414,9 +4523,13 @@ ${SITE_SHARE_URL}`;
     async function start(mode) {
       if (isDisconnectLocked()) {
         const sec = Math.max(1, Math.ceil((disconnectLockUntil - Date.now()) / 1000));
-        appendSystemMessage(`⏳ 会話開始から10秒間は別の相手へ移動できません（あと ${sec} 秒）`);
+        appendSystemMessage(`⏳ 会話開始から2秒間は別の相手へ移動できません（あと ${sec} 秒）`);
         return;
       }
+      if (!sessionScreen.classList.contains('hidden') && !requestInlineDisconnectConfirm('next')) {
+        return;
+      }
+      clearDisconnectLock();
       SoundFX.init();
       cleanupPeer();
       resetSpecialEffects();
@@ -4481,13 +4594,80 @@ ${SITE_SHARE_URL}`;
     }
 
     
-    // === 会話開始から10秒間は切断・退出をロック ===
-    const DISCONNECT_LOCK_MS = 10000;
+    function openCustomConfirmModal({ title = '確認', message = '', okText = '実行する', onConfirm } = {}) {
+      const overlay = document.getElementById('custom-confirm-overlay');
+      const titleEl = document.getElementById('custom-confirm-title');
+      const msgEl = document.getElementById('custom-confirm-msg');
+      const okBtn = document.getElementById('custom-confirm-ok-btn');
+      const cancelBtn = document.getElementById('custom-confirm-cancel-btn');
+      if (!overlay || !okBtn || !cancelBtn) {
+        if (window.confirm(message) && typeof onConfirm === 'function') onConfirm();
+        return;
+      }
+      if (titleEl) titleEl.textContent = title;
+      if (msgEl) msgEl.textContent = message;
+      okBtn.textContent = okText;
+      overlay.classList.remove('hidden');
+
+      const closeModal = () => {
+        overlay.classList.add('hidden');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+        overlay.onclick = null;
+      };
+      cancelBtn.onclick = closeModal;
+      overlay.onclick = (e) => {
+        if (e.target === overlay) closeModal();
+      };
+      okBtn.onclick = () => {
+        closeModal();
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+    }
+
+    // === 会話開始から2秒間は切断・退出をロック ＋ 1分以上経過時はボタンが「本当に切断しますか？」に変化 ===
+    const DISCONNECT_LOCK_MS = 2000;
+    const LONG_TALK_CONFIRM_MS = 60000;
     let disconnectLockUntil = 0;
     let disconnectLockTimer = null;
+    let matchStartedClientAt = 0;
+    let pendingInlineDisconnectConfirm = null; // 'next' | 'exit' | null
+    let inlineDisconnectConfirmTimer = null;
 
     function isDisconnectLocked() {
       return isMatched && Date.now() < disconnectLockUntil;
+    }
+
+    function needsLongTalkInlineConfirm() {
+      return isMatched && matchStartedClientAt > 0 && (Date.now() - matchStartedClientAt) >= LONG_TALK_CONFIRM_MS;
+    }
+
+    function resetInlineDisconnectConfirm() {
+      pendingInlineDisconnectConfirm = null;
+      if (inlineDisconnectConfirmTimer) {
+        clearTimeout(inlineDisconnectConfirmTimer);
+        inlineDisconnectConfirmTimer = null;
+      }
+      updateDisconnectLockUI();
+    }
+
+    function requestInlineDisconnectConfirm(actionKey) {
+      if (!needsLongTalkInlineConfirm()) return true;
+      if (pendingInlineDisconnectConfirm === actionKey) {
+        resetInlineDisconnectConfirm();
+        return true;
+      }
+      pendingInlineDisconnectConfirm = actionKey;
+      if (inlineDisconnectConfirmTimer) {
+        clearTimeout(inlineDisconnectConfirmTimer);
+      }
+      updateDisconnectLockUI();
+      inlineDisconnectConfirmTimer = setTimeout(() => {
+        pendingInlineDisconnectConfirm = null;
+        inlineDisconnectConfirmTimer = null;
+        updateDisconnectLockUI();
+      }, 6000);
+      return false;
     }
 
     function updateDisconnectLockUI() {
@@ -4502,12 +4682,28 @@ ${SITE_SHARE_URL}`;
       if (nextBtn) {
         nextBtn.disabled = locked;
         nextBtn.classList.toggle('disconnect-locked', locked);
-        nextBtn.textContent = locked ? `次の相手へ (${remainSec}秒)` : '次の相手へ';
+        const confirmingNext = !locked && pendingInlineDisconnectConfirm === 'next';
+        nextBtn.classList.toggle('btn-disconnect-confirming', confirmingNext);
+        if (locked) {
+          nextBtn.textContent = `次の相手へ (${remainSec}秒)`;
+        } else if (confirmingNext) {
+          nextBtn.textContent = '本当に切断して次へ？';
+        } else {
+          nextBtn.textContent = '次の相手へ';
+        }
       }
       if (exitBtn) {
         exitBtn.disabled = locked;
         exitBtn.classList.toggle('disconnect-locked', locked);
-        exitBtn.textContent = locked ? `終了して戻る (${remainSec}秒)` : '終了して戻る';
+        const confirmingExit = !locked && pendingInlineDisconnectConfirm === 'exit';
+        exitBtn.classList.toggle('btn-disconnect-confirming', confirmingExit);
+        if (locked) {
+          exitBtn.textContent = `終了して戻る (${remainSec}秒)`;
+        } else if (confirmingExit) {
+          exitBtn.textContent = '本当に切断しますか？';
+        } else {
+          exitBtn.textContent = '終了して戻る';
+        }
       }
 
       if (statusEl) {
@@ -4518,7 +4714,7 @@ ${SITE_SHARE_URL}`;
           statusEl.insertAdjacentElement('afterend', badgeEl);
         }
         if (locked) {
-          badgeEl.textContent = `⏳ 開始から10秒間は切断できません（あと ${remainSec} 秒）`;
+          badgeEl.textContent = `⏳ 開始から2秒間は切断できません（あと ${remainSec} 秒）`;
           badgeEl.classList.remove('hidden');
         } else {
           badgeEl.classList.add('hidden');
@@ -4531,7 +4727,13 @@ ${SITE_SHARE_URL}`;
         clearInterval(disconnectLockTimer);
         disconnectLockTimer = null;
       }
-      disconnectLockUntil = Date.now() + DISCONNECT_LOCK_MS;
+      matchStartedClientAt = Date.now();
+      pendingInlineDisconnectConfirm = null;
+      if (inlineDisconnectConfirmTimer) {
+        clearTimeout(inlineDisconnectConfirmTimer);
+        inlineDisconnectConfirmTimer = null;
+      }
+      disconnectLockUntil = matchStartedClientAt + DISCONNECT_LOCK_MS;
       updateDisconnectLockUI();
       disconnectLockTimer = setInterval(() => {
         updateDisconnectLockUI();
@@ -4545,6 +4747,12 @@ ${SITE_SHARE_URL}`;
 
     function clearDisconnectLock() {
       disconnectLockUntil = 0;
+      matchStartedClientAt = 0;
+      pendingInlineDisconnectConfirm = null;
+      if (inlineDisconnectConfirmTimer) {
+        clearTimeout(inlineDisconnectConfirmTimer);
+        inlineDisconnectConfirmTimer = null;
+      }
       if (disconnectLockTimer) {
         clearInterval(disconnectLockTimer);
         disconnectLockTimer = null;
@@ -4555,7 +4763,10 @@ ${SITE_SHARE_URL}`;
     function stopAll() {
       if (isDisconnectLocked()) {
         const sec = Math.max(1, Math.ceil((disconnectLockUntil - Date.now()) / 1000));
-        appendSystemMessage(`⏳ 会話開始から10秒間は切断できません（あと ${sec} 秒）`);
+        appendSystemMessage(`⏳ 会話開始から2秒間は切断できません（あと ${sec} 秒）`);
+        return;
+      }
+      if (!requestInlineDisconnectConfirm('exit')) {
         return;
       }
       const endedPartnerName = lastTalkPartnerForShare;
@@ -7289,6 +7500,19 @@ ${SITE_SHARE_URL}`;
     </div>
   </div>
 
+
+
+  <!-- フレンド申請拒否・フレンド削除の確認モーダル -->
+  <div id="custom-confirm-overlay" class="confirm-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="custom-confirm-title">
+    <div class="confirm-modal-card">
+      <div id="custom-confirm-title" class="confirm-modal-title">確認</div>
+      <div id="custom-confirm-msg" class="confirm-modal-msg"></div>
+      <div class="confirm-modal-actions">
+        <button id="custom-confirm-cancel-btn" type="button" class="btn-secondary">キャンセル</button>
+        <button id="custom-confirm-ok-btn" type="button" class="btn-danger" style="padding:9px 12px; font-size:0.86rem;">実行する</button>
+      </div>
+    </div>
+  </div>
 
 </body>
 </html>

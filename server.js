@@ -2755,6 +2755,46 @@ io.on('connection', async (socket) => {
     }
   });
 
+  socket.on('friend-reject', async (requesterUsername) => {
+    if (!loggedInUsername || typeof requesterUsername !== 'string') return;
+    const me = await getUser(loggedInUsername);
+    if (!me) return;
+    const targetLower = requesterUsername.trim().toLowerCase();
+    const beforeLen = (me.friendRequests || []).length;
+    me.friendRequests = (me.friendRequests || []).filter(r => String(r).toLowerCase() !== targetLower);
+    if (me.friendRequests.length !== beforeLen) {
+      await saveUser(me);
+    }
+    socket.emit('friends-updated', await buildFriendStatusList(me));
+    socket.emit('system-notice', `「${requesterUsername}」さんからのフレンド申請を拒否しました。`);
+  });
+
+  socket.on('friend-remove', async (targetUsername) => {
+    if (!loggedInUsername || typeof targetUsername !== 'string') return;
+    const me = await getUser(loggedInUsername);
+    const target = await getUser(targetUsername);
+    if (!me) return;
+    const targetLower = targetUsername.trim().toLowerCase();
+    const meLower = me.username.toLowerCase();
+
+    me.friends = (me.friends || []).filter(f => String(f).toLowerCase() !== targetLower);
+    await saveUser(me);
+    socket.emit('friends-updated', await buildFriendStatusList(me));
+    socket.emit('system-notice', `「${target ? (target.displayName || target.username) : targetUsername}」さんをフレンドから削除しました。`);
+
+    if (target) {
+      target.friends = (target.friends || []).filter(f => String(f).toLowerCase() !== meLower);
+      await saveUser(target);
+      const targetSockets = onlineUserSockets.get(target.username);
+      if (targetSockets) {
+        const targetFriendData = await buildFriendStatusList(target);
+        for (const sid of targetSockets) {
+          io.to(sid).emit('friends-updated', targetFriendData);
+        }
+      }
+    }
+  });
+
   // --- フレンドへの直接招待 ---
   socket.on('friend-invite', async ({ targetUsername, mode }) => {
     if (!loggedInUsername || typeof targetUsername !== 'string') return;
@@ -3763,9 +3803,9 @@ io.on('connection', async (socket) => {
     const st = userState.get(socket.id);
     if (st && st.roomId) {
       const rm = rooms.get(st.roomId);
-      if (rm && rm.matchStartedAt && (Date.now() - rm.matchStartedAt) < 10000) {
-        const remainSec = Math.max(1, Math.ceil((10000 - (Date.now() - rm.matchStartedAt)) / 1000));
-        socket.emit('system-notice', `開始から10秒間は切断できません（あと ${remainSec} 秒）。`);
+      if (rm && rm.matchStartedAt && (Date.now() - rm.matchStartedAt) < 2000) {
+        const remainSec = Math.max(1, Math.ceil((2000 - (Date.now() - rm.matchStartedAt)) / 1000));
+        socket.emit('system-notice', `開始から2秒間は切断できません（あと ${remainSec} 秒）。`);
         return;
       }
     }
