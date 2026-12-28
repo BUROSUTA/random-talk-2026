@@ -414,7 +414,7 @@ setInterval(async () => {
 
       const lvOnline = Number((ensureUserPetProgress(user))[pet.id] || 1);
       const multOnline = getPetLevelMultiplier(lvOnline);
-      const earned = Math.max(1, Math.round((PET_ONLINE_COINS_BY_RARITY[pet.rarity] || 0) * multOnline));
+      const earned = Math.max(1, Math.round((PET_ONLINE_COINS_BY_RARITY[pet.rarity] || 0) * multOnline * (PET_ONLINE_INTERVAL_MS / 60000)));
       if (earned <= 0) continue;
 
       const st = userState.get(firstSid);
@@ -425,7 +425,7 @@ setInterval(async () => {
       targetSocket.emit('coins-updated', {
         coins: user.coins,
         earned,
-        reason: `相棒おさんぽ（${pet.emoji}${pet.name}[${pet.rarity}] オンライン1分）`
+        reason: `相棒おさんぽ（${pet.emoji}${pet.name}[${pet.rarity}] オンライン${PET_ONLINE_INTERVAL_MS / 60000}分）`
       });
     }
   } catch (err) {
@@ -440,7 +440,7 @@ async function initStorage() {
     const { Pool } = require('pg');
     pgPool = new Pool({
       connectionString: process.env.DATABASE_URL,
-      ssl: { rejectUnauthorized: false }
+      ssl: { rejectUnauthorized: false }, max: 3, idleTimeoutMillis: 5000, connectionTimeoutMillis: 15000
     });
     await pgPool.query(`
       CREATE TABLE IF NOT EXISTS app_users (
