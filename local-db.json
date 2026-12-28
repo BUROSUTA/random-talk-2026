@@ -1,0 +1,48 @@
+{
+  "users": {
+    "aaa": {
+      "username": "aaa",
+      "displayName": "aaa",
+      "passwordHash": "f882a57df572b5ddb374f46627227a399e9ce1e5ae145ac87e126618b42afc61b2ddb4590dab2d64c65db1bb2af0444ed8bc1a3e4c11de7fd0b00c4077015fe9",
+      "salt": "a86eb143ac8620ad46b0ee10e786e8bc",
+      "coins": 50,
+      "nameColor": "default",
+      "unlockedColors": [
+        "default"
+      ],
+      "unlockedStamps": [
+        "hello",
+        "lol"
+      ],
+      "ownedPets": [],
+      "equippedPet": null,
+      "friends": [],
+      "friendRequests": [],
+      "talkCount": 2,
+      "dailyDate": "2026-12-15",
+      "dailyProgress": {
+        "matches": 2,
+        "topics": 0,
+        "claimed": []
+      },
+      "ageGroup": "private",
+      "gender": "private",
+      "isOfficial": false,
+      "hasLegendLogin": false,
+      "createdAt": 1797338395579,
+      "nickname": "",
+      "legendLoginEnabled": true
+    }
+  },
+  "reports": [],
+  "bans": {},
+  "ngWords": [
+    "死ね",
+    "殺す",
+    "バカ",
+    "アホ",
+    "http://",
+    "https://"
+  ],
+  "inquiries": []
+}
