@@ -387,7 +387,7 @@ function writeLocalDb(data) {
 }
 
 // --- ペット相棒：オンライン定期コイン報酬設定（1分ごとにレア度別付与） ---
-const PET_ONLINE_INTERVAL_MS = 60 * 1000;
+const PET_ONLINE_INTERVAL_MS = 5 * 60 * 1000; // Neonコスト削減: DB更新を5分間隔にまとめる（報酬総量は下で倍率調整）
 const PET_ONLINE_COINS_BY_RARITY = {
   N:   1,
   R:   2,
