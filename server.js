@@ -3826,6 +3826,13 @@ initStorage().then(() => {
   server.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
   });
-}).catch(err => {
+}).catch(async err => {
   console.error('Failed to start server:', err);
+  console.error('[Storage] PostgreSQL initialization failed; falling back to local storage:', err && err.message);
+  try { if (pgPool) await pgPool.end(); } catch (_) {}
+  pgPool = null;
+  try { await loadDynamicNgWords(); } catch (_) {}
+  server.listen(PORT, () => {
+    console.log(`Server running on port ${PORT} (local storage fallback)`);
+  });
 });
