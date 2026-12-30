@@ -580,6 +580,7 @@ async function saveUser(user) {
   if (typeof user.nickname !== 'string') user.nickname = '';
   user.isOfficial = Boolean(user.isOfficial);
   user.hasLegendLogin = Boolean(user.hasLegendLogin);
+  user.legendLoginEnabled ??= true;
   user.ownedPets = Array.isArray(user.ownedPets) ? user.ownedPets : [];
   user.equippedPet = typeof user.equippedPet === 'string' && user.equippedPet ? user.equippedPet : null;
 
