@@ -2277,6 +2277,7 @@
         <button id="open-auth-btn" type="button" class="btn-mini accent" onclick="togglePanel('auth-panel')">ログイン / 新規登録</button>
         <button id="open-daily-btn" type="button" class="btn-mini hidden" onclick="openDailyPanel()">📋 デイリー<span id="daily-dot"></span></button>
         <button id="open-ranking-btn" type="button" class="btn-mini" onclick="openRankingPanel()">🏆 ランキング</button>
+        <button id="open-hall-btn" type="button" class="btn-mini hidden" onclick="openHallPanel()">👑 殿堂入り</button>
         <button id="open-gacha-btn" type="button" class="btn-mini accent" onclick="openPetGachaPanel()">🐾 ペットガチャ</button>
         <button id="open-shop-btn" type="button" class="btn-mini hidden" onclick="togglePanel('shop-panel'); renderShop();">🪙 ショップ</button>
         <button id="open-friends-btn" type="button" class="btn-mini hidden" onclick="openFriendsPanel()">👥 フレンド<span id="req-dot"></span></button>
@@ -2336,7 +2337,16 @@
       </div>
       <div id="my-ranking-box" class="hidden" style="margin-bottom:10px;"></div>
       <div id="ranking-list-area" style="font-size:0.85rem; color:#444;">読み込み中...</div>
-      <div id="ranking-history-area" style="margin-top:12px; font-size:0.85rem; color:#444;"></div>
+
+    </div>
+
+    <!-- 殿堂入りパネル（年間ランキング保存後に表示） -->
+    <div id="hall-panel" class="sub-panel hidden">
+      <div class="sub-panel-header">
+        <span id="hall-panel-title">👑 殿堂入り</span>
+        <button type="button" class="btn-mini" onclick="closeAllPanels()">✕</button>
+      </div>
+      <div id="hall-list-area" style="font-size:0.85rem; color:#444;">読み込み中...</div>
     </div>
 
     <!-- ペットガチャパネル（1回100コイン・全12キャラ） -->
@@ -3573,7 +3583,7 @@ ${SITE_SHARE_URL}`;
     }
 
     function closeAllPanels() {
-      ['auth-panel', 'pet-gacha-panel', 'daily-panel', 'ranking-panel', 'shop-panel', 'friends-panel', 'history-panel', 'reports-panel', 'ngwords-panel', 'owner-inquiries-panel', 'announce-panel', 'official-panel', 'boost-panel', 'ox-game-panel', 'all-chat-panel', 'blocks-panel', 'contact-admin-panel'].forEach(id => {
+      ['auth-panel', 'pet-gacha-panel', 'daily-panel', 'ranking-panel', 'hall-panel', 'shop-panel', 'friends-panel', 'history-panel', 'reports-panel', 'ngwords-panel', 'owner-inquiries-panel', 'announce-panel', 'official-panel', 'boost-panel', 'ox-game-panel', 'all-chat-panel', 'blocks-panel', 'contact-admin-panel'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
     }
@@ -3777,24 +3787,33 @@ ${SITE_SHARE_URL}`;
       togglePanel('ranking-panel');
     }
 
+    function openHallPanel() {
+      socket.emit('get-ranking');
+      togglePanel('hall-panel');
+    }
+
+    // 殿堂入りボタンの表示判定のため、接続時にランキング履歴を確認する
+    socket.on('connect', () => {
+      socket.emit('get-ranking');
+    });
+
     socket.on('ranking-data', ({ top15, myRank, history }) => {
       const myBox = document.getElementById('my-ranking-box');
       const listArea = document.getElementById('ranking-list-area');
 
       if (myRank) {
         myBox.classList.remove('hidden');
-        myBox.innerHTML = `<div class="rank-row me-highlight"><span>あなたの順位: <strong>${myRank.rank}位</strong>（<span class="name-color-${myRank.nameColor}">${escapeHtml(myRank.username)}</span>${officialBadgeHtml(myRank.isOfficial)}${hallOfFameBannerHtml(myRank.hallOfFameYear)}）</span><span><strong>${myRank.talkCount}回</strong></span></div>`;
+        myBox.innerHTML = `<div class="rank-row me-highlight"><span>あなたの順位: <strong>${myRank.rank}位</strong>（<span class="name-color-${myRank.nameColor}">${escapeHtml(myRank.username)}</span>${officialBadgeHtml(myRank.isOfficial)}）</span><span><strong>${myRank.talkCount}回</strong></span></div>`;
       } else {
         myBox.classList.add('hidden');
       }
 
       if (!top15 || top15.length === 0) {
         listArea.textContent = 'まだランキングデータがありません。ログインして会話するとカウントされます！';
-        return;
       }
 
-      listArea.innerHTML = '';
-      top15.forEach(item => {
+      listArea.innerHTML = listArea.innerHTML && (!top15 || top15.length === 0) ? listArea.innerHTML : '';
+      (top15 || []).forEach(item => {
         const row = document.createElement('div');
         const isMe = currentUser && item.username.toLowerCase() === currentUser.username.toLowerCase();
         row.className = `rank-row ${isMe ? 'me-highlight' : ''}`;
@@ -3813,13 +3832,6 @@ ${SITE_SHARE_URL}`;
         if (item.isOfficial) {
           left.appendChild(createOfficialGoldBadgeEl());
         }
-        if (item.hallOfFameYear) {
-          const banner = document.createElement('span');
-          banner.className = 'hall-of-fame-banner';
-          banner.title = `${item.hallOfFameYear}年ランキング1位・殿堂入り`;
-          banner.textContent = `👑 殿堂入り ${item.hallOfFameYear}`;
-          left.appendChild(banner);
-        }
 
         const right = document.createElement('span');
         right.innerHTML = `<strong>${item.talkCount}回</strong>`;
@@ -3829,18 +3841,25 @@ ${SITE_SHARE_URL}`;
         listArea.appendChild(row);
       });
 
-      const historyArea = document.getElementById('ranking-history-area');
-      if (historyArea) {
-        if (history && history.entries && history.entries.length > 0) {
-          historyArea.innerHTML = `<div style="font-weight:bold; margin-bottom:6px;">🏛️ ${history.year}年ランキング（保存済み）</div>` +
-            history.entries.map(e => {
-              const reward = e.isHallOfFame ? hallOfFameBannerHtml(history.year)
-                : (e.rewardCoins ? `<span style="color:#b8860b; font-weight:bold;">+${e.rewardCoins.toLocaleString()}コイン</span>` : '');
-              return `<div class="rank-row"><span><strong>${e.rank}位</strong>　${escapeHtml(e.username)}${reward}</span><span><strong>${e.talkCount}回</strong></span></div>`;
-            }).join('');
-        } else {
-          historyArea.innerHTML = '';
+      const hallBtn = document.getElementById('open-hall-btn');
+      const hallArea = document.getElementById('hall-list-area');
+      const hallTitle = document.getElementById('hall-panel-title');
+      if (history && history.entries && history.entries.length > 0) {
+        if (hallBtn) hallBtn.classList.remove('hidden');
+        if (hallTitle) hallTitle.textContent = `👑 ${history.year}年 殿堂入りランキング`;
+        if (hallArea) {
+          hallArea.innerHTML = history.entries.map(e => {
+            const reward = e.isHallOfFame ? hallOfFameBannerHtml(history.year)
+              : (e.rewardCoins ? `<span style="color:#b8860b; font-weight:bold; margin-left:6px;">+${e.rewardCoins.toLocaleString()}コイン</span>` : '');
+            let medal = `${e.rank}位`;
+            if (e.rank === 1) medal = '🥇 1位';
+            else if (e.rank === 2) medal = '🥈 2位';
+            else if (e.rank === 3) medal = '🥉 3位';
+            return `<div class="rank-row"><span><strong>${medal}</strong>　${escapeHtml(e.username)}${reward}</span><span><strong>${e.talkCount}回</strong></span></div>`;
+          }).join('');
         }
+      } else {
+        if (hallBtn) hallBtn.classList.add('hidden');
       }
     });
 
