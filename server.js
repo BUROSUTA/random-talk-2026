@@ -473,7 +473,25 @@ async function initStorage() {
         ADD COLUMN IF NOT EXISTS pet_levels JSONB NOT NULL DEFAULT '{}'::jsonb,
         ADD COLUMN IF NOT EXISTS pet_traits JSONB NOT NULL DEFAULT '{}'::jsonb,
         ADD COLUMN IF NOT EXISTS claimed_dex_rewards JSONB NOT NULL DEFAULT '[]'::jsonb,
-        ADD COLUMN IF NOT EXISTS pet_care_state JSONB NOT NULL DEFAULT '{"date":"","usedCount":0}'::jsonb;
+        ADD COLUMN IF NOT EXISTS pet_care_state JSONB NOT NULL DEFAULT '{"date":"","usedCount":0}'::jsonb,
+        ADD COLUMN IF NOT EXISTS hall_of_fame_year INTEGER NOT NULL DEFAULT 0;
+    `);
+    // 年間ランキング履歴（2026年分を保存し、リセット後も閲覧できるようにする）
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS ranking_history (
+        year INTEGER NOT NULL,
+        rank INTEGER NOT NULL,
+        username TEXT NOT NULL,
+        talk_count INTEGER NOT NULL DEFAULT 0,
+        reward_coins INTEGER NOT NULL DEFAULT 0,
+        is_hall_of_fame BOOLEAN NOT NULL DEFAULT FALSE,
+        saved_at BIGINT NOT NULL,
+        PRIMARY KEY (year, rank)
+      );
+      CREATE TABLE IF NOT EXISTS ranking_reset_log (
+        year INTEGER PRIMARY KEY,
+        executed_at BIGINT NOT NULL
+      );
     `);
     await pgPool.query(`
       CREATE TABLE IF NOT EXISTS app_reports (
@@ -549,6 +567,7 @@ async function getUser(username) {
       petTraits: (r.pet_traits && typeof r.pet_traits === 'object') ? r.pet_traits : {},
       claimedDexRewards: Array.isArray(r.claimed_dex_rewards) ? r.claimed_dex_rewards : [],
       petCareState: (r.pet_care_state && typeof r.pet_care_state === 'object') ? r.pet_care_state : { date: '', usedCount: 0 },
+      hallOfFameYear: Number(r.hall_of_fame_year || 0),
       createdAt: Number(r.created_at)
     };
     ensureDailyProgress(user);
@@ -564,6 +583,7 @@ async function getUser(username) {
     u.isOfficial = Boolean(u.isOfficial);
     u.hasLegendLogin = Boolean(u.hasLegendLogin);
     if (typeof u.legendLoginEnabled !== 'boolean') u.legendLoginEnabled = true;
+    u.hallOfFameYear = Number(u.hallOfFameYear || 0);
     u.ownedPets = Array.isArray(u.ownedPets) ? u.ownedPets : [];
     u.equippedPet = typeof u.equippedPet === 'string' && u.equippedPet ? u.equippedPet : null;
     ensureDailyProgress(u);
@@ -581,6 +601,7 @@ async function saveUser(user) {
   user.isOfficial = Boolean(user.isOfficial);
   user.hasLegendLogin = Boolean(user.hasLegendLogin);
   user.legendLoginEnabled ??= true;
+  user.hallOfFameYear = Number(user.hallOfFameYear || 0);
   user.ownedPets = Array.isArray(user.ownedPets) ? user.ownedPets : [];
   user.equippedPet = typeof user.equippedPet === 'string' && user.equippedPet ? user.equippedPet : null;
 
@@ -590,9 +611,9 @@ async function saveUser(user) {
         username, password_hash, salt, coins, name_color,
         unlocked_colors, unlocked_stamps, friends, friend_requests,
         talk_count, daily_date, daily_progress, age_group, gender, nickname, is_official, has_legend_login,
-        legend_login_enabled, owned_pets, equipped_pet, pet_levels, pet_traits, claimed_dex_rewards, pet_care_state, created_at
+        legend_login_enabled, owned_pets, equipped_pet, pet_levels, pet_traits, claimed_dex_rewards, pet_care_state, hall_of_fame_year, created_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12::jsonb, $13, $14, $15, $16, $17, $18, $19::jsonb, $20, $21::jsonb, $22::jsonb, $23::jsonb, $24::jsonb, $25)
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12::jsonb, $13, $14, $15, $16, $17, $18, $19::jsonb, $20, $21::jsonb, $22::jsonb, $23::jsonb, $24::jsonb, $25, $26)
       ON CONFLICT (username) DO UPDATE SET
         password_hash = EXCLUDED.password_hash,
         salt = EXCLUDED.salt,
@@ -616,7 +637,8 @@ async function saveUser(user) {
         pet_levels = EXCLUDED.pet_levels,
         pet_traits = EXCLUDED.pet_traits,
         claimed_dex_rewards = EXCLUDED.claimed_dex_rewards,
-        pet_care_state = EXCLUDED.pet_care_state
+        pet_care_state = EXCLUDED.pet_care_state,
+        hall_of_fame_year = EXCLUDED.hall_of_fame_year
     `, [
       key,
       user.passwordHash,
@@ -642,6 +664,7 @@ async function saveUser(user) {
       JSON.stringify(ensureUserPetExtras(user).petTraits),
       JSON.stringify(user.claimedDexRewards),
       JSON.stringify(user.petCareState || { date: getTodayJstString(), usedCount: 0 }),
+      user.hallOfFameYear,
       user.createdAt
     ]);
   } else {
@@ -651,10 +674,141 @@ async function saveUser(user) {
   }
 }
 
+
+// --- 年間ランキングのリセット（2026年分を保存して2027年へ） ---
+// 実行時刻: 2026-12-31 23:59 JST (= 14:59 UTC)
+const RANKING_RESET_YEAR = 2026;
+const RANKING_RESET_AT_MS = Date.UTC(2026, 11, 31, 14, 59, 0);
+// 2位=100,000コイン、順位が下がるごとに5,000ずつ少なく（15位=35,000）。1位は殿堂入りバナー。
+function rankingRewardCoins(rank) {
+  if (rank < 2 || rank > 15) return 0;
+  return 100000 - (rank - 2) * 5000;
+}
+
+async function getRankingHistory() {
+  try {
+    if (pgPool) {
+      const res = await pgPool.query(
+        `SELECT year, rank, username, talk_count, reward_coins, is_hall_of_fame
+         FROM ranking_history
+         WHERE year = (SELECT MAX(year) FROM ranking_history)
+         ORDER BY rank ASC`
+      );
+      if (res.rows.length === 0) return null;
+      return {
+        year: Number(res.rows[0].year),
+        entries: res.rows.map(r => ({
+          rank: Number(r.rank),
+          username: r.username,
+          talkCount: Number(r.talk_count || 0),
+          rewardCoins: Number(r.reward_coins || 0),
+          isHallOfFame: Boolean(r.is_hall_of_fame)
+        }))
+      };
+    }
+    const db = readLocalDb();
+    const hist = db.rankingHistory && db.rankingHistory[String(RANKING_RESET_YEAR)];
+    return hist || null;
+  } catch (err) {
+    console.error('getRankingHistory error:', err);
+    return null;
+  }
+}
+
+let rankingResetRunning = false;
+async function maybeResetAnnualRanking() {
+  if (rankingResetRunning) return;
+  if (Date.now() < RANKING_RESET_AT_MS) return;
+  rankingResetRunning = true;
+  try {
+    if (pgPool) {
+      const client = await pgPool.connect();
+      try {
+        await client.query('BEGIN');
+        const logRes = await client.query(
+          `INSERT INTO ranking_reset_log (year, executed_at) VALUES ($1, $2)
+           ON CONFLICT (year) DO NOTHING RETURNING year`,
+          [RANKING_RESET_YEAR, Date.now()]
+        );
+        if (logRes.rows.length === 0) {
+          await client.query('ROLLBACK');
+          return; // 実行済み
+        }
+        const topRes = await client.query(
+          `SELECT username, talk_count FROM app_users
+           ORDER BY talk_count DESC, created_at ASC LIMIT 15`
+        );
+        const now = Date.now();
+        for (let i = 0; i < topRes.rows.length; i++) {
+          const rank = i + 1;
+          const row = topRes.rows[i];
+          const reward = rankingRewardCoins(rank);
+          await client.query(
+            `INSERT INTO ranking_history (year, rank, username, talk_count, reward_coins, is_hall_of_fame, saved_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
+             ON CONFLICT (year, rank) DO NOTHING`,
+            [RANKING_RESET_YEAR, rank, row.username, Number(row.talk_count || 0), reward, rank === 1, now]
+          );
+          if (rank === 1) {
+            await client.query(
+              `UPDATE app_users SET hall_of_fame_year = $1 WHERE username = $2`,
+              [RANKING_RESET_YEAR, row.username]
+            );
+          } else if (reward > 0) {
+            await client.query(
+              `UPDATE app_users SET coins = coins + $1 WHERE username = $2`,
+              [reward, row.username]
+            );
+          }
+        }
+        await client.query(`UPDATE app_users SET talk_count = 0`);
+        await client.query('COMMIT');
+        console.log(`[Ranking] ${RANKING_RESET_YEAR} ranking saved and reset.`);
+        try {
+          io.emit('system-notice', `🏆 ${RANKING_RESET_YEAR}年のランキングを保存し、リセットしました！1位は殿堂入り、2〜15位にはコイン報酬を配布しました。`);
+        } catch (_) {}
+      } catch (err) {
+        try { await client.query('ROLLBACK'); } catch (_) {}
+        throw err;
+      } finally {
+        client.release();
+      }
+    } else {
+      const db = readLocalDb();
+      db.rankingHistory = db.rankingHistory || {};
+      if (db.rankingHistory[String(RANKING_RESET_YEAR)]) return;
+      const sorted = Object.values(db.users)
+        .sort((a, b) => (Number(b.talkCount || 0) - Number(a.talkCount || 0)) || (Number(a.createdAt || 0) - Number(b.createdAt || 0)));
+      const entries = sorted.slice(0, 15).map((u, i) => ({
+        rank: i + 1,
+        username: u.username,
+        talkCount: Number(u.talkCount || 0),
+        rewardCoins: rankingRewardCoins(i + 1),
+        isHallOfFame: i === 0
+      }));
+      entries.forEach(e => {
+        const u = db.users[e.username.toLowerCase()];
+        if (!u) return;
+        if (e.rank === 1) u.hallOfFameYear = RANKING_RESET_YEAR;
+        else if (e.rewardCoins > 0) u.coins = Number(u.coins || 0) + e.rewardCoins;
+      });
+      Object.values(db.users).forEach(u => { u.talkCount = 0; });
+      db.rankingHistory[String(RANKING_RESET_YEAR)] = { year: RANKING_RESET_YEAR, entries };
+      writeLocalDb(db);
+      console.log(`[Ranking] ${RANKING_RESET_YEAR} ranking saved and reset (local).`);
+    }
+  } catch (err) {
+    console.error('maybeResetAnnualRanking error:', err);
+  } finally {
+    rankingResetRunning = false;
+  }
+}
+
 async function getTalkRanking(myUsername = null) {
   if (pgPool) {
     const topRes = await pgPool.query(`
-      SELECT username, talk_count, name_color, COALESCE(is_official, FALSE) AS is_official
+      SELECT username, talk_count, name_color, COALESCE(is_official, FALSE) AS is_official,
+             COALESCE(hall_of_fame_year, 0) AS hall_of_fame_year
       FROM app_users
       ORDER BY talk_count DESC, created_at ASC
       LIMIT 15
@@ -664,7 +818,8 @@ async function getTalkRanking(myUsername = null) {
       username: r.username,
       talkCount: Number(r.talk_count || 0),
       nameColor: r.name_color || 'default',
-      isOfficial: Boolean(r.is_official)
+      isOfficial: Boolean(r.is_official),
+      hallOfFameYear: Number(r.hall_of_fame_year || 0)
     }));
 
     let myRank = null;
@@ -680,11 +835,13 @@ async function getTalkRanking(myUsername = null) {
           username: me.displayName || me.username,
           talkCount: me.talkCount,
           nameColor: me.nameColor || 'default',
-          isOfficial: Boolean(me.isOfficial)
+          isOfficial: Boolean(me.isOfficial),
+          hallOfFameYear: Number(me.hallOfFameYear || 0)
         };
       }
     }
-    return { top15, myRank };
+    const history = await getRankingHistory();
+    return { top15, myRank, history };
   } else {
     const db = readLocalDb();
     const sorted = Object.values(db.users)
@@ -694,6 +851,7 @@ async function getTalkRanking(myUsername = null) {
         talkCount: Number(u.talkCount || 0),
         nameColor: u.nameColor || 'default',
         isOfficial: Boolean(u.isOfficial),
+        hallOfFameYear: Number(u.hallOfFameYear || 0),
         createdAt: Number(u.createdAt || 0)
       }))
       .sort((a, b) => (b.talkCount - a.talkCount) || (a.createdAt - b.createdAt));
@@ -703,7 +861,8 @@ async function getTalkRanking(myUsername = null) {
       username: u.username,
       talkCount: u.talkCount,
       nameColor: u.nameColor,
-      isOfficial: u.isOfficial
+      isOfficial: u.isOfficial,
+      hallOfFameYear: Number(u.hallOfFameYear || 0)
     }));
 
     let myRank = null;
@@ -715,11 +874,13 @@ async function getTalkRanking(myUsername = null) {
           username: sorted[idx].username,
           talkCount: sorted[idx].talkCount,
           nameColor: sorted[idx].nameColor,
-          isOfficial: sorted[idx].isOfficial
+          isOfficial: sorted[idx].isOfficial,
+          hallOfFameYear: Number(sorted[idx].hallOfFameYear || 0)
         };
       }
     }
-    return { top15, myRank };
+    const history = await getRankingHistory();
+    return { top15, myRank, history };
   }
 }
 
@@ -3824,6 +3985,8 @@ io.on('connection', async (socket) => {
 
 const PORT = process.env.PORT || 3000;
 initStorage().then(() => {
+  maybeResetAnnualRanking();
+  setInterval(maybeResetAnnualRanking, 30000);
   server.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
   });
@@ -3833,6 +3996,8 @@ initStorage().then(() => {
   try { if (pgPool) await pgPool.end(); } catch (_) {}
   pgPool = null;
   try { await loadDynamicNgWords(); } catch (_) {}
+  maybeResetAnnualRanking();
+  setInterval(maybeResetAnnualRanking, 30000);
   server.listen(PORT, () => {
     console.log(`Server running on port ${PORT} (local storage fallback)`);
   });

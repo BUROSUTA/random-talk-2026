@@ -690,6 +690,22 @@
     .btn-topic { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; font-size: 0.8rem; padding: 6px 11px; border-radius: 8px; }
     .hidden { display: none !important; }
 
+    /* 殿堂入りバナー */
+    .hall-of-fame-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      margin-left: 5px;
+      padding: 1px 7px;
+      font-size: 0.7rem;
+      font-weight: bold;
+      color: #fff7d6;
+      background: linear-gradient(135deg, #b8860b, #ffd700 55%, #b8860b);
+      border: 1px solid #8a6508;
+      border-radius: 999px;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.35);
+      white-space: nowrap;
+    }
     /* 公式マーク（ゴールドバッジ）＆公式ユーザー専用金色背景 */
     .official-gold-badge {
       display: inline-flex;
@@ -2320,6 +2336,7 @@
       </div>
       <div id="my-ranking-box" class="hidden" style="margin-bottom:10px;"></div>
       <div id="ranking-list-area" style="font-size:0.85rem; color:#444;">読み込み中...</div>
+      <div id="ranking-history-area" style="margin-top:12px; font-size:0.85rem; color:#444;"></div>
     </div>
 
     <!-- ペットガチャパネル（1回100コイン・全12キャラ） -->
@@ -3303,6 +3320,9 @@
     function officialBadgeHtml(isOfficial) {
       return isOfficial ? '<span class="official-gold-badge" title="認証済みユーザー">✔</span>' : '';
     }
+    function hallOfFameBannerHtml(year) {
+      return year ? `<span class="hall-of-fame-banner" title="${year}年ランキング1位・殿堂入り">👑 殿堂入り ${year}</span>` : '';
+    }
 
     function openPasswordResetPanel() {
       if (!isOwnerVerified) return;
@@ -3757,13 +3777,13 @@ ${SITE_SHARE_URL}`;
       togglePanel('ranking-panel');
     }
 
-    socket.on('ranking-data', ({ top15, myRank }) => {
+    socket.on('ranking-data', ({ top15, myRank, history }) => {
       const myBox = document.getElementById('my-ranking-box');
       const listArea = document.getElementById('ranking-list-area');
 
       if (myRank) {
         myBox.classList.remove('hidden');
-        myBox.innerHTML = `<div class="rank-row me-highlight"><span>あなたの順位: <strong>${myRank.rank}位</strong>（<span class="name-color-${myRank.nameColor}">${escapeHtml(myRank.username)}</span>${officialBadgeHtml(myRank.isOfficial)}）</span><span><strong>${myRank.talkCount}回</strong></span></div>`;
+        myBox.innerHTML = `<div class="rank-row me-highlight"><span>あなたの順位: <strong>${myRank.rank}位</strong>（<span class="name-color-${myRank.nameColor}">${escapeHtml(myRank.username)}</span>${officialBadgeHtml(myRank.isOfficial)}${hallOfFameBannerHtml(myRank.hallOfFameYear)}）</span><span><strong>${myRank.talkCount}回</strong></span></div>`;
       } else {
         myBox.classList.add('hidden');
       }
@@ -3793,6 +3813,13 @@ ${SITE_SHARE_URL}`;
         if (item.isOfficial) {
           left.appendChild(createOfficialGoldBadgeEl());
         }
+        if (item.hallOfFameYear) {
+          const banner = document.createElement('span');
+          banner.className = 'hall-of-fame-banner';
+          banner.title = `${item.hallOfFameYear}年ランキング1位・殿堂入り`;
+          banner.textContent = `👑 殿堂入り ${item.hallOfFameYear}`;
+          left.appendChild(banner);
+        }
 
         const right = document.createElement('span');
         right.innerHTML = `<strong>${item.talkCount}回</strong>`;
@@ -3801,6 +3828,20 @@ ${SITE_SHARE_URL}`;
         row.appendChild(right);
         listArea.appendChild(row);
       });
+
+      const historyArea = document.getElementById('ranking-history-area');
+      if (historyArea) {
+        if (history && history.entries && history.entries.length > 0) {
+          historyArea.innerHTML = `<div style="font-weight:bold; margin-bottom:6px;">🏛️ ${history.year}年ランキング（保存済み）</div>` +
+            history.entries.map(e => {
+              const reward = e.isHallOfFame ? hallOfFameBannerHtml(history.year)
+                : (e.rewardCoins ? `<span style="color:#b8860b; font-weight:bold;">+${e.rewardCoins.toLocaleString()}コイン</span>` : '');
+              return `<div class="rank-row"><span><strong>${e.rank}位</strong>　${escapeHtml(e.username)}${reward}</span><span><strong>${e.talkCount}回</strong></span></div>`;
+            }).join('');
+        } else {
+          historyArea.innerHTML = '';
+        }
+      }
     });
 
     // --- お題ボタン（全50種類・2人同時表示） ---
