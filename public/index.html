@@ -689,23 +689,6 @@
     .btn-gift { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; font-size: 0.8rem; padding: 7px 10px; }
     .btn-topic { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; font-size: 0.8rem; padding: 6px 11px; border-radius: 8px; }
     .hidden { display: none !important; }
-
-    /* 殿堂入りバナー */
-    .hall-of-fame-banner {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      margin-left: 5px;
-      padding: 1px 7px;
-      font-size: 0.7rem;
-      font-weight: bold;
-      color: #fff7d6;
-      background: linear-gradient(135deg, #b8860b, #ffd700 55%, #b8860b);
-      border: 1px solid #8a6508;
-      border-radius: 999px;
-      text-shadow: 0 1px 1px rgba(0,0,0,0.35);
-      white-space: nowrap;
-    }
     /* 公式マーク（ゴールドバッジ）＆公式ユーザー専用金色背景 */
     .official-gold-badge {
       display: inline-flex;
@@ -3330,9 +3313,6 @@
     function officialBadgeHtml(isOfficial) {
       return isOfficial ? '<span class="official-gold-badge" title="認証済みユーザー">✔</span>' : '';
     }
-    function hallOfFameBannerHtml(year) {
-      return year ? `<span class="hall-of-fame-banner" title="${year}年ランキング1位・殿堂入り">👑 殿堂入り ${year}</span>` : '';
-    }
 
     function openPasswordResetPanel() {
       if (!isOwnerVerified) return;
@@ -3849,13 +3829,13 @@ ${SITE_SHARE_URL}`;
         if (hallTitle) hallTitle.textContent = `👑 ${history.year}年 殿堂入りランキング`;
         if (hallArea) {
           hallArea.innerHTML = history.entries.map(e => {
-            const reward = e.isHallOfFame ? hallOfFameBannerHtml(history.year)
+            const reward = e.isHallOfFame ? ''
               : (e.rewardCoins ? `<span style="color:#b8860b; font-weight:bold; margin-left:6px;">+${e.rewardCoins.toLocaleString()}コイン</span>` : '');
             let medal = `${e.rank}位`;
             if (e.rank === 1) medal = '🥇 1位';
             else if (e.rank === 2) medal = '🥈 2位';
             else if (e.rank === 3) medal = '🥉 3位';
-            return `<div class="rank-row"><span><strong>${medal}</strong>　${escapeHtml(e.username)}${reward}</span><span><strong>${e.talkCount}回</strong></span></div>`;
+            return `<div class="rank-row"><span><strong>${medal}</strong>　${escapeHtml(e.username)}${reward}</span></div>`;
           }).join('');
         }
       } else {
